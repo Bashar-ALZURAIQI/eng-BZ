@@ -80,6 +80,23 @@ try {
       assert.match(await css.text(), /--color-eng-cyan:\s*#00d9ff/i);
     }
   }
+  const showcase = await fetch(`${base}/en/design`, {
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(showcase.status, mode === "dev" ? 200 : 404, "showcase");
+  if (mode === "dev") {
+    const html = await showcase.text();
+    assert.match(html, /data-design-showcase/);
+    assert.match(html, /ui-button--primary/);
+    assert.match(html, /data-demo-theme="light"/);
+    for (const path of ["/ar/design", "/tr/design"]) {
+      assert.equal(
+        (await fetch(base + path, { signal: AbortSignal.timeout(15000) }))
+          .status,
+        404,
+      );
+    }
+  }
   for (const path of ["/fr", "/en/admin", "/en/projects"]) {
     assert.equal(
       (await fetch(base + path, { signal: AbortSignal.timeout(15000) })).status,
