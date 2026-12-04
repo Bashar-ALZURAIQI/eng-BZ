@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  phase-00:
+  quality:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -35,5 +35,7 @@ jobs:
       - run: npm run build
       - run: npm run test:smoke
       - run: npm run test:smoke -- --dev
+      - run: npm exec -- playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
       - run: git diff --exit-code
       - run: npm audit --audit-level=high

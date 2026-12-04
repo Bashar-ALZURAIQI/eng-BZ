@@ -7,12 +7,14 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 - Phase: 02, Hybrid Public Website and Homepage.
 - Active agent: Codex, resuming OpenCode's existing files.
 - Verified starting revision: `9745bfd`, with public `origin/main` and local `main` in sync.
-- Recovery: tracked changes and 21 untracked files were copied and hash-verified outside the repository before editing.
+- Recovery: nine changed tracked files and 21 untracked files were copied and hash-verified outside the repository before editing.
 - Baseline: lint, typecheck, 20 unit tests, build and production HTTP smoke passed. Formatting flagged eight files. Development smoke reached a development-server lock because a local preview was already running.
 - Authorization: editorial translations are owner-entered in EN, AR and TR. Preserve unreviewed records as drafts. Phase 03, remote Supabase and deployment remain outside scope.
 - Published `a44e63f` with the canonical localization contract and policy.
-- Integrated all seven public groups, layout, project and Journey explorers, and skills evidence. Exact-locale rendering and metadata are wired to reviewed records. Unreviewed handoff content is preserved only in the private recovery snapshot.
-- Production and development HTTP regressions, lint, typecheck, build and 19 unit tests passed. Browser and accessibility verification is in progress.
+- Latest verified application revision `0631955` passed [Quality run 47415097341](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47415097341) on public `main`.
+- Integrated all seven public groups, shared layout, project and Journey explorers, and skills evidence in `0631955`. Exact-locale rendering and metadata use the reviewed record boundary. Unreviewed handoff material is preserved in the private recovery snapshot.
+- Executed lint, typecheck, formatting, 19 unit tests, build, staged and historical scans, and both HTTP smoke modes. Chromium passed six browser tests across 42 route/viewport combinations. Axe found no violations in seven targeted views. Screenshots are ignored by Git and are available under `test-results/phase02-evidence`.
+- The Phase 02 interfaces are ready for owner-entered translations and review. Projects, original credentials, research entries, expanded skills and Journey events await approved content. Do not begin Phase 03 without authorization.
 
 ## Archived Phase 01 state
 

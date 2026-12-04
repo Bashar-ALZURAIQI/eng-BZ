@@ -16,6 +16,7 @@
     "format:check": "prettier --check .",
     "test": "node --test",
     "test:smoke": "node scripts/smoke.mjs",
+    "test:browser": "playwright test",
     "security:staged": "node scripts/public-repo-check.mjs staged",
     "security:history": "node scripts/public-repo-check.mjs history"
   },
@@ -27,6 +28,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
