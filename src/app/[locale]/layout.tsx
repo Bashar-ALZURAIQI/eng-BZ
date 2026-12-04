@@ -18,9 +18,32 @@ export async function generateMetadata({ params }: Route): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return {
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+    ),
     title: `${messages[locale].name} | ${site.brand}`,
     description: messages[locale].summary,
     robots: { index: false, follow: false },
+    icons: {
+      icon: [
+        { url: "/brand/favicon.svg", type: "image/svg+xml", sizes: "any" },
+        { url: "/brand-icons/192", type: "image/png", sizes: "192x192" },
+        { url: "/brand-icons/512", type: "image/png", sizes: "512x512" },
+      ],
+      apple: { url: "/brand-icons/180", type: "image/png", sizes: "180x180" },
+    },
+    openGraph: {
+      type: "website",
+      images: [
+        {
+          url: "/social-preview",
+          width: 1200,
+          height: 630,
+          alt: `${messages.en.name} · ${site.brand}`,
+        },
+      ],
+    },
+    twitter: { card: "summary_large_image", images: ["/social-preview"] },
   };
 }
 

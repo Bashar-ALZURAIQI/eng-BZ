@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { BrandLogo } from "../../components/brand-logo";
 import { PortraitPlaceholder } from "../../components/portrait-placeholder";
 import { isLocale, locales } from "../../lib/locales";
 import { messages } from "../../lib/messages";
@@ -19,9 +20,7 @@ export default async function Home({
         {copy.skip}
       </a>
       <header className="shell site-header">
-        <a className="wordmark" href="#home" dir="ltr">
-          eng<span>.BZ</span>
-        </a>
+        <BrandLogo href="#home" />
         <nav aria-label={copy.navigation}>
           <ul className="link-row">
             {navigation.flatMap(({ key, href }) =>

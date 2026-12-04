@@ -86,6 +86,24 @@ try {
       404,
     );
   }
+  const favicon = await fetch(base + "/brand/favicon.svg");
+  assert.equal(favicon.status, 200);
+  assert.match(favicon.headers.get("content-type"), /image\/svg\+xml/);
+  for (const [path, width, height] of [
+    ["/brand-icons/180", 180, 180],
+    ["/brand-icons/192", 192, 192],
+    ["/brand-icons/512", 512, 512],
+    ["/social-preview", 1200, 630],
+  ]) {
+    const response = await fetch(base + path, {
+      signal: AbortSignal.timeout(15000),
+    });
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get("content-type"), /image\/png/);
+    const png = Buffer.from(await response.arrayBuffer());
+    assert.equal(png.readUInt32BE(16), width);
+    assert.equal(png.readUInt32BE(20), height);
+  }
   console.log(`HTTP smoke passed in ${mode} mode at ${base}.`);
 } catch (error) {
   console.error(serverLog);

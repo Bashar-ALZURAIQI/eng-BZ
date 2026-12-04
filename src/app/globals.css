@@ -55,11 +55,19 @@ a:focus-visible {
   align-items: center;
   min-height: 2rem;
 }
-.wordmark {
-  font-size: 1.5rem;
-  font-weight: 760;
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  flex-shrink: 0;
 }
-.wordmark span,
+.brand-logo img {
+  width: auto;
+  height: 2rem;
+}
+.brand-logo .brand-logo-light {
+  display: none;
+}
 .language-row [aria-current],
 .contact-links a {
   color: var(--color-eng-cyan);

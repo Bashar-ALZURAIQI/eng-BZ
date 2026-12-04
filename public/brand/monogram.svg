@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>eng.BZ compact mark</title>
+  <rect width="48" height="48" rx="9" fill="#080D18"/>
+  <path d="M6 16V8h8m28 24v8h-8" fill="none" stroke="#00D9FF" stroke-width="1.5"/>
+  <path d="M12 34V14h9l5 4v3l-4 3 5 4v3l-4 3H12m0-10h10m9-10h9L30 34h10" fill="none" stroke="#F5F7FA" stroke-width="2.7" stroke-linejoin="round"/>
+</svg>
