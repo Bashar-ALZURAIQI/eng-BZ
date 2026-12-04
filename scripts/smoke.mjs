@@ -61,7 +61,7 @@ try {
       html,
       new RegExp(`<html lang="${language}" dir="${direction}"`),
     );
-    assert.match(html, /<h1 id="intro">/);
+    assert.match(html, /<h1\b[^>]*\bid="intro"/);
     for (const id of ["home", "about", "contact"]) {
       assert.match(html, new RegExp(`href="#${id}"`));
       assert.match(html, new RegExp(`id="${id}"`));

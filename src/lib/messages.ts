@@ -14,6 +14,8 @@ type Messages = {
   navigation: string;
   languages: string;
   themeLabel: string;
+  positioning: string;
+  menu: string;
   themes: Record<Theme, string>;
   groups: Record<(typeof navigation)[number]["key"], string>;
 };
@@ -33,6 +35,8 @@ export const messages = {
     navigation: "Primary navigation",
     languages: "Languages",
     themeLabel: "Appearance",
+    positioning: "Engineering · Research · Leadership · Innovation",
+    menu: "Menu",
     themes: { dark: "Dark", light: "Light", system: "System" },
     groups: {
       home: "Home",
@@ -57,6 +61,8 @@ export const messages = {
     navigation: "التنقل الرئيسي",
     languages: "اللغات",
     themeLabel: "المظهر",
+    positioning: "الهندسة · البحث · القيادة · الابتكار",
+    menu: "القائمة",
     themes: { dark: "داكن", light: "فاتح", system: "النظام" },
     groups: {
       home: "الرئيسية",
@@ -82,6 +88,8 @@ export const messages = {
     navigation: "Ana gezinme",
     languages: "Diller",
     themeLabel: "Görünüm",
+    positioning: "Mühendislik · Araştırma · Liderlik · Yenilik",
+    menu: "Menü",
     themes: { dark: "Koyu", light: "Açık", system: "Sistem" },
     groups: {
       home: "Ana Sayfa",

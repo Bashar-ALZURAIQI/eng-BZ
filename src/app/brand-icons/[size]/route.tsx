@@ -35,7 +35,13 @@ export async function GET(
           strokeWidth="4"
           strokeLinejoin="round"
         />
-        <path d="M28 72h10m5 0h10m5 0h10" stroke="#D4AF37" strokeWidth="2" />
+        <path
+          d="M32 76h6v-2l-2-2h-2l-2 2v4l2 2h4m5 0v-8h4l2 2v6m12-8v9l-2 2h-3m5-9-2-2h-2l-2 2v3l2 2h2l2-2"
+          stroke="#D4AF37"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
         <path d="M72 30h4v4h-4z" fill="#00D9FF" />
       </svg>
     </div>,

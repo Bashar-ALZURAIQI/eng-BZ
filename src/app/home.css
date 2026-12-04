@@ -1,0 +1,292 @@
+.site-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-block-size: 5.3rem;
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-divider);
+}
+.site-header .brand-logo {
+  justify-self: start;
+}
+.site-header .brand-logo img {
+  block-size: 2rem;
+}
+.primary-nav {
+  justify-self: center;
+}
+.primary-nav .ui-mobile-menu,
+.language-compact {
+  display: none;
+}
+.header-controls {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+.header-controls .ui-nav ul {
+  gap: var(--space-1);
+}
+.header-controls .ui-nav a {
+  padding-inline: var(--space-2);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-7);
+  padding-block: var(--space-7);
+}
+.hero-copy {
+  min-inline-size: 0;
+  padding-block: var(--space-4);
+}
+.hero .ui-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.hero .ui-eyebrow::before {
+  content: "";
+  display: inline-block;
+  inline-size: 1.75rem;
+  block-size: 1px;
+  background: var(--color-gold-text);
+}
+.hero-title {
+  max-inline-size: 9ch;
+  color: var(--color-text);
+  font-size: var(--type-display);
+  font-weight: 800;
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+  margin-block: var(--space-4) var(--space-4);
+}
+[lang="ar"] .hero-title {
+  max-inline-size: 12ch;
+  letter-spacing: normal;
+  line-height: 1.08;
+}
+.hero-affiliation {
+  color: var(--color-text);
+  font-size: var(--type-body);
+  font-weight: 740;
+}
+.hero-summary {
+  max-inline-size: 42ch;
+  color: var(--color-muted);
+  font-size: var(--type-body);
+  margin-block: var(--space-2) var(--space-5);
+}
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.hero-arrow {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+:dir(rtl) .hero-arrow {
+  transform: scaleX(-1);
+}
+.hero-footnote {
+  color: var(--color-muted);
+  font-size: var(--type-meta);
+  font-weight: 700;
+  margin-block-start: var(--space-5);
+}
+
+.portrait {
+  --portrait-focus: var(--desktop-focus);
+  --portrait-offset: var(--desktop-offset);
+  --portrait-scale: var(--desktop-scale);
+  --portrait-opacity: var(--desktop-opacity);
+  --portrait-glow: var(--desktop-glow);
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 1.07;
+  overflow: hidden;
+  color: var(--color-blueprint-line);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--gradient-stage), var(--color-surface);
+}
+.portrait-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--color-blueprint-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-blueprint-grid) 1px, transparent 1px);
+  background-size: 1.6rem 1.6rem;
+  mask-image: radial-gradient(ellipse, #000 45%, transparent 95%);
+}
+.portrait-geometry {
+  position: absolute;
+  inset: 1%;
+  inline-size: 98%;
+  block-size: 98%;
+  stroke: currentColor;
+}
+.portrait-axis {
+  opacity: 0.43;
+}
+.portrait-arc {
+  stroke: var(--color-link);
+  stroke-width: 2;
+}
+.portrait-node {
+  stroke: none;
+  fill: var(--color-gold-text);
+}
+.portrait-frame {
+  fill: var(--color-surface-alt);
+  stroke: var(--color-link);
+}
+.portrait-foreground {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 6% 10% 0;
+  opacity: var(--portrait-opacity);
+  translate: var(--portrait-offset);
+  scale: var(--portrait-scale);
+}
+.portrait-foreground > img {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+  object-position: var(--portrait-focus);
+  filter: drop-shadow(
+    0 0 1.15rem
+      color-mix(in srgb, var(--color-link) var(--portrait-glow), transparent)
+  );
+}
+.portrait-foreground--mark {
+  position: relative;
+  inset: auto;
+  opacity: 1;
+  translate: none;
+  scale: none;
+}
+.portrait-foreground--mark .brand-logo img {
+  inline-size: clamp(5.5rem, 24vw, 8rem);
+  block-size: auto;
+  box-shadow: var(--shadow-glow);
+  border-radius: 18%;
+}
+.portrait-binary,
+.portrait-code {
+  position: absolute;
+  z-index: 1;
+  color: var(--color-muted);
+  font-family: var(--font-technical);
+  font-size: var(--type-label);
+}
+.portrait-binary {
+  inset-inline-start: var(--space-4);
+  inset-block-start: var(--space-3);
+}
+.portrait-code {
+  inset-inline-end: var(--space-4);
+  inset-block-end: var(--space-3);
+}
+.portrait-blend {
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 16%;
+  background: linear-gradient(transparent, var(--color-surface));
+  pointer-events: none;
+}
+
+.home-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: var(--space-7);
+  border-block: 1px solid var(--color-divider);
+}
+.home-details p {
+  color: var(--color-muted);
+  max-inline-size: var(--container-reading);
+  margin-block-start: var(--space-2);
+}
+.home-details .ui-social {
+  margin-block-start: var(--space-2);
+}
+.site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  border-block-end: 1px solid var(--color-divider);
+  color: var(--color-muted);
+  font-size: var(--type-meta);
+}
+.site-footer .brand-logo img {
+  block-size: 1.35rem;
+}
+
+@media (max-width: 56rem) {
+  .site-header {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--space-3);
+  }
+  .primary-nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+  .primary-nav > .ui-nav {
+    display: none;
+  }
+  .primary-nav .ui-mobile-menu {
+    display: block;
+  }
+  .hero {
+    gap: var(--space-5);
+  }
+}
+@media (max-width: 42rem) {
+  .hero,
+  .home-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .hero {
+    gap: var(--space-5);
+  }
+  .hero-title {
+    font-size: clamp(3rem, 12vw, 5rem);
+  }
+  .portrait {
+    --portrait-focus: var(--mobile-focus);
+    --portrait-offset: var(--mobile-offset);
+    --portrait-scale: var(--mobile-scale);
+    --portrait-opacity: var(--mobile-opacity);
+    --portrait-glow: var(--mobile-glow);
+    aspect-ratio: 1.2;
+  }
+  .home-details > :last-child {
+    border-block-start: 1px solid var(--color-divider);
+  }
+  .language-compact {
+    display: block;
+  }
+  .header-controls > .ui-nav {
+    display: none;
+  }
+  .header-controls .ui-mobile-menu .ui-nav ul {
+    gap: 0 var(--space-3);
+  }
+}
