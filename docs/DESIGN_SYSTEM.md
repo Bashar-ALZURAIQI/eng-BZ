@@ -1,9 +1,25 @@
 # Design system
 
-Use the exact wordmark `eng.BZ`. Colors are ink `#080D18`, navy `#14243D`, cyan `#00D9FF`, gold `#D4AF37`, and paper `#F5F7FA`. Reserve gold for refined accents, focus and honors. Keep motion and light treatments subdued. Phase 00 tokens live in `src/app/globals.css`. Phase 01 defines reusable SVG assets for the horizontal logo, compact monogram, light and dark logo, favicon and app icon, plus a social preview.
+Use the exact wordmark `eng.BZ`. Colors are ink `#080D18`, navy `#14243D`, cyan `#00D9FF`, gold `#D4AF37`, and paper `#F5F7FA`. Reserve gold for refined accents, focus and honors. Keep motion and light treatments subdued. Phase 00 tokens live in `src/app/tokens.css`. Phase 01 defines reusable SVG assets for the horizontal logo, compact monogram, light and dark logo, favicon and app icon, plus a social preview.
 
-Use a readable multilingual sans stack with a suitable monospace accent. Check Arabic shaping and true RTL, Turkish glyphs, keyboard focus, color contrast and wrapping on small screen widths. Prefer logical CSS dimensions and spacing.
+## Tokens and themes
+
+`src/app/tokens.css` holds the brand palette, semantic light and dark pairs, type scale, spacing, radii, shadows and motion durations. Semantic colors use `light-dark()` so one token set serves the dark, light and system preferences. The global theme bootstrap in `src/lib/theme.ts` applies the persisted preference before paint, and `ThemeSelect` keeps the select, document attribute and storage synchronized. System mode follows the operating-system preference.
+
+## Typography
+
+Use Manrope for Latin text, IBM Plex Sans Arabic for Arabic and a local technical monospace stack for code, labels and microcopy. Locally served font packages keep rendering deterministic without third-party requests. Arabic routes use true RTL, logical CSS properties and increased Arabic line height. Turkish keeps its own diacritics and locale text. Check Arabic shaping, keyboard focus, color contrast and wrapping on small screen widths.
+
+## Components
+
+`src/components/ui.tsx` exposes containers, headings, sections, surfaces, buttons, action and text links, cards, timeline items, tags, status indicators, social links, navigation, disclosure menus, state panels, the future admin shell and data tables. `src/components/fields.tsx` covers labels, text inputs, selects, textareas, checkboxes, radios and switches. `src/components/overlays.tsx` provides the native dialog and toast patterns, including focus return. Component styles live in `src/app/ui.css`; route composition lives in `src/app/home.css`.
+
+## Development showcase
+
+The `/[locale]/design` route renders the complete component and token inventory, including dark and light panels, Latin and Arabic specimens, fields, overlays and the portrait stage. It exists only while `NODE_ENV` is not `production`, returns 404 in production and accepts the English locale only. It is a development artifact, not a public destination, and remains unlinked from navigation.
+
+## Portrait presentation
 
 The Signature Portrait Experience starts with a static branded engineering emblem. Approved derivatives support transparent PNG/WebP or JPEG, optimized delivery, safe crop and focal point, scale, and mobile and desktop placement. Keep overlays behind the subject and preserve natural appearance. Pair cinematic entrance, cyan edge light, rings, binary and code layers, particles, depth and bottom blending with an accessible static alternative. Use descriptive localized alt text for an informative image and decorative semantics for the placeholder.
 
-`src/lib/portrait.ts` defines page visibility, desktop/mobile placement, effect toggles, and a discriminated public input. A later server adapter will validate ranges and accept only the approved derivative. The Portrait Studio workflow is in [content management](CONTENT_MANAGEMENT.md).
+`src/lib/portrait.ts` defines page visibility, desktop and mobile placement, effect toggles, and a discriminated public input. Pages stay hidden unless explicitly enabled. A later server adapter will validate ranges and accept only the approved derivative. The Portrait Studio workflow is in [content management](CONTENT_MANAGEMENT.md).

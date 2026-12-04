@@ -1,10 +1,10 @@
 # eng.BZ
 
-An engineering portfolio and digital platform for projects, research, credentials, and an owner-managed publishing workflow. The Phase 00 preview is a localized introduction with approved professional links and a branded portrait placeholder.
+An engineering portfolio and digital platform for projects, research, credentials, and an owner-managed publishing workflow. The Phase 01 preview is a localized introduction with an original vector identity, semantic themes and typography, reusable interface primitives and a branded portrait placeholder.
 
 ## Local setup
 
-Use Node.js 24 and npm. Run `npm ci`, enable the Git hooks with `git config --local core.hooksPath .githooks`, then run `npm run dev`. Open [localhost:3000](http://localhost:3000), which redirects to English. Arabic is at `/ar` and Turkish at `/tr`. The preview runs without environment configuration.
+Use Node.js 24 and npm. Run `npm ci`, enable the Git hooks with `git config --local core.hooksPath .githooks`, then run `npm run dev`. Open [localhost:3000](http://localhost:3000), which redirects to English. Arabic is at `/ar` and Turkish at `/tr`. The preview runs without environment configuration. In development, `/en/design` renders the component and token showcase; production responses return 404.
 
 Run `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test`, `npm run build`, and `npm run test:smoke`. See [testing](docs/TESTING.md) for the full workflow.
 

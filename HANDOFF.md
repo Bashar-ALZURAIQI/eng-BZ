@@ -1,0 +1,87 @@
+# Agent handoff
+
+Sanitized coordination record for the eng.BZ repository. It contains no secrets, private records, original prompts or machine-specific paths. Both development agents read this file before editing and update it after meaningful tasks and before stopping.
+
+## Current state
+
+- Phase: 01, Brand Identity and Premium Design System.
+- Primary agent: Codex, temporarily paused at its usage limit.
+- Active agent: OpenCode, secondary development agent, continuing the authorized Phase 01 scope.
+- Last verified public commit at handoff start: `b8d6d7f` (`feat: establish multilingual typography and persistent themes`).
+- Remote: `origin` is the verified public `Bashar-ALZURAIQI/eng-BZ` repository; local `main` matched `origin/main` at start.
+- Working tree: was dirty with eight tracked modifications and six untracked Phase 01 files from Codex; those changes were preserved and extended.
+- Recovery snapshot: taken outside the public repository before any edit. It is not published.
+
+## Completed
+
+- Phase 00 foundation, public-source controls, documentation, localized preview and GitHub Actions quality workflow.
+- Phase 01 vector identity, wordmark integration, favicon, app icons and social preview.
+- Semantic tokens, locally served Manrope and IBM Plex Sans Arabic, dark, light and system themes with persistence.
+- Localized English, Arabic RTL and Turkish homepage refinement with responsive header, disclosure navigation and footer.
+- Reusable interface primitives for actions, navigation, surfaces, cards, timelines, tags, status, forms, overlays, state panels and future admin tables.
+- Static portrait stage with decorative placeholder, desktop and mobile placement tokens, focal point, scale, glow and explicit page visibility.
+- Development-only design showcase at `/en/design`, returning 404 in production.
+- Contrast, brand palette, locale message and portrait contract unit tests.
+- Documentation, traceability, decisions and this handoff record synchronized with the implementation.
+
+## Current task
+
+Final Phase 01 verification, commit publication and handoff state confirmation.
+
+## Remaining Phase 01 work
+
+- Owner visual review of the identity, homepage and portrait placeholder.
+- Replace the placeholder only after an approved portrait derivative exists; that work remains in a later portrait phase.
+- Browser automation remains a later testing addition; Phase 01 used manual browser inspection and Lighthouse.
+
+## Relevant modified files
+
+- `src/app/[locale]/page.tsx`
+- `src/app/[locale]/design/page.tsx`
+- `src/app/[locale]/design/showcase.module.css`
+- `src/app/home.css`
+- `src/app/ui.css`
+- `src/app/globals.css`
+- `src/app/brand-icons/[size]/route.tsx`
+- `src/components/ui.tsx`
+- `src/components/fields.tsx`
+- `src/components/overlays.tsx`
+- `src/components/portrait-stage.tsx`
+- `src/components/portrait-placeholder.tsx`
+- `src/lib/portrait.ts`
+- `src/lib/messages.ts`
+- `scripts/smoke.mjs`
+- `tests/design-system.test.mjs`
+- Documentation and governance files.
+
+## Last successful verification commands
+
+At handoff publication, the following passed locally:
+
+- `npm run lint`
+- `npm run typecheck`
+- `npm run format:check`
+- `npm test` — 11 tests.
+- `npm run build`
+- `npm run test:smoke`
+- `npm run test:smoke -- --dev`
+- `npm run security:staged`
+- `npm run security:history`
+- `npm audit --audit-level=high` — zero vulnerabilities.
+- Browser checks: English, Arabic RTL and Turkish at 320, 360, 390, 768, 1000 and 1440 CSS pixels; no horizontal overflow; dark, light and system themes after reload; disclosure navigation, dialog, toast and focus checks.
+- Lighthouse on English, Arabic and the development showcase: accessibility 100, best practices 100, SEO 100.
+
+## Known failures
+
+None at handoff time.
+
+## Known warnings and blockers
+
+- ESLint 9 is deprecated but pinned to the version compatible with the current Next.js ESLint plugin.
+- `@types/node`, ESLint and TypeScript majors are intentionally held until a tested upgrade is authorized.
+- The portrait remains a decorative placeholder; no approved derivative is available.
+- Owner design review is the remaining Phase 01 acceptance step.
+
+## Next recommended action
+
+Publish the tested Phase 01 increments, verify the remote head and GitHub Actions result, then request owner review. Do not begin Phase 02 without explicit owner authorization.

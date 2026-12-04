@@ -13,3 +13,5 @@ The seven primary groups are fixed. The Phase 00 manifest reserves all seven and
 | Contact     | Professional links, inquiry categories, spam-protected form, configurable business card, QR and approved vCard.                                                                                                                                                                                            |
 
 Audience routes `/professional`, `/academic`, `/card`, `/labs`, and `/skills` reuse the same reviewed records. Project, research, article, and credential details use stable slugs. Private CV and `/admin` routes use authenticated or restricted delivery. Canonicals prevent duplicate indexing across audience views.
+
+The development-only design showcase at `/en/design` is not part of the public information architecture. It returns 404 in production, is excluded from navigation and indexing, and exists only to review the Phase 01 design system.
