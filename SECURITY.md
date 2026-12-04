@@ -1,0 +1,9 @@
+# Security and public source
+
+GitHub is public. Keep real credentials, administrative identities, database exports, logs, signed storage URLs, visitor data, original CVs and certificates, private uploads, and unapproved personal or organizational information out of Git. Publish only approved identity and contact fields. Keep owner attachments and full specifications out of source. Use synthetic fixtures and the placeholder-only environment template. Store real materials privately in the approved isolated system when it exists.
+
+After cloning, enable the repository hooks with `git config --local core.hooksPath .githooks`. Use a public-safe GitHub noreply commit identity. Before each commit and push, inspect `git diff --cached --stat` and `git diff --cached`. Verify the intended origin, inspect the outgoing commits and metadata, and run `node scripts/public-repo-check.mjs history` before pushing. Both hooks scan the index. The pre-push hook also scans every reachable commit under the branch tips sent to GitHub. The scanner prints paths and finding labels and omits matched values. The rule set is a local guardrail. Manual review is required for personal records, affiliations, and formats detectable only by context. Phase 00 source accepts UTF-8 text. Review and explicitly scope any later public binary assets before extending that policy.
+
+If sensitive material enters Git, stop publication, revoke or rotate exposed credentials, and coordinate an audited removal with the owner. Deleting a file in a later commit leaves the prior objects in history. Every previously private repository needs a full review of all refs and history before visibility changes.
+
+Application security plans live in [docs/PRIVACY_MODEL.md](docs/PRIVACY_MODEL.md) and [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). Report suspected sensitive disclosure privately to the owner.

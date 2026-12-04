@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+git diff --cached --check
+node scripts/public-repo-check.mjs staged
+node scripts/public-repo-check.mjs push
