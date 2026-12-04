@@ -1,6 +1,6 @@
 # Information architecture
 
-The seven primary groups are fixed. The Phase 00 manifest reserves all seven and the homepage links to the three live sections. Future pages use locale-prefixed URLs, with `/en` as the English base.
+The seven primary groups are fixed. Phase 02 implements each locale-prefixed page for EN, AR, and TR, with `/en` as the English base. All pages share the localized header and footer. The language switch preserves the current public route and canonical project slug.
 
 | Group       | Planned pages and nested content                                                                                                                                                                                                                                                                           |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,3 +15,5 @@ The seven primary groups are fixed. The Phase 00 manifest reserves all seven and
 Audience routes `/professional`, `/academic`, `/card`, `/labs`, and `/skills` reuse the same reviewed records. Project, research, article, and credential details use stable slugs. Private CV and `/admin` routes use authenticated or restricted delivery. Canonicals prevent duplicate indexing across audience views.
 
 The development-only design showcase at `/en/design` is not part of the public information architecture. It returns 404 in production, is excluded from navigation and indexing, and exists only to review the Phase 01 design system.
+
+Phase 02 shows the approved professional identity and contact methods. Other editorial records appear only after they pass the three-language publication gate. A project detail URL requires a public case study. The all-locale development content showcase and demonstration case study are outside production navigation and return 404 in production.

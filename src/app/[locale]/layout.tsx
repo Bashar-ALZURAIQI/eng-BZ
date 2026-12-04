@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { DocumentShell } from "../../components/document-shell";
+import { SiteFooter } from "../../components/site-footer";
+import { SiteHeader } from "../../components/site-header";
+import { pageMetadata } from "../../lib/content/metadata";
 import { isLocale, locales } from "../../lib/locales";
 import { messages } from "../../lib/messages";
 import { site } from "../../lib/site";
@@ -19,12 +22,15 @@ export async function generateMetadata({ params }: Route): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return {
+    ...pageMetadata(
+      messages[locale].name,
+      messages[locale].summary,
+      locale,
+      "",
+    ),
     metadataBase: new URL(
       process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
     ),
-    title: `${messages[locale].name} | ${site.brand}`,
-    description: messages[locale].summary,
-    robots: { index: false, follow: false },
     icons: {
       icon: [
         { url: "/brand/favicon.svg", type: "image/svg+xml", sizes: "any" },
@@ -54,5 +60,14 @@ export default async function LocaleLayout({
 }: Route & { children: ReactNode }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return <DocumentShell locale={locale}>{children}</DocumentShell>;
+  return (
+    <DocumentShell locale={locale}>
+      <a className="skip-link" href="#main">
+        {messages[locale].skip}
+      </a>
+      <SiteHeader locale={locale} copy={messages[locale]} />
+      {children}
+      <SiteFooter locale={locale} />
+    </DocumentShell>
+  );
 }

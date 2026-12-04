@@ -2,7 +2,7 @@ import { locales, type Locale } from "../locales.ts";
 
 export type Visibility =
   "private" | "restricted" | "public-view-only" | "public-download";
-type PublicationStatus = "draft" | "published" | "archived";
+export type PublicationStatus = "draft" | "published" | "archived";
 
 export type LanguageVersion<Fields> = {
   readonly origin: "owner-manual";
@@ -51,6 +51,8 @@ export function approvedTranslations<Shared, Fields>(
       version.revision < 1 ||
       version.review?.decision !== "approved" ||
       version.review.revision !== version.revision ||
+      !version.fields ||
+      typeof version.fields !== "object" ||
       !isComplete(version.fields)
     )
       return undefined;

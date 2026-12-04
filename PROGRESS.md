@@ -37,3 +37,7 @@
 - Verified public and local `main` at `9745bfd`. Preserved the OpenCode work in an access-restricted local recovery snapshot, with 30 copied files verified by hash.
 - Baseline lint, typecheck, 20 unit tests, build and production HTTP smoke passed. Prettier flagged eight unfinished files. The first development smoke collided with the existing local server.
 - Recorded the manual translation policy and added the canonical language-version, revision-review and structured content contracts. Integration and public route verification are in progress.
+- Published the manual-content contract and policy in `a44e63f`.
+- Integrated the OpenCode route shells, content-backed layout, responsive navigation and footer with the review-gated adapter. Only the previously approved identity and contacts are present in the public dataset. The unreviewed editorial drafts remain in local recovery.
+- Verified all 21 public locale routes and localized metadata. A separate development route exercises project search, skills evidence, timeline filters and structured case-study rendering with fictional content. Production smoke confirmed that the examples and design showcase return 404.
+- Lint, typecheck, 19 unit tests, production build and both HTTP smoke modes passed. The local development run reused the existing Phase 02 preview via `npm run test:smoke -- --dev --reuse`.

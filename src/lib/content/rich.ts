@@ -36,7 +36,11 @@ export function isLocalPath(value: unknown): value is string {
 
 export function isSafeRichLink(value: unknown): value is string {
   if (isLocalPath(value)) return true;
-  if (typeof value !== "string" || /[\\\s\x00-\x1f\x7f]/u.test(value))
+  if (
+    typeof value !== "string" ||
+    !value.startsWith("https://") ||
+    /[\\\s\x00-\x1f\x7f]/u.test(value)
+  )
     return false;
   try {
     const url = new URL(value);

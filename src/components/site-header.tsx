@@ -1,0 +1,65 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { locales, type Locale } from "../lib/locales";
+import type { Messages } from "../lib/messages";
+import { localeHref, navigation, switchLocaleHref } from "../lib/site";
+import { BrandLogo } from "./brand-logo";
+import { ThemeSelect } from "./theme-select";
+import { Container, MobileMenu, Navigation } from "./ui";
+
+export function SiteHeader({
+  locale,
+  copy,
+}: {
+  locale: Locale;
+  copy: Messages;
+}) {
+  const pathname = usePathname() ?? localeHref(locale, "");
+  const home = localeHref(locale, "");
+
+  const primary = navigation.map(({ key, href }) => ({
+    href: localeHref(locale, href),
+    label: copy.groups[key],
+    current:
+      href === ""
+        ? pathname === home || pathname === `${home}/`
+          ? ("page" as const)
+          : undefined
+        : pathname === localeHref(locale, href) ||
+            pathname.startsWith(`${localeHref(locale, href)}/`)
+          ? ("page" as const)
+          : undefined,
+  }));
+
+  const languages = Object.entries(locales).map(
+    ([code, { label, direction }]) => ({
+      href: switchLocaleHref(pathname, code),
+      label,
+      lang: code,
+      dir: direction,
+      current: code === locale ? ("page" as const) : undefined,
+    }),
+  );
+
+  return (
+    <Container as="header" className="site-header">
+      <BrandLogo href={home} />
+      <div className="primary-nav">
+        <Navigation label={copy.navigation} links={primary} />
+        <MobileMenu label={copy.menu}>
+          <Navigation label={copy.navigation} links={primary} />
+        </MobileMenu>
+      </div>
+      <div className="header-controls">
+        <Navigation label={copy.languages} links={languages} />
+        <div className="language-compact">
+          <MobileMenu label={copy.languages}>
+            <Navigation label={copy.languages} links={languages} />
+          </MobileMenu>
+        </div>
+        <ThemeSelect label={copy.themeLabel} options={copy.themes} />
+      </div>
+    </Container>
+  );
+}

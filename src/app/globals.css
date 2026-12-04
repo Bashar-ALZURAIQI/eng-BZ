@@ -6,6 +6,7 @@
 @import "./tokens.css";
 @import "./ui.css";
 @import "./home.css";
+@import "./pages.css";
 
 body {
   min-block-size: 100vh;

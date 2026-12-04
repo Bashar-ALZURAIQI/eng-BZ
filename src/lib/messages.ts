@@ -2,7 +2,7 @@ import type { Locale } from "./locales";
 import type { navigation } from "./site";
 import type { Theme } from "./theme";
 
-type Messages = {
+export type Messages = {
   name: string;
   title: string;
   university: string;

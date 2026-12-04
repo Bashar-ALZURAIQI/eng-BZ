@@ -38,16 +38,13 @@ export function ThemeSelect({
   label: string;
   options: Record<Theme, string>;
 }) {
-  const theme = useSyncExternalStore(
-    subscribe,
-    currentTheme,
-    () => defaultTheme,
-  );
+  const theme = useSyncExternalStore(subscribe, currentTheme, () => null);
   return (
     <label className="theme-control">
       <span>{label}</span>
       <select
-        value={theme}
+        value={theme ?? defaultTheme}
+        disabled={theme === null}
         onChange={(event) => {
           const value = event.currentTarget.value;
           if (!isTheme(value)) return;

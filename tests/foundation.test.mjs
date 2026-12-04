@@ -11,7 +11,7 @@ test("retains the approved locale set and recognizes only own keys", () => {
   assert.equal(isLocale("fr"), false);
 });
 
-test("reserves all seven groups and keeps pending routes out of navigation", () => {
+test("reserves all seven groups and exposes implemented public routes", () => {
   assert.deepEqual(
     navigation.map(({ key }) => key),
     [
@@ -25,9 +25,18 @@ test("reserves all seven groups and keeps pending routes out of navigation", () 
     ],
   );
   assert.deepEqual(
-    navigation.flatMap(({ href }) => (href ? [href] : [])),
-    ["#home", "#about", "#contact"],
+    navigation.map(({ href }) => href),
+    [
+      "",
+      "/about",
+      "/projects",
+      "/research",
+      "/credentials",
+      "/journey",
+      "/contact",
+    ],
   );
   assert.equal(new URL(site.github).hostname, "github.com");
+  assert.equal(new URL(site.linkedin).hostname, "www.linkedin.com");
   assert.equal(site.brand, "eng.BZ");
 });

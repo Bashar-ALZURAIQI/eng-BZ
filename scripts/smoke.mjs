@@ -5,30 +5,37 @@ import { once } from "node:events";
 import { setTimeout } from "node:timers/promises";
 
 const host = "127.0.0.1";
-const listener = createServer().listen(0, host);
-await once(listener, "listening");
-const { port } = listener.address();
-await new Promise((resolve, reject) =>
-  listener.close((error) => (error ? reject(error) : resolve())),
-);
-
 const mode = process.argv.includes("--dev") ? "dev" : "start";
-const server = spawn(
-  process.execPath,
-  [
-    "node_modules/next/dist/bin/next",
-    mode,
-    "--hostname",
-    host,
-    "--port",
-    String(port),
-  ],
-  { stdio: ["ignore", "pipe", "pipe"], windowsHide: true },
-);
+const reuse = mode === "dev" && process.argv.includes("--reuse");
+let port = 3000;
+let server;
+if (!reuse) {
+  const listener = createServer().listen(0, host);
+  await once(listener, "listening");
+  ({ port } = listener.address());
+  await new Promise((resolve, reject) =>
+    listener.close((error) => (error ? reject(error) : resolve())),
+  );
+  server = spawn(
+    process.execPath,
+    [
+      "node_modules/next/dist/bin/next",
+      mode,
+      "--hostname",
+      host,
+      "--port",
+      String(port),
+    ],
+    {
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+    },
+  );
+}
 const base = `http://${host}:${port}`;
-const stopped = once(server, "close");
+const stopped = server ? once(server, "close") : undefined;
 let serverLog = "";
-for (const stream of [server.stdout, server.stderr]) {
+for (const stream of server ? [server.stdout, server.stderr] : []) {
   stream.on("data", (data) => {
     serverLog = (serverLog + data).slice(-12000);
   });
@@ -37,7 +44,11 @@ for (const stream of [server.stdout, server.stderr]) {
 try {
   let page;
   const deadline = Date.now() + 45_000;
-  while (!page && server.exitCode === null && Date.now() < deadline) {
+  while (
+    !page &&
+    (!server || server.exitCode === null) &&
+    Date.now() < deadline
+  ) {
     page = await fetch(base, {
       redirect: "manual",
       signal: AbortSignal.timeout(2500),
@@ -61,13 +72,26 @@ try {
       html,
       new RegExp(`<html lang="${language}" dir="${direction}"`),
     );
-    assert.match(html, /<h1\b[^>]*\bid="intro"/);
+    assert.match(html, /<h1\b/);
     for (const id of ["home", "about", "contact"]) {
-      assert.match(html, new RegExp(`href="#${id}"`));
       assert.match(html, new RegExp(`id="${id}"`));
     }
+    for (const route of [
+      "",
+      "/about",
+      "/projects",
+      "/research",
+      "/credentials",
+      "/journey",
+      "/contact",
+    ]) {
+      assert.match(html, new RegExp(`href="/${language}${route}"`));
+    }
+    assert.match(html, /aria-current="page"/);
     assert.match(html, /class="portrait" aria-hidden="true"/);
     assert.match(html, /name="robots" content="noindex, nofollow"/);
+    assert.match(html, new RegExp(`href="/${language}/projects"`));
+    assert.match(html, new RegExp(`href="/${language}/contact"`));
     if (language === "en") {
       const stylesheet = html
         .match(/<link\b(?=[^>]*\brel="stylesheet")[^>]*>/)?.[0]
@@ -80,10 +104,74 @@ try {
       assert.match(await css.text(), /--color-eng-cyan:\s*#00d9ff/i);
     }
   }
+
+  const routes = [
+    "",
+    "/about",
+    "/projects",
+    "/research",
+    "/credentials",
+    "/journey",
+    "/contact",
+  ];
+  for (const language of ["en", "ar", "tr"]) {
+    for (const route of routes) {
+      const response = await fetch(`${base}/${language}${route}`, {
+        signal: AbortSignal.timeout(15000),
+      });
+      assert.equal(response.status, 200, `/${language}${route}`);
+      const html = await response.text();
+      assert.match(html, /<h1\b/, `/${language}${route} heading`);
+      assert.match(html, /id="main"/, `/${language}${route} main landmark`);
+      assert.match(html, /class="skip-link"/, `/${language}${route} skip link`);
+      assert.match(
+        html,
+        /class="[^"]*site-footer/,
+        `/${language}${route} footer`,
+      );
+    }
+  }
+
+  for (const language of ["en", "ar", "tr"]) {
+    const slug = "example-case-study";
+    const response = await fetch(`${base}/${language}/projects/${slug}`, {
+      signal: AbortSignal.timeout(15000),
+    });
+    assert.equal(
+      response.status,
+      mode === "dev" ? 200 : 404,
+      `/${language}/projects/${slug}`,
+    );
+    const html = await response.text();
+    if (mode !== "dev") {
+      assert.doesNotMatch(
+        html,
+        /Signal sandbox|مختبر الإشارات|Sinyal deneme alanı/,
+      );
+      continue;
+    }
+    assert.match(html, /class="[^"]*\bcase-study\b/);
+    assert.match(html, /class="rich-content"/);
+    assert.match(html, new RegExp(`href="/${language}/projects"`));
+    const otherLanguage = language === "en" ? "ar" : "en";
+    assert.match(
+      html,
+      new RegExp(`href="/${otherLanguage}/projects/${slug}"`),
+      "Locale switching should preserve the nested route",
+    );
+  }
   const showcase = await fetch(`${base}/en/design`, {
     signal: AbortSignal.timeout(15000),
   });
   assert.equal(showcase.status, mode === "dev" ? 200 : 404, "showcase");
+  const contentPreview = await fetch(`${base}/ar/design-content`, {
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(
+    contentPreview.status,
+    mode === "dev" ? 200 : 404,
+    "content preview",
+  );
   if (mode === "dev") {
     const html = await showcase.text();
     assert.match(html, /data-design-showcase/);
@@ -97,7 +185,12 @@ try {
       );
     }
   }
-  for (const path of ["/fr", "/en/admin", "/en/projects"]) {
+  for (const path of [
+    "/fr",
+    "/en/admin",
+    "/en/projects/unknown-project",
+    "/ar/projects/unknown-project",
+  ]) {
     assert.equal(
       (await fetch(base + path, { signal: AbortSignal.timeout(15000) })).status,
       404,
@@ -126,6 +219,6 @@ try {
   console.error(serverLog);
   throw error;
 } finally {
-  server.kill();
+  server?.kill();
   await stopped;
 }

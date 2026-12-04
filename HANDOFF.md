@@ -10,7 +10,9 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 - Recovery: tracked changes and 21 untracked files were copied and hash-verified outside the repository before editing.
 - Baseline: lint, typecheck, 20 unit tests, build and production HTTP smoke passed. Formatting flagged eight files. Development smoke reached a development-server lock because a local preview was already running.
 - Authorization: editorial translations are owner-entered in EN, AR and TR. Preserve unreviewed records as drafts. Phase 03, remote Supabase and deployment remain outside scope.
-- Current increment: canonical localization and rich-content contracts, the policy documents and targeted unit tests. OpenCode's wider route work remains under review before publication.
+- Published `a44e63f` with the canonical localization contract and policy.
+- Integrated all seven public groups, layout, project and Journey explorers, and skills evidence. Exact-locale rendering and metadata are wired to reviewed records. Unreviewed handoff content is preserved only in the private recovery snapshot.
+- Production and development HTTP regressions, lint, typecheck, build and 19 unit tests passed. Browser and accessibility verification is in progress.
 
 ## Archived Phase 01 state
 
