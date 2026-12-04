@@ -45,6 +45,54 @@ function contrast(foreground, background) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+function scopedTokens(scope) {
+  const marker = `[data-demo-theme="${scope}"] {`;
+  const start = tokens.lastIndexOf(marker);
+  assert.ok(start >= 0, `Missing ${marker}`);
+  const block = tokens.slice(start, tokens.indexOf("}", start));
+  return new Map(
+    Array.from(block.matchAll(/--([\w-]+):\s*([^;]+);/g), ([, name, value]) => [
+      `--${name}`,
+      value.trim(),
+    ]),
+  );
+}
+
+test("theme showcase panels mirror the semantic light and dark pairs", () => {
+  const dark = scopedTokens("dark");
+  const light = scopedTokens("light");
+  const names = [
+    "--color-page",
+    "--color-surface",
+    "--color-surface-alt",
+    "--color-text",
+    "--color-muted",
+    "--color-border",
+    "--color-divider",
+    "--color-link",
+    "--color-gold-text",
+    "--color-focus",
+    "--color-action",
+    "--color-action-ink",
+    "--color-action-hover",
+    "--color-secondary-action",
+    "--color-success",
+    "--color-warning",
+    "--color-error",
+    "--color-info",
+    "--color-disabled",
+    "--color-disabled-surface",
+    "--color-blueprint-line",
+    "--color-blueprint-highlight",
+  ];
+  assert.deepEqual([...light.keys()].sort(), [...dark.keys()].sort());
+  for (const name of names) {
+    const pair = lightDark(name);
+    assert.equal(light.get(name), pair.light, `${name} light panel`);
+    assert.equal(dark.get(name), pair.dark, `${name} dark panel`);
+  }
+});
+
 test("brand palette keeps the approved eng.BZ values", () => {
   for (const [token, value] of [
     ["--color-eng-ink", "#080d18"],

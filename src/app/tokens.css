@@ -103,6 +103,65 @@
   }
 }
 
+/* light-dark() is resolved where a token is declared, so a subtree cannot
+   re-resolve it by setting color-scheme. The development showcase pins one
+   scheme per panel, so mirror the semantic pairs inside that scope. */
+[data-demo-theme="dark"] {
+  --color-page: #080d18;
+  --color-surface: #101b2a;
+  --color-surface-alt: #162637;
+  --color-text: #f5f7fa;
+  --color-muted: #adbed2;
+  --color-border: #657b95;
+  --color-divider: #2e4056;
+  --color-link: #61e1ed;
+  --color-gold-text: #ecc86e;
+  --color-focus: #ffcf64;
+  --color-action: #8ee8ed;
+  --color-action-ink: #0b202d;
+  --color-action-hover: #b6f4f5;
+  --color-secondary-action: #1a344b;
+  --color-success: #9ae5b8;
+  --color-warning: #f9cf7d;
+  --color-error: #ffadad;
+  --color-info: #a4dcff;
+  --color-disabled: #b0bdc9;
+  --color-disabled-surface: #223144;
+  --color-blueprint-line: #52808e;
+  --color-blueprint-grid: #abcbd516;
+  --color-blueprint-highlight: #193b4b;
+  --shadow-panel: 0 1rem 3rem #00000030;
+  --shadow-glow: 0 0 2.75rem #00d9ff2b;
+}
+
+[data-demo-theme="light"] {
+  --color-page: #f4f5ef;
+  --color-surface: #fffef9;
+  --color-surface-alt: #e7ede9;
+  --color-text: #101f2c;
+  --color-muted: #415769;
+  --color-border: #6c7e86;
+  --color-divider: #c8d1cc;
+  --color-link: #006574;
+  --color-gold-text: #735400;
+  --color-focus: #00677b;
+  --color-action: #0d3241;
+  --color-action-ink: #ffffff;
+  --color-action-hover: #134759;
+  --color-secondary-action: #e0ebe8;
+  --color-success: #145a3b;
+  --color-warning: #674800;
+  --color-error: #99282c;
+  --color-info: #074f75;
+  --color-disabled: #4d5e68;
+  --color-disabled-surface: #dae1df;
+  --color-blueprint-line: #527883;
+  --color-blueprint-grid: #315b611c;
+  --color-blueprint-highlight: #d7e9e3;
+  --shadow-panel: 0 1rem 3rem #203c4310;
+  --shadow-glow: 0 0 2.75rem #007a891e;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
