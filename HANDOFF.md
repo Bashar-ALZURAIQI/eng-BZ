@@ -2,7 +2,17 @@
 
 Sanitized coordination record for the eng.BZ repository. It contains no secrets, private records, original prompts or machine-specific paths. Both development agents read this file before editing and update it after meaningful tasks and before stopping.
 
-## Current state
+## Current handoff
+
+- Phase: 02, Hybrid Public Website and Homepage.
+- Active agent: Codex, resuming OpenCode's existing files.
+- Verified starting revision: `9745bfd`, with public `origin/main` and local `main` in sync.
+- Recovery: tracked changes and 21 untracked files were copied and hash-verified outside the repository before editing.
+- Baseline: lint, typecheck, 20 unit tests, build and production HTTP smoke passed. Formatting flagged eight files. Development smoke reached a development-server lock because a local preview was already running.
+- Authorization: editorial translations are owner-entered in EN, AR and TR. Preserve unreviewed records as drafts. Phase 03, remote Supabase and deployment remain outside scope.
+- Current increment: canonical localization and rich-content contracts, the policy documents and targeted unit tests. OpenCode's wider route work remains under review before publication.
+
+## Archived Phase 01 state
 
 - Phase: 01, Brand Identity and Premium Design System.
 - Primary agent: Codex, temporarily paused at its usage limit.

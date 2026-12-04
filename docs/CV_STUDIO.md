@@ -1,5 +1,7 @@
 # CV Studio
 
+Select the reviewed content version for the CV's chosen EN, AR, or TR language. Reuse shared dates, links and identifiers. The owner manually fills any missing language fields before exporting an approved localized version.
+
 Owner-authenticated profiles store a name, company or university target, language, template, optional approved photograph, selected contact fields, summary, section order, and selected education, experience, projects, certifications, achievements, research and skills. Drafts support selected description overrides, preview, duplication and archive. Generate a versioned snapshot of selected fields so changes to live content cannot silently change a previous export.
 
 Start with Engineering/Technical, ATS-friendly, Academic, Executive, Modern Professional, and Scholarship Application templates. The ATS-oriented layout uses a single column, selectable text and standard headings. Academic layouts can span pages. ATS compatibility varies by system.

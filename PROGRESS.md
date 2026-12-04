@@ -31,3 +31,9 @@
 - Reviewed dependencies: the lockfile is reproducible, `npm audit --audit-level=high` reported zero vulnerabilities, and Node, ESLint and TypeScript majors remain pinned pending a tested upgrade.
 - Published the interface foundation in `8b46349`, the development showcase in `fc67304` and the documentation in `f22b457` to `origin/main`. [GitHub Actions run 47332973358](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47332973358) passed the staged and history scans, clean install, lint, typecheck, formatting, 11 tests, production build, production and development HTTP smokes, unchanged-tracked-file check and audit.
 - Owner visual review of the Phase 01 identity and portrait placeholder remains the final acceptance step. The actual portrait derivative stays pending for its later phase.
+
+## Phase 02 — Hybrid public site and homepage
+
+- Verified public and local `main` at `9745bfd`. Preserved the OpenCode work in an access-restricted local recovery snapshot, with 30 copied files verified by hash.
+- Baseline lint, typecheck, 20 unit tests, build and production HTTP smoke passed. Prettier flagged eight unfinished files. The first development smoke collided with the existing local server.
+- Recorded the manual translation policy and added the canonical language-version, revision-review and structured content contracts. Integration and public route verification are in progress.

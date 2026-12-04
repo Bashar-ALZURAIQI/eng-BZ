@@ -2,4 +2,8 @@
 
 Use typed English, Arabic and Turkish dictionaries. The default local route redirects to `/en`. `/ar` sets document `dir="rtl"`, and each page sets the correct `lang`. Switch languages using ordinary links with localized labels and current-page semantics. Use logical CSS properties and locally available typography.
 
-Future localized routes share canonical content IDs and store language-specific versions, reviewed fallback rules and status. Format dates with locale-aware APIs. Add approved localized metadata, public canonicals and hreflang. The translation manager provides preview and approval, including review of machine-assisted translations.
+Editorial content uses one canonical ID with English, Arabic, and Turkish versions. The owner enters every version manually. Each version has independent draft fields, a revision and a review tied to that revision. A record can remain incomplete in draft. All mandatory fields in all three versions must be complete and approved before publication in any language. Public Arabic and Turkish routes use only their exact approved version.
+
+Keep dates, IDs, asset references, links and technical metadata in shared fields. Format dates and numbers for the requested locale. Review localized headings, text wraps, Arabic direction and type, code direction, and table overflow. Localized metadata and the future CV Studio select the requested approved version.
+
+The future owner dashboard provides independent EN, AR, and TR editing and preview tabs. Automatic translation, AI translation, translation providers, and machine fallback are outside the content architecture. The separately approved Ask Bashar AI feature continues to use the approved public-content boundary.
