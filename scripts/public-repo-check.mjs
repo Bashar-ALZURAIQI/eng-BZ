@@ -30,29 +30,40 @@ const markers = [
 ];
 
 function allowedEmail(email) {
-  return publicEmails.has(email.toLowerCase()) || /^[^@]+@example\.(?:com|org|net|invalid)$/i.test(email);
+  return (
+    publicEmails.has(email.toLowerCase()) ||
+    /^[^@]+@example\.(?:com|org|net|invalid)$/i.test(email)
+  );
 }
 
 export function inspectBlob(path, bytes, mode = "100644") {
-  if (mode !== "100644" && mode !== "100755") return "unsupported Git object mode";
-  if (path !== ".env.example" && sensitivePath.test(path)) return "sensitive path";
+  if (mode !== "100644" && mode !== "100755")
+    return "unsupported Git object mode";
+  if (path !== ".env.example" && sensitivePath.test(path))
+    return "sensitive path";
   if (bytes.includes(0) || !isUtf8(bytes)) return "binary or non-UTF-8 file";
   const content = bytes.toString("utf8");
   for (const [label, pattern] of markers) {
     if (pattern.test(content)) return label;
   }
   const emails = content.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) ?? [];
-  return emails.some((email) => !allowedEmail(email)) ? "unapproved email address" : null;
+  return emails.some((email) => !allowedEmail(email))
+    ? "unapproved email address"
+    : null;
 }
 
 function git(...args) {
   const result = spawnSync("git", args, { maxBuffer: 32 * 1024 * 1024 });
-  if (result.status !== 0) throw new Error(`Git inspection failed (${args[0]}).`);
+  if (result.status !== 0)
+    throw new Error(`Git inspection failed (${args[0]}).`);
   return result.stdout;
 }
 
 function records(...args) {
-  return git(...args).toString("utf8").split("\0").filter(Boolean);
+  return git(...args)
+    .toString("utf8")
+    .split("\0")
+    .filter(Boolean);
 }
 
 function scanEntries(entries, scanned) {
@@ -65,18 +76,32 @@ function scanEntries(entries, scanned) {
     if (scanned.has(key)) continue;
     scanned.add(key);
     const regular = mode === "100644" || mode === "100755";
-    const issue = inspectBlob(path, regular ? git("cat-file", "blob", oid) : Buffer.alloc(0), mode);
-    if (issue) throw new Error(`${JSON.stringify(path)}: ${issue}. Contents omitted.`);
+    const issue = inspectBlob(
+      path,
+      regular ? git("cat-file", "blob", oid) : Buffer.alloc(0),
+      mode,
+    );
+    if (issue)
+      throw new Error(`${JSON.stringify(path)}: ${issue}. Contents omitted.`);
   }
 }
 
 function scanHistory(revisions, scanned) {
-  for (const commit of git("rev-list", ...revisions).toString().trim().split(/\s+/).filter(Boolean)) {
-    const emails = git("show", "-s", "--format=%ae%n%ce", commit).toString().trim().split(/\r?\n/);
-    if (emails.some((email) => !allowedEmail(email))) throw new Error(`Unapproved commit email in ${commit}.`);
+  for (const commit of git("rev-list", ...revisions)
+    .toString()
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)) {
+    const emails = git("show", "-s", "--format=%ae%n%ce", commit)
+      .toString()
+      .trim()
+      .split(/\r?\n/);
+    if (emails.some((email) => !allowedEmail(email)))
+      throw new Error(`Unapproved commit email in ${commit}.`);
     const message = git("show", "-s", "--format=%B", commit);
     const issue = inspectBlob("commit-message", message);
-    if (issue) throw new Error(`Commit message ${commit}: ${issue}. Contents omitted.`);
+    if (issue)
+      throw new Error(`Commit message ${commit}: ${issue}. Contents omitted.`);
     scanEntries(records("ls-tree", "-rz", commit), scanned);
   }
 }
@@ -91,16 +116,22 @@ function main(mode) {
     const refs = readFileSync(0, "utf8").trim().split(/\r?\n/).filter(Boolean);
     for (const ref of refs) {
       const [, oid, remoteRef] = ref.split(" ");
-      if (!remoteRef.startsWith("refs/heads/")) throw new Error("Review non-branch refs before publishing.");
+      if (!remoteRef.startsWith("refs/heads/"))
+        throw new Error("Review non-branch refs before publishing.");
       if (!/^0+$/.test(oid)) scanHistory([oid], scanned);
     }
   } else {
     throw new Error("Use staged, history, or push.");
   }
-  console.log(`Public repository scan passed (${mode}, ${scanned.size} unique entries).`);
+  console.log(
+    `Public repository scan passed (${mode}, ${scanned.size} unique entries).`,
+  );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   try {
     main(process.argv[2]);
   } catch (error) {
