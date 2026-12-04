@@ -35,4 +35,5 @@ jobs:
       - run: npm run build
       - run: npm run test:smoke
       - run: npm run test:smoke -- --dev
+      - run: git diff --exit-code
       - run: npm audit --audit-level=high

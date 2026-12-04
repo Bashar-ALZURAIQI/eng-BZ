@@ -10,5 +10,9 @@
 - Published the tested application foundation in `d764cc2`.
 - Completed 23 Phase 00 documents, 57 stable requirement IDs, and 16 roadmap phases. The documentation link and traceability checks passed, bringing the local suite to six tests.
 - Published the architecture and requirements documentation in `8a054ab`.
-- The Quality workflow runs the index and history scans, clean install, lint, typecheck, formatting, six tests, build, both HTTP smokes and npm audit. Remote execution evidence will be recorded after the first run finishes.
+- Published the Quality workflow in `df41ec1`. [GitHub Actions run 47326100360](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47326100360) passed the index and history scans, clean install, lint, typecheck, formatting, all six tests, build, production and development HTTP smokes, and npm audit.
+- Verified [the local preview](http://127.0.0.1:3000) with HTTP 200 on all three locale routes. Browser-tested desktop and mobile Arabic layout, the Arabic-to-Turkish language switch, and the absence of horizontal overflow in the tested views.
+- Configured Next.js to preserve the project-maintained `AGENTS.md`. CI checks that the development and production smokes leave tracked files unchanged.
+- Windows toolchain verified with Node.js 24.18.0, npm 11.16.0, Git 2.53.0, GitHub CLI 2.103.3, and Codex CLI 0.154.0. ESLint 9.39.5 is deprecated and pinned for compatibility with the current Next.js ESLint plugin ecosystem.
+- Phase 00 acceptance is satisfied. The next phase is 01, Brand Identity and Design System, pending owner authorization. The portrait and original CV remain pending for their later workflows. Playwright suites, Lighthouse audits, and production deployment are tracked for later phases.
 - Remote Supabase access and resource changes are outside this phase.
