@@ -1,32 +1,28 @@
 @import "tailwindcss";
-
-@theme static {
-  --color-eng-ink: #080d18;
-  --color-eng-navy: #14243d;
-  --color-eng-cyan: #00d9ff;
-  --color-eng-gold: #d4af37;
-  --color-eng-paper: #f5f7fa;
-}
+@import "@fontsource-variable/manrope";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
+@import "./tokens.css";
 
 :root {
-  color-scheme: dark;
-  --eng-gold: var(--color-eng-gold);
-  --eng-muted: #adbed2;
-  --eng-rule: #2c3c55;
+  --eng-gold: var(--color-gold-text);
+  --eng-muted: var(--color-muted);
+  --eng-rule: var(--color-divider);
 }
 
 body {
-  background: var(--color-eng-ink);
-  color: var(--color-eng-paper);
-  font-family: system-ui, "Segoe UI", sans-serif;
+  background: var(--color-page);
+  color: var(--color-text);
+  font-family: var(--font-latin);
 }
 
 [lang="ar"] body {
-  font-family: "Segoe UI", Tahoma, system-ui, sans-serif;
+  font-family: var(--font-arabic);
 }
 
-a:focus-visible {
-  outline: 2px solid var(--eng-gold);
+:focus-visible {
+  outline: 2px solid var(--color-focus);
   outline-offset: 4px;
 }
 
@@ -66,11 +62,28 @@ a:focus-visible {
   height: 2rem;
 }
 .brand-logo .brand-logo-light {
-  display: none;
+  display: var(--light-logo);
+}
+.brand-logo .brand-logo-dark {
+  display: var(--dark-logo);
 }
 .language-row [aria-current],
 .contact-links a {
-  color: var(--color-eng-cyan);
+  color: var(--color-link);
+}
+.theme-control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-nav);
+}
+.theme-control select {
+  min-height: 2.75rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 .language-row {
   font-size: 0.875rem;
@@ -105,7 +118,7 @@ a:focus-visible {
   min-width: 0;
 }
 .eyebrow {
-  color: var(--color-eng-cyan);
+  color: var(--color-link);
   font-weight: 640;
 }
 h1 {
@@ -118,7 +131,7 @@ h1 {
   line-height: 1.24;
 }
 .university {
-  color: var(--color-eng-paper);
+  color: var(--color-text);
   font-weight: 620;
 }
 .summary {
@@ -137,9 +150,9 @@ h1 {
   font-weight: 650;
 }
 .actions .primary {
-  background: var(--color-eng-cyan);
-  color: var(--color-eng-ink);
-  border-color: var(--color-eng-cyan);
+  background: var(--color-action);
+  color: var(--color-action-ink);
+  border-color: var(--color-action);
 }
 .portrait {
   display: grid;
@@ -148,8 +161,8 @@ h1 {
   width: min(100%, 27rem);
   aspect-ratio: 1;
   justify-self: center;
-  background: radial-gradient(circle, #183f5980, transparent 68%);
-  color: var(--color-eng-cyan);
+  background: var(--gradient-stage);
+  color: var(--color-link);
 }
 .portrait svg {
   position: absolute;

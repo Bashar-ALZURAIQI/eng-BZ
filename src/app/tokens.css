@@ -1,0 +1,111 @@
+@theme static {
+  --color-eng-ink: #080d18;
+  --color-eng-navy: #14243d;
+  --color-eng-cyan: #00d9ff;
+  --color-eng-gold: #d4af37;
+  --color-eng-paper: #f5f7fa;
+
+  --color-page: light-dark(#f4f5ef, #080d18);
+  --color-surface: light-dark(#fffef9, #101b2a);
+  --color-surface-alt: light-dark(#e7ede9, #162637);
+  --color-text: light-dark(#101f2c, #f5f7fa);
+  --color-muted: light-dark(#415769, #adbed2);
+  --color-border: light-dark(#6c7e86, #657b95);
+  --color-divider: light-dark(#c8d1cc, #2e4056);
+  --color-link: light-dark(#006574, #61e1ed);
+  --color-gold-text: light-dark(#735400, #ecc86e);
+  --color-focus: light-dark(#00677b, #ffcf64);
+  --color-action: light-dark(#0d3241, #8ee8ed);
+  --color-action-ink: light-dark(#ffffff, #0b202d);
+  --color-action-hover: light-dark(#134759, #b6f4f5);
+  --color-secondary-action: light-dark(#e0ebe8, #1a344b);
+  --color-success: light-dark(#145a3b, #9ae5b8);
+  --color-warning: light-dark(#674800, #f9cf7d);
+  --color-error: light-dark(#99282c, #ffadad);
+  --color-info: light-dark(#074f75, #a4dcff);
+  --color-disabled: light-dark(#4d5e68, #b0bdc9);
+  --color-disabled-surface: light-dark(#dae1df, #223144);
+  --color-overlay: rgb(5 11 20 / 72%);
+  --color-blueprint-line: light-dark(#527883, #52808e);
+  --color-blueprint-grid: light-dark(#315b611c, #abcbd516);
+  --color-blueprint-highlight: light-dark(#d7e9e3, #193b4b);
+
+  --font-latin: "Manrope Variable", "Segoe UI", sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "Manrope Variable", Tahoma, sans-serif;
+  --font-technical: "Cascadia Mono", ui-monospace, monospace;
+  --type-display: clamp(3.1rem, 7.15vw, 7.5rem);
+  --type-h1: clamp(2.75rem, 5vw, 5rem);
+  --type-h2: clamp(1.85rem, 3.2vw, 3.3rem);
+  --type-h3: clamp(1.3rem, 2vw, 1.7rem);
+  --type-h4: 1.2rem;
+  --type-h5: 1.075rem;
+  --type-h6: 1rem;
+  --type-body: 1.05rem;
+  --type-support: 0.94rem;
+  --type-nav: 0.9rem;
+  --type-meta: 0.8rem;
+  --type-label: 0.76rem;
+  --type-button: 0.9rem;
+  --type-code: 0.86rem;
+  --type-counter: clamp(1.5rem, 3vw, 2.75rem);
+  --leading-body: 1.65;
+  --leading-display: 0.98;
+  --tracking-display: -0.085em;
+
+  --space-1: 0.35rem;
+  --space-2: 0.6rem;
+  --space-3: 0.9rem;
+  --space-4: 1.25rem;
+  --space-5: 1.75rem;
+  --space-6: 2.5rem;
+  --space-7: clamp(2rem, 5vw, 4.5rem);
+  --space-8: clamp(3rem, 8vw, 7.5rem);
+  --shell-gutter: clamp(1rem, 4vw, 4rem);
+  --container-page: 83rem;
+  --container-reading: 42rem;
+  --radius-control: 0.45rem;
+  --radius-panel: 0.85rem;
+  --radius-pill: 99rem;
+  --shadow-panel: 0 1rem 3rem light-dark(#203c4310, #00000030);
+  --shadow-glow: 0 0 2.75rem light-dark(#007a891e, #00d9ff2b);
+  --gradient-stage: radial-gradient(
+    ellipse at 56% 48%,
+    var(--color-blueprint-highlight),
+    transparent 66%
+  );
+  --duration-fast: 140ms;
+  --duration-medium: 220ms;
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --z-nav: 10;
+  --z-skip: 20;
+  --z-toast: 30;
+}
+
+:root,
+[data-demo-theme="dark"] {
+  color-scheme: dark;
+  --dark-logo: inline;
+  --light-logo: none;
+}
+
+:root[data-theme="light"],
+[data-demo-theme="light"] {
+  color-scheme: light;
+  --dark-logo: none;
+  --light-logo: inline;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    color-scheme: light;
+    --dark-logo: none;
+    --light-logo: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-medium: 0ms;
+  }
+}

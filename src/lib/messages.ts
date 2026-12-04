@@ -1,5 +1,6 @@
 import type { Locale } from "./locales";
 import type { navigation } from "./site";
+import type { Theme } from "./theme";
 
 type Messages = {
   name: string;
@@ -12,6 +13,8 @@ type Messages = {
   skip: string;
   navigation: string;
   languages: string;
+  themeLabel: string;
+  themes: Record<Theme, string>;
   groups: Record<(typeof navigation)[number]["key"], string>;
 };
 
@@ -29,6 +32,8 @@ export const messages = {
     skip: "Skip to content",
     navigation: "Primary navigation",
     languages: "Languages",
+    themeLabel: "Appearance",
+    themes: { dark: "Dark", light: "Light", system: "System" },
     groups: {
       home: "Home",
       about: "About",
@@ -51,6 +56,8 @@ export const messages = {
     skip: "انتقل إلى المحتوى",
     navigation: "التنقل الرئيسي",
     languages: "اللغات",
+    themeLabel: "المظهر",
+    themes: { dark: "داكن", light: "فاتح", system: "النظام" },
     groups: {
       home: "الرئيسية",
       about: "نبذة",
@@ -74,6 +81,8 @@ export const messages = {
     skip: "İçeriğe geç",
     navigation: "Ana gezinme",
     languages: "Diller",
+    themeLabel: "Görünüm",
+    themes: { dark: "Koyu", light: "Açık", system: "Sistem" },
     groups: {
       home: "Ana Sayfa",
       about: "Hakkımda",

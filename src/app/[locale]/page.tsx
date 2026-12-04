@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { BrandLogo } from "../../components/brand-logo";
 import { PortraitPlaceholder } from "../../components/portrait-placeholder";
+import { ThemeSelect } from "../../components/theme-select";
 import { isLocale, locales } from "../../lib/locales";
 import { messages } from "../../lib/messages";
 import { navigation, site } from "../../lib/site";
@@ -51,6 +52,7 @@ export default async function Home({
             ))}
           </ul>
         </nav>
+        <ThemeSelect label={copy.themeLabel} options={copy.themes} />
       </header>
       <main id="main" className="shell">
         <section id="home" className="hero" aria-labelledby="intro">

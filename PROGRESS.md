@@ -21,3 +21,4 @@
 
 - Owner authorized Phase 01. Verified that local and public `main` started at `16b723c`.
 - Created the original vector identity, integrated the header wordmark, and added app icon and social image routes.
+- Added semantic tokens, locally served licensed fonts, and persistent dark, light and system preferences across locale routes.

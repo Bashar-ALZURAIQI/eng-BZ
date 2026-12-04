@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { DocumentShell } from "../../components/document-shell";
 import { isLocale, locales } from "../../lib/locales";
 import { messages } from "../../lib/messages";
 import { site } from "../../lib/site";
@@ -53,9 +54,5 @@ export default async function LocaleLayout({
 }: Route & { children: ReactNode }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return (
-    <html lang={locale} dir={locales[locale].direction}>
-      <body>{children}</body>
-    </html>
-  );
+  return <DocumentShell locale={locale}>{children}</DocumentShell>;
 }
