@@ -9,5 +9,6 @@
 - The preview renders English, Arabic with RTL, and Turkish, with three live navigation anchors and all seven groups in the navigation manifest. It uses a decorative portrait placeholder.
 - Published the tested application foundation in `d764cc2`.
 - Completed 23 Phase 00 documents, 57 stable requirement IDs, and 16 roadmap phases. The documentation link and traceability checks passed, bringing the local suite to six tests.
-- GitHub Actions verification is pending publication of the workflow.
+- Published the architecture and requirements documentation in `8a054ab`.
+- The Quality workflow runs the index and history scans, clean install, lint, typecheck, formatting, six tests, build, both HTTP smokes and npm audit. Remote execution evidence will be recorded after the first run finishes.
 - Remote Supabase access and resource changes are outside this phase.
