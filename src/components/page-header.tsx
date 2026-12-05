@@ -31,14 +31,14 @@ export function PageHeader({
   lead,
   children,
 }: {
-  kicker: string;
+  kicker?: string;
   title: string;
   lead: string;
   children?: ReactNode;
 }) {
   return (
     <header className="page-header">
-      <p className="ui-eyebrow">{kicker}</p>
+      {kicker ? <p className="ui-eyebrow">{kicker}</p> : null}
       <SectionHeading level={1}>{title}</SectionHeading>
       <p className="page-lead">{lead}</p>
       {children}

@@ -89,6 +89,7 @@ try {
     }
     assert.match(html, /aria-current="page"/);
     assert.match(html, /class="portrait" aria-hidden="true"/);
+    assert.doesNotMatch(html, new RegExp(`href="/${language}/design-motion"`));
     assert.match(html, /name="robots" content="noindex, nofollow"/);
     assert.match(html, new RegExp(`href="/${language}/projects"`));
     assert.match(html, new RegExp(`href="/${language}/contact"`));
@@ -164,6 +165,18 @@ try {
     signal: AbortSignal.timeout(15000),
   });
   assert.equal(showcase.status, mode === "dev" ? 200 : 404, "showcase");
+  for (const language of ["en", "ar", "tr"]) {
+    const path = `/${language}/design-motion`;
+    const preview = await fetch(base + path, {
+      signal: AbortSignal.timeout(15000),
+    });
+    assert.equal(preview.status, mode === "dev" ? 200 : 404, path);
+    if (mode === "dev") {
+      const html = await preview.text();
+      assert.match(html, /data-motion-showcase/);
+      assert.match(html, /name="robots" content="noindex, nofollow"/);
+    }
+  }
   const contentPreview = await fetch(`${base}/ar/design-content`, {
     signal: AbortSignal.timeout(15000),
   });

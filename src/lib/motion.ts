@@ -76,6 +76,12 @@ export type MotionStudioSettings = Readonly<{
   published: MotionVersion;
 }>;
 
+export const motionRanges = {
+  intensity: { min: 0, max: 1 },
+  speed: { min: 0.35, max: 1.8 },
+  density: { min: 0, max: 1 },
+} as const;
+
 function makePreset(
   active: readonly MotionLayer[],
   overrides: Partial<Omit<MotionPreset, "layers">> = {},
@@ -201,9 +207,24 @@ export function validateMotionPreset(
           : fallback.layers[layer],
       ]),
     ) as MotionPreset["layers"],
-    speed: bounded(value.speed, fallback.speed, 0.35, 1.8),
-    intensity: bounded(value.intensity, fallback.intensity, 0, 1),
-    density: bounded(value.density, fallback.density, 0, 1),
+    speed: bounded(
+      value.speed,
+      fallback.speed,
+      motionRanges.speed.min,
+      motionRanges.speed.max,
+    ),
+    intensity: bounded(
+      value.intensity,
+      fallback.intensity,
+      motionRanges.intensity.min,
+      motionRanges.intensity.max,
+    ),
+    density: bounded(
+      value.density,
+      fallback.density,
+      motionRanges.density.min,
+      motionRanges.density.max,
+    ),
     accent:
       value.accent === "cyan" ||
       value.accent === "gold" ||

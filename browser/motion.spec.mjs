@@ -34,6 +34,20 @@ test("route presets suspend offscreen, when hidden, and when the system reduces 
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const listeners = new Set();
+    const add = window.addEventListener.bind(window);
+    const remove = window.removeEventListener.bind(window);
+    window.countPointerListeners = () => listeners.size;
+    window.addEventListener = (type, callback, options) => {
+      if (type === "pointermove") listeners.add(callback);
+      add(type, callback, options);
+    };
+    window.removeEventListener = (type, callback, options) => {
+      if (type === "pointermove") listeners.delete(callback);
+      remove(type, callback, options);
+    };
+  });
   await page.goto("/en");
   const scene = page.locator(".motion-scene");
   await expect(scene).toHaveAttribute("data-preset", "home");
@@ -46,6 +60,9 @@ test("route presets suspend offscreen, when hidden, and when the system reduces 
   expect(
     Number(await canvas.getAttribute("data-particles")),
   ).toBeLessThanOrEqual(26);
+  const pointerListeners = () =>
+    page.evaluate(() => window.countPointerListeners());
+  const activeListeners = await pointerListeners();
   await page.mouse.move(900, 300);
   await expect
     .poll(() =>
@@ -66,6 +83,7 @@ test("route presets suspend offscreen, when hidden, and when the system reduces 
   await setHidden(true);
   await expect(scene).toHaveAttribute("data-running", "false");
   await expect(canvas).toHaveCount(0);
+  await expect.poll(pointerListeners).toBeLessThan(activeListeners);
   await expect
     .poll(() =>
       scene.evaluate((element) =>
@@ -80,6 +98,8 @@ test("route presets suspend offscreen, when hidden, and when the system reduces 
   await expect(canvas).toHaveCount(0);
   await scene.evaluate(() => window.scrollTo(0, 0));
   await expect(scene).toHaveAttribute("data-running", "true");
+  await expect(canvas).toHaveAttribute("data-particles", /\d+/);
+  await expect.poll(pointerListeners).toBe(activeListeners);
 
   await page.locator(".motion-settings summary").click();
   await page

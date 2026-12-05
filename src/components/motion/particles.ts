@@ -14,9 +14,13 @@ export function mountParticles(
   let height = 0;
   let frame = 0;
   let last = 0;
+  let nextFrame = 0;
   let points: Point[] = [];
   let pointer: { x: number; y: number } | undefined;
   let origin = { x: 0, y: 0 };
+  const accent = preset.accent === "gold" ? "184,145,63" : "38,138,155";
+  const pointColor = `rgba(${accent},${preset.intensity * 0.72})`;
+  const lineColor = `rgba(${accent},${preset.intensity * 0.28})`;
 
   const device = navigator as Navigator & {
     deviceMemory?: number;
@@ -40,13 +44,13 @@ export function mountParticles(
       return;
     }
     const elapsed = time - last;
-    if (elapsed >= 1000 / budget.fps - 1) {
+    if (time + 1 >= nextFrame) {
       const step = Math.min(elapsed || 16, 34) * 0.001 * preset.speed;
       const distance = Math.min(112, width * 0.23);
-      const stroke = preset.accent === "gold" ? "184,145,63" : "38,138,155";
+      const distanceSquared = distance * distance;
       context.clearRect(0, 0, width, height);
-      for (let index = 0; index < points.length; index++) {
-        const point = points[index];
+      context.fillStyle = pointColor;
+      for (const point of points) {
         point.x += point.dx * step;
         point.y += point.dy * step;
         if (point.x < 0 || point.x > width) {
@@ -65,21 +69,26 @@ export function mountParticles(
             point.y += deltaY * step * 0.13;
           }
         }
-        context.fillStyle = `rgba(${stroke},${preset.intensity * 0.72})`;
         context.fillRect(point.x - 1, point.y - 1, 2, 2);
+      }
+      context.strokeStyle = lineColor;
+      context.beginPath();
+      for (let index = 0; index < points.length; index++) {
+        const point = points[index];
         for (let other = index + 1; other < points.length; other++) {
           const next = points[other];
           const dx = point.x - next.x;
           const dy = point.y - next.y;
-          const squared = dx * dx + dy * dy;
-          if (squared >= distance * distance) continue;
-          context.strokeStyle = `rgba(${stroke},${(1 - Math.sqrt(squared) / distance) * preset.intensity * 0.49})`;
-          context.beginPath();
+          if (dx * dx + dy * dy >= distanceSquared) continue;
           context.moveTo(point.x, point.y);
           context.lineTo(next.x, next.y);
-          context.stroke();
         }
       }
+      context.stroke();
+      const interval = 1000 / budget.fps;
+      nextFrame = nextFrame
+        ? Math.max(time, nextFrame + interval)
+        : time + interval;
       last = time;
     }
     frame = requestAnimationFrame(draw);
