@@ -30,27 +30,60 @@
   --color-blueprint-grid: light-dark(#315b611c, #abcbd516);
   --color-blueprint-highlight: light-dark(#d7e9e3, #193b4b);
 
-  --font-latin: "Manrope Variable", "Segoe UI", sans-serif;
-  --font-arabic: "IBM Plex Sans Arabic", "Manrope Variable", Tahoma, sans-serif;
-  --font-technical: "Cascadia Mono", ui-monospace, monospace;
-  --type-display: clamp(3.1rem, 7.15vw, 7.5rem);
-  --type-h1: clamp(2.75rem, 5vw, 5rem);
-  --type-h2: clamp(1.85rem, 3.2vw, 3.3rem);
-  --type-h3: clamp(1.3rem, 2vw, 1.7rem);
-  --type-h4: 1.2rem;
-  --type-h5: 1.075rem;
+  /* Approved Phase 03.2 public families. Comparison faces stay out of the
+     public import graph and remain available to the development review. */
+  --font-latin-heading:
+    "Space Grotesk Variable", "Plus Jakarta Sans Variable", "Segoe UI",
+    sans-serif;
+  --font-latin-body: "Plus Jakarta Sans Variable", "Segoe UI", sans-serif;
+  --font-arabic-heading: "Cairo Variable", Tahoma, system-ui, sans-serif;
+  --font-arabic-body: "Tajawal", Tahoma, system-ui, sans-serif;
+  --font-technical:
+    "Cascadia Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Semantic roles. Locale scopes switch the heading and body families once,
+     so every component inherits the correct script without duplicated rules. */
+  --font-heading: var(--font-latin-heading);
+  --font-body: var(--font-latin-body);
+  --font-display: var(--font-heading);
+  --font-page-heading: var(--font-heading);
+  --font-section-heading: var(--font-heading);
+  --font-card-heading: var(--font-heading);
+  --font-support: var(--font-body);
+  --font-nav: var(--font-body);
+  --font-button: var(--font-body);
+  --font-caption: var(--font-body);
+  --font-metadata: var(--font-technical);
+  --font-rich: var(--font-body);
+
+  /* Compatibility aliases kept for component rules authored before the
+     semantic roles existed; both resolve through the locale-aware body. */
+  --font-latin: var(--font-latin-body);
+  --font-arabic: var(--font-arabic-body);
+
+  --type-display: clamp(3.2rem, 5.6vw, 4.9rem);
+  --type-page: clamp(2.6rem, 4.4vw, 4rem);
+  --type-h1: var(--type-page);
+  --type-h2: clamp(1.75rem, 2.7vw, 2.5rem);
+  --type-h3: clamp(1.32rem, 1.8vw, 1.6rem);
+  --type-h4: 1.16rem;
+  --type-h5: 1.06rem;
   --type-h6: 1rem;
-  --type-body: 1.05rem;
-  --type-support: 0.94rem;
-  --type-nav: 0.9rem;
+  --type-body: 1.04rem;
+  --type-support: 0.95rem;
+  --type-nav: 0.88rem;
   --type-meta: 0.8rem;
-  --type-label: 0.76rem;
+  --type-label: 0.74rem;
   --type-button: 0.9rem;
-  --type-code: 0.86rem;
-  --type-counter: clamp(1.5rem, 3vw, 2.75rem);
-  --leading-body: 1.65;
-  --leading-display: 0.98;
-  --tracking-display: -0.085em;
+  --type-code: 0.84rem;
+  --type-counter: clamp(1.5rem, 3vw, 2.5rem);
+  --leading-body: 1.7;
+  --leading-display: 1.02;
+  --leading-heading: 1.14;
+  --tracking-display: -0.045em;
+  --tracking-heading: -0.02em;
+  --tracking-label: 0.1em;
+  --transform-label: uppercase;
 
   --space-1: 0.35rem;
   --space-2: 0.6rem;
@@ -79,6 +112,24 @@
   --z-nav: 10;
   --z-skip: 20;
   --z-toast: 30;
+}
+
+/* Arabic switches families, line height and tracking without changing the
+   semantic role names. Latin tracking and uppercase labels never reach it. */
+:root[lang="ar"] {
+  --font-heading: var(--font-arabic-heading);
+  --font-body: var(--font-arabic-body);
+  --font-metadata: var(--font-arabic-body);
+  --type-display: clamp(2.9rem, 5vw, 4.4rem);
+  --type-page: clamp(2.4rem, 4vw, 3.6rem);
+  --type-h2: clamp(1.6rem, 2.4vw, 2.25rem);
+  --leading-display: 1.26;
+  --leading-body: 1.8;
+  --leading-heading: 1.32;
+  --tracking-display: 0;
+  --tracking-heading: 0;
+  --tracking-label: normal;
+  --transform-label: none;
 }
 
 :root,

@@ -1,8 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/manrope";
-@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
-@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
-@import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
+@import "./public-fonts.css";
 @import "./tokens.css";
 @import "./ui.css";
 @import "./home.css";
@@ -13,14 +10,16 @@ body {
   min-block-size: 100vh;
   background: var(--color-page);
   color: var(--color-text);
-  font-family: var(--font-latin);
+  font-family: var(--font-body);
   line-height: var(--leading-body);
+  font-synthesis: none;
 }
-[lang="ar"] {
-  font-family: var(--font-arabic);
+:is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-heading);
 }
-[lang="ar"] body {
-  font-family: var(--font-arabic);
+::selection {
+  background: color-mix(in srgb, var(--color-link) 28%, transparent);
+  color: var(--color-text);
 }
 :focus-visible {
   outline: 2px solid var(--color-focus);
@@ -63,6 +62,10 @@ body {
   border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-text);
+}
+:root:not([lang="ar"]) .site-header .header-controls a[lang="ar"],
+:root[lang="ar"] .site-header .header-controls a[lang]:not([lang="ar"]) {
+  font-family: system-ui, sans-serif;
 }
 .skip-link {
   position: absolute;

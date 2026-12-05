@@ -4,16 +4,25 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+- Phase: 03.2, public signature hybrid implementation and approved multilingual typography.
+- Active agent: Codex, resuming the existing OpenCode implementation.
+- Recovered and hash-verified 22 modified tracked files, two untracked tests and 438 evidence files outside Git. The access-restricted bundle verified the local tip `807d929`. Workspace hashes were stable during the copy.
+- Published the reviewed documentation-only `807d929` increment separately after 27 unit tests on its archived tree. The rest of OpenCode's implementation remains under incremental review.
+- Remote: `origin` is the verified public `Bashar-ALZURAIQI/eng-BZ` repository. Fast-forward pushes only; no history rewrite.
+- Implemented the owner-approved MIX direction: Concept B cinematic stage on the homepage, Concept A editorial hierarchy for reading, and Concept C compact professional clarity for navigation and internal pages. The result is one system, not three concatenated pages.
+- Replaced the public font imports with the approved local Fontsource families: Cairo for Arabic headings, Tajawal for Arabic body and interface, Space Grotesk for English and Turkish headings, and Plus Jakarta Sans for English and Turkish body and interface. Manrope and IBM Plex Sans Arabic remain installed only for the development comparison and future appearance settings. No third-party font request is made.
+- Added semantic locale-aware typography tokens, corrected the oversized display scale, restored Arabic line height and removed Latin tracking and uppercase transforms from Arabic. English and Turkish load the Latin Extended subsets needed for Turkish glyphs.
+- Refined the homepage hero, section rhythm, explore index, project and research presentation, header controls, footer, internal-page headers, filters, timeline, empty states, case-study layout and rich-content typography. The existing motion architecture, portrait contracts, manual multilingual gate, privacy levels and development-route isolation are preserved.
+- Added focused unit and Chromium coverage for approved fonts, locale typography, Turkish glyph coverage, Arabic line height, viewport containment, mobile navigation, theme persistence and exact-language copy. `npm test` passes 32 tests. `npm run test:browser` passes 22 tests with the opt-in recording skipped.
+- Visual evidence stays in the ignored `test-results/phase032-evidence/`. Final owner visual acceptance remains pending. Phase 04 must not begin without explicit owner authorization.
+
+## Archived Phase 03.1 handoff
+
 - Phase: 03.1, premium visual refinement and design review.
-- Active agent: OpenCode, continuing Codex's interrupted Phase 03.1 work.
-- Last verified commit: `b0c6a44` (`feat: add a development-only design review with three concepts`), pushed to public `main`. [Quality run 47510656422](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47510656422) passed the staged and history scans, clean install, lint, typecheck, formatting, 27 unit tests, build, production and development HTTP smokes, unchanged-tracked-file check, 15 browser tests and the high-severity dependency audit.
-- Remote: `origin` is the verified public `Bashar-ALZURAIQI/eng-BZ` repository. Local `main` and `origin/main` matched at publication; the working tree is clean.
-- Added the development-only `/[locale]/design-review` route with three complete homepage concepts (A premium editorial, B cinematic technical, C modern minimal), locale, theme and typeface switching, and a browser-rendered typography comparison. The route is noindex, absent from public navigation and returns 404 in production.
-- Installed locally served Fontsource candidates at `5.3.0`: Cairo, Noto Sans Arabic, Alexandria, Tajawal, Plus Jakarta Sans, Inter and Space Grotesk, alongside the current Manrope and IBM Plex Sans Arabic. No third-party font request was added.
-- Tuned Arabic display line height, spacing and reading width separately from Latin; removed Latin tracking and uppercase transforms from Arabic; reduced the oversized hero scale and preserved the branded portrait placeholder and motion preferences.
-- Evidence: 108 concept screenshots plus 12 typography screenshots covering EN/AR/TR, dark and light, at 320, 390, 768, 1024, 1440 and 1920 px, all with zero horizontal overflow. Files stay in the ignored `test-results/phase031-review`. Lighthouse 13.7.0 on a production `next start` preview measured mobile and desktop 100/100/100/66; SEO stays 66 because the preview robots policy is intentionally non-indexable. Local reports are in ignored `test-results/phase031-performance`.
-- Owner decision required: select concept A, B or C and the final Arabic/Latin typeface pairing. Visual acceptance is explicitly pending. Public pages, public fonts and the current homepage remain unchanged until that selection.
-- Next action: request owner review at `/[locale]/design-review` in development. Do not begin Phase 04, replace public fonts or redesign public pages before explicit owner selection.
+- Added the development-only `/[locale]/design-review` route with three complete homepage concepts, locale, theme and typeface switching, and a browser-rendered typography comparison. The route is noindex, absent from public navigation and returns 404 in production.
+- Installed locally served Fontsource candidates at `5.3.0`: Cairo, Noto Sans Arabic, Alexandria, Tajawal, Plus Jakarta Sans, Inter and Space Grotesk, alongside the previous Manrope and IBM Plex Sans Arabic. No third-party font request was added.
+- Evidence: 108 concept screenshots plus 12 typography screenshots covering EN/AR/TR, dark and light, at 320, 390, 768, 1024, 1440 and 1920 px, all with zero horizontal overflow. Files stay in the ignored `test-results/phase031-review`.
+- Owner decision: select a concept and a final typography pairing. The owner selected the Signature Hybrid direction and the Cairo/Tajawal/Space Grotesk/Plus Jakarta Sans pairing, recorded in Phase 03.2.
 
 ## Archived Phase 03 handoff
 
