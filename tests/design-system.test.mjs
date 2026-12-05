@@ -142,7 +142,7 @@ test("portrait presentation hides pages unless explicitly enabled", () => {
     defaultPortraitPresentation.desktop.focalPoint,
     defaultPortraitPresentation.mobile.focalPoint,
   );
-  assert.equal(defaultPortraitPresentation.effects.particles, false);
+  assert.equal(defaultPortraitPresentation.effects.particles, true);
   assert.equal(defaultPortraitPresentation.effects.parallax, false);
 });
 

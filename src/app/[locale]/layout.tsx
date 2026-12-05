@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { DocumentShell } from "../../components/document-shell";
+import { RouteMotion } from "../../components/motion/route-motion";
 import { SiteFooter } from "../../components/site-footer";
 import { SiteHeader } from "../../components/site-header";
 import { pageMetadata } from "../../lib/content/metadata";
@@ -66,7 +67,7 @@ export default async function LocaleLayout({
         {messages[locale].skip}
       </a>
       <SiteHeader locale={locale} copy={messages[locale]} />
-      {children}
+      <RouteMotion>{children}</RouteMotion>
       <SiteFooter locale={locale} />
     </DocumentShell>
   );

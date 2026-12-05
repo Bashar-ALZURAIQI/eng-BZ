@@ -47,9 +47,9 @@ export const defaultPortraitPresentation: PortraitPresentation = {
   effects: {
     rings: true,
     binary: true,
-    particles: false,
+    particles: true,
     parallax: false,
-    entrance: "none",
+    entrance: "reveal",
   },
 };
 

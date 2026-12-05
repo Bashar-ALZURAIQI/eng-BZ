@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { SectionIntro } from "../../components/page-header";
 import { PortraitPlaceholder } from "../../components/portrait-placeholder";
+import { SignatureIntro } from "../../components/motion/signature-intro";
 import {
   ActionLink,
   Container,
@@ -18,6 +19,8 @@ import {
 import { contentRepository } from "../../lib/content/repository";
 import type { ProjectMaturity } from "../../lib/content/types";
 import { isLocale } from "../../lib/locales";
+import { defaultMotion } from "../../lib/motion";
+import { motionCopy } from "../../lib/motion-copy";
 import { localeHref, site } from "../../lib/site";
 
 const maturityTone = {
@@ -97,6 +100,9 @@ export default async function Home({
         <figure className="hero-portrait">
           <PortraitPlaceholder />
           <figcaption>{copy.hero.portraitNote}</figcaption>
+          {defaultMotion.enabled && defaultMotion.presets.home.layers.intro ? (
+            <SignatureIntro skip={motionCopy[locale].skip} focusTarget="main" />
+          ) : null}
         </figure>
       </section>
 

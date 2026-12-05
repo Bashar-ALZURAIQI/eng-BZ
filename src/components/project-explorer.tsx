@@ -131,7 +131,10 @@ export function ProjectExplorer({
 
       <div className="filter-status">
         <p role="status" aria-live="polite">
-          {filtered.length} {labels.results}
+          <span className="motion-result-count" key={filtered.length}>
+            {filtered.length}
+          </span>{" "}
+          {labels.results}
         </p>
         <button type="button" className="filter-clear" onClick={clear}>
           {labels.clearFilters}

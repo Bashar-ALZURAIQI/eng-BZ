@@ -60,3 +60,377 @@
     white-space: nowrap;
   }
 }
+
+.motion-frame {
+  position: relative;
+  isolation: isolate;
+}
+.motion-page-content {
+  position: relative;
+  z-index: 1;
+}
+.motion-scene {
+  --scene-color: var(--color-link);
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: clamp(22rem, 64vw, 44rem);
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+  color: var(--scene-color);
+  mask-image: linear-gradient(#000 68%, transparent);
+}
+.motion-scene--local {
+  inset: 0;
+  block-size: auto;
+}
+.motion-scene[data-accent="gold"] {
+  --scene-color: var(--color-gold-text);
+}
+.motion-scene[data-accent="neutral"] {
+  --scene-color: var(--color-blueprint-line);
+}
+.motion-scene:is(
+    [data-level="reduced"],
+    [data-level="off"]
+  )[data-fallback="none"] {
+  display: none;
+}
+.motion-scene:is(
+    [data-level="reduced"],
+    [data-level="off"]
+  )[data-fallback="grid"]
+  > :not(.motion-grid) {
+  display: none;
+}
+.motion-ambient {
+  position: absolute;
+  inset: -8%;
+  translate: var(--pointer-x, 0%) var(--pointer-y, 0%);
+  transition: translate var(--duration-medium) ease-out;
+}
+.motion-ambient > div {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, currentColor, transparent 68%);
+  opacity: calc(0.14 * var(--scene-intensity));
+}
+.motion-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(currentColor 1px, transparent 1px),
+    linear-gradient(90deg, currentColor 1px, transparent 1px);
+  background-size: 2.5rem 2.5rem;
+  mask-image: radial-gradient(ellipse at 75% 30%, #000, transparent 68%);
+  opacity: calc(0.19 * var(--scene-intensity));
+}
+.motion-linework {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: min(100%, 62rem);
+  block-size: auto;
+  stroke: currentColor;
+  stroke-width: 1.15px;
+  opacity: calc(0.64 * var(--scene-intensity));
+  mask-image: linear-gradient(90deg, transparent 5%, #000 68%);
+}
+[dir="rtl"] .motion-linework,
+[dir="rtl"] .motion-grid {
+  scale: -1 1;
+}
+.motion-pulse {
+  opacity: 0;
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+  stroke-dasharray: 3 97;
+}
+.motion-neural > circle {
+  fill: currentColor;
+}
+.motion-rings {
+  transform-origin: 555px 183px;
+}
+.motion-binary,
+.motion-code {
+  position: absolute;
+  inset-inline-end: min(7%, 5rem);
+  display: grid;
+  color: currentColor;
+  font-family: var(--font-technical);
+  font-size: var(--type-label);
+  opacity: calc(0.58 * var(--scene-intensity));
+}
+.motion-binary {
+  inset-block-start: 29%;
+  gap: var(--motif-spacing);
+}
+.motion-binary[data-dense="false"] > :nth-child(2) {
+  display: none;
+}
+.motion-code {
+  inset-block-start: 68%;
+  gap: var(--space-2);
+}
+.motion-particles {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  mask-image: radial-gradient(ellipse at center, #000, transparent 83%);
+}
+.motion-scene[data-running="true"] .motion-ambient > div {
+  animation: scene-drift calc(17s / var(--scene-speed)) ease-in-out infinite
+    alternate;
+}
+.motion-scene[data-running="true"] .motion-pulse {
+  opacity: 0.85;
+  animation: scene-signal calc(9s / var(--scene-speed)) linear
+    var(--pulse-delay) infinite;
+}
+.motion-scene[data-running="true"] .motion-binary {
+  animation: scene-telemetry calc(12s / var(--scene-speed)) ease-in-out infinite
+    alternate;
+}
+.motion-scene[data-running="true"] .motion-rings {
+  animation: scene-ring calc(34s / var(--scene-speed)) linear infinite;
+}
+.motion-route-entry {
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 2px;
+  transform-origin: left;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-link),
+    transparent
+  );
+  pointer-events: none;
+  animation: scene-arrival 440ms ease-out both;
+}
+[dir="rtl"] .motion-route-entry {
+  transform-origin: right;
+}
+[data-motion-revealed="true"] > :is(.section-intro, .journey-entry) {
+  animation: scene-reveal 360ms ease-out both;
+}
+.journey-timeline > [data-motion-revealed="true"]::before {
+  animation: scene-milestone 500ms ease-out both;
+}
+[data-motion-enabled="true"] .motion-result-count {
+  display: inline-block;
+  animation: scene-reveal 250ms ease-out both;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-motion-enabled="true"][data-motion-cards="true"]
+    :is(.ui-card, .project-index-item) {
+    transition:
+      border-color var(--duration-fast) ease,
+      background-color var(--duration-fast) ease;
+  }
+  [data-motion-enabled="true"][data-motion-cards="true"]
+    :is(.ui-card, .project-index-item):hover {
+    border-color: var(--color-link);
+  }
+}
+@media (max-width: 48rem), (pointer: coarse) {
+  .motion-scene[data-mobile="static"] :is(.motion-particles, .motion-pulse) {
+    display: none;
+  }
+  .motion-scene[data-mobile="static"] > *,
+  .motion-scene[data-mobile="static"] * {
+    animation: none !important;
+  }
+  .motion-binary > :nth-child(n + 2),
+  .motion-code {
+    display: none;
+  }
+  .motion-linework {
+    inline-size: min(135%, 44rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-frame *,
+  .motion-scene *,
+  .motion-route-entry {
+    animation: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .motion-scene,
+  .motion-route-entry {
+    display: none;
+  }
+}
+@keyframes scene-drift {
+  from {
+    transform: translate3d(6%, -6%, 0) scale(0.94);
+  }
+  to {
+    transform: translate3d(-4%, 4%, 0) scale(1.09);
+  }
+}
+@keyframes scene-signal {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes scene-telemetry {
+  from {
+    transform: translateY(-8px);
+  }
+  to {
+    transform: translateY(12px);
+  }
+}
+@keyframes scene-ring {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes scene-arrival {
+  from {
+    transform: scaleX(0.2);
+    opacity: 0.65;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@keyframes scene-reveal {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes scene-milestone {
+  from {
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  to {
+    box-shadow: 0 0 0 0.45rem transparent;
+  }
+}
+
+.hero-portrait {
+  position: relative;
+}
+.portrait-scenery,
+.portrait-backplane,
+.portrait-halo,
+.portrait-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.portrait-scenery {
+  overflow: clip;
+}
+.portrait-backplane {
+  transition: translate var(--duration-medium) ease-out;
+}
+.portrait-scenery[data-running="true"][data-parallax="true"]
+  .portrait-backplane {
+  translate: calc(var(--pointer-x, 0%) * 0.4) calc(var(--pointer-y, 0%) * 0.4);
+}
+.portrait-halo {
+  translate: var(--pointer-x, 0%) var(--pointer-y, 0%);
+  background: radial-gradient(
+    ellipse at 52% 54%,
+    var(--color-link),
+    transparent 61%
+  );
+  opacity: calc(var(--portrait-motion-intensity) * 0.32);
+  transition: translate var(--duration-medium) ease-out;
+}
+.portrait-instrument-rings {
+  transform-origin: 260px 260px;
+}
+.portrait-sparks {
+  inline-size: 100%;
+  block-size: 100%;
+  color: var(--color-link);
+  opacity: calc(var(--portrait-motion-intensity) * 0.85);
+}
+.portrait-scenery[data-running="true"] .portrait-instrument-rings {
+  animation: scene-ring calc(38s / var(--portrait-motion-speed)) linear infinite;
+}
+.portrait-scenery[data-running="true"] .portrait-sparks {
+  animation: scene-telemetry calc(14s / var(--portrait-motion-speed))
+    ease-in-out infinite alternate;
+}
+.portrait-scenery[data-running="true"][data-entrance="fade"]
+  .portrait-backplane {
+  animation: portrait-fade 520ms ease-out both;
+}
+.portrait-scenery[data-running="true"][data-entrance="reveal"]
+  .portrait-backplane {
+  animation: portrait-reveal 620ms ease-out both;
+}
+.portrait-foreground {
+  z-index: 2;
+}
+.portrait-blend {
+  z-index: 3;
+}
+.signature-intro {
+  position: absolute;
+  z-index: 4;
+  inset: var(--space-3) var(--space-3) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+.signature-intro-mark {
+  animation: portrait-reveal 480ms ease-out both;
+}
+.signature-intro-mark img {
+  inline-size: 2rem;
+  block-size: auto;
+}
+.signature-intro button {
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait-scenery *,
+  .signature-intro * {
+    animation: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .portrait-scenery {
+    display: none;
+  }
+}
+@keyframes portrait-fade {
+  from {
+    opacity: 0.52;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes portrait-reveal {
+  from {
+    opacity: 0.52;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
