@@ -2,11 +2,11 @@ import type { Locale } from "../locales";
 
 const en = {
   hero: {
-    kicker: "Computer engineering student · Atatürk University",
+    kicker: "Engineering portfolio",
     explore: "Explore My Work",
     contact: "Contact Me",
     linksLabel: "Professional links",
-    portraitNote: "Signature portrait area",
+    stage: "Signature stage",
   },
   sections: {
     about: "About",
@@ -19,6 +19,7 @@ const en = {
     journey: "Journey highlights",
     activity: "Approved activity",
     contact: "Professional contact",
+    explore: "Explore the record",
   },
   common: {
     viewAll: "View all",
@@ -172,6 +173,9 @@ const en = {
     formNote:
       "A secure contact form, spam protection and delivery notifications are planned for a later phase.",
   },
+  explore: {
+    lead: "Each section opens a different view of the same professional record: the profile, the work, the evidence and the path.",
+  },
   footer: {
     tagline:
       "Engineering portfolio of Bashar Alzuraiqi. Simple on the outside, powerful on the inside.",
@@ -186,11 +190,11 @@ export type Copy = typeof en;
 
 const ar: Copy = {
   hero: {
-    kicker: "طالب هندسة حاسوب · جامعة أتاتورك",
+    kicker: "الملف الهندسي",
     explore: "استكشف أعمالي",
     contact: "تواصل معي",
     linksLabel: "الروابط المهنية",
-    portraitNote: "مساحة البورتريه المميز",
+    stage: "المنصة المميزة",
   },
   sections: {
     about: "نبذة",
@@ -203,6 +207,7 @@ const ar: Copy = {
     journey: "محطات المسيرة",
     activity: "نشاط معتمد",
     contact: "التواصل المهني",
+    explore: "استكشف السجل",
   },
   common: {
     viewAll: "عرض الكل",
@@ -354,6 +359,9 @@ const ar: Copy = {
     formNote:
       "نموذج تواصل آمن وحماية من الرسائل المزعجة وإشعارات التسليم مخططة لمرحلة لاحقة.",
   },
+  explore: {
+    lead: "يفتح كل قسم منظوراً مختلفاً للسجل المهني نفسه: الملف، والأعمال، والأدلة، والمسار.",
+  },
   footer: {
     tagline: "ملف هندسي لبشار الزريقي. بسيط من الخارج، قوي من الداخل.",
     navigation: "الأقسام",
@@ -365,11 +373,11 @@ const ar: Copy = {
 
 const tr: Copy = {
   hero: {
-    kicker: "Bilgisayar mühendisliği öğrencisi · Atatürk Üniversitesi",
+    kicker: "Mühendislik portföyü",
     explore: "Çalışmalarımı İncele",
     contact: "İletişime Geç",
     linksLabel: "Profesyonel bağlantılar",
-    portraitNote: "İmza portre alanı",
+    stage: "İmza sahnesi",
   },
   sections: {
     about: "Hakkımda",
@@ -382,6 +390,7 @@ const tr: Copy = {
     journey: "Yolculuk durakları",
     activity: "Onaylı etkinlik",
     contact: "Profesyonel iletişim",
+    explore: "Kaydı keşfet",
   },
   common: {
     viewAll: "Tümünü gör",
@@ -534,6 +543,9 @@ const tr: Copy = {
     linksTitle: "Profesyonel profiller",
     formNote:
       "Güvenli iletişim formu, spam koruması ve teslimat bildirimleri sonraki bir aşama için planlanmıştır.",
+  },
+  explore: {
+    lead: "Her bölüm aynı profesyonel kaydın farklı bir görünümünü açar: profil, çalışmalar, kanıtlar ve yol.",
   },
   footer: {
     tagline:

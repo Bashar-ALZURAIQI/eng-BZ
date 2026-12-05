@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { SectionIntro } from "../../components/page-header";
 import { PortraitPlaceholder } from "../../components/portrait-placeholder";
 import { SignatureIntro } from "../../components/motion/signature-intro";
+import { EngineeringScene } from "../../components/motion/engineering-scene";
 import {
   ActionLink,
   Container,
@@ -19,6 +20,7 @@ import {
 import { contentRepository } from "../../lib/content/repository";
 import type { ProjectMaturity } from "../../lib/content/types";
 import { isLocale } from "../../lib/locales";
+import { messages } from "../../lib/messages";
 import { defaultMotion } from "../../lib/motion";
 import { motionCopy } from "../../lib/motion-copy";
 import { localeHref, site } from "../../lib/site";
@@ -38,6 +40,7 @@ export default async function Home({
   if (!isLocale(locale)) notFound();
 
   const copy = contentCopy[locale];
+  const labels = messages[locale];
   const profile = contentRepository.getProfile();
   const projects = contentRepository.listProjects();
   const featured = projects.filter(({ featured }) => featured);
@@ -46,6 +49,37 @@ export default async function Home({
   const research = contentRepository.listResearch();
   const journey = contentRepository.listJourney();
   const credentials = contentRepository.listCredentials();
+
+  const displayName = localize(profile.name, locale);
+
+  const explore = [
+    { href: "/about", label: labels.groups.about, detail: copy.about.lead },
+    {
+      href: "/projects",
+      label: labels.groups.projects,
+      detail: copy.projects.lead,
+    },
+    {
+      href: "/research",
+      label: labels.groups.research,
+      detail: copy.research.lead,
+    },
+    {
+      href: "/credentials",
+      label: labels.groups.credentials,
+      detail: copy.credentials.lead,
+    },
+    {
+      href: "/journey",
+      label: labels.groups.journey,
+      detail: copy.journey.lead,
+    },
+    {
+      href: "/contact",
+      label: labels.groups.contact,
+      detail: copy.contact.lead,
+    },
+  ];
 
   let sectionNumber = 0;
   const nextIndex = () => String(++sectionNumber).padStart(2, "0");
@@ -60,11 +94,18 @@ export default async function Home({
   return (
     <Container as="main" id="main" tabIndex={-1} className="home">
       <section id="home" className="hero" aria-labelledby="intro">
+        <EngineeringScene
+          page="home"
+          preset={defaultMotion.presets.home}
+          enabled={defaultMotion.enabled}
+          local
+        />
         <div className="hero-copy">
-          <p className="ui-eyebrow">{copy.hero.kicker}</p>
+          <p className="hero-kicker">{copy.hero.kicker}</p>
           <h1 className="hero-title" id="intro">
-            {localize(profile.name, locale)}
+            {displayName}
           </h1>
+          <p className="hero-role">{labels.title}</p>
           <p className="hero-affiliation">
             {localize(profile.institution, locale)}
           </p>
@@ -97,13 +138,19 @@ export default async function Home({
             {localize(profile.positioning, locale)}
           </p>
         </div>
-        <figure className="hero-portrait">
-          <PortraitPlaceholder />
-          <figcaption>{copy.hero.portraitNote}</figcaption>
-          {defaultMotion.enabled && defaultMotion.presets.home.layers.intro ? (
-            <SignatureIntro skip={motionCopy[locale].skip} focusTarget="main" />
-          ) : null}
-        </figure>
+        <div className="hero-visual">
+          <figure className="hero-portrait">
+            <PortraitPlaceholder />
+            <figcaption>{copy.hero.stage}</figcaption>
+            {defaultMotion.enabled &&
+            defaultMotion.presets.home.layers.intro ? (
+              <SignatureIntro
+                skip={motionCopy[locale].skip}
+                focusTarget="main"
+              />
+            ) : null}
+          </figure>
+        </div>
       </section>
 
       {profile.biography[locale] ? (
@@ -145,6 +192,32 @@ export default async function Home({
           </div>
         </section>
       ) : null}
+
+      <section
+        className="home-section home-explore"
+        id="explore"
+        aria-labelledby="explore-title"
+      >
+        <SectionIntro
+          index={nextIndex()}
+          id="explore-title"
+          title={copy.sections.explore}
+        />
+        <p className="home-explore-lead">{copy.explore.lead}</p>
+        <ol className="explore-index">
+          {explore.map((item) => (
+            <li key={item.href}>
+              <a href={localeHref(locale, item.href)}>
+                <span className="explore-index-label">{item.label}</span>
+                <span className="explore-index-detail">{item.detail}</span>
+                <span className="explore-index-arrow" aria-hidden="true">
+                  →
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       {featured.length > 0 ? (
         <section

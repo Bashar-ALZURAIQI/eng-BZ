@@ -103,7 +103,7 @@ export function PortraitStage({
         className={`portrait-foreground${placeholder ? " portrait-foreground--mark" : ""}`}
       >
         {placeholder ? (
-          <BrandLogo variant="monogram" />
+          <BrandLogo variant="monogram" priority />
         ) : (
           <Image
             src={portrait.src}

@@ -58,7 +58,7 @@ export function RouteMotion({
       data-motion-cards={enabled && preset.layers.cards}
       data-motion-enabled={enabled && full}
     >
-      {isShowcase ? null : (
+      {isShowcase || page === "home" ? null : (
         <EngineeringScene
           key={pathname}
           page={page}

@@ -4,9 +4,11 @@ import { site } from "../lib/site";
 export function BrandLogo({
   href,
   variant = "wordmark",
+  priority = false,
 }: {
   href?: string;
   variant?: "wordmark" | "monogram";
+  priority?: boolean;
 }) {
   const compact = variant === "monogram";
   const mark = (
@@ -17,6 +19,7 @@ export function BrandLogo({
         alt=""
         width={compact ? 48 : 152}
         height={compact ? 48 : 46}
+        priority={priority}
         unoptimized
       />
       {!compact && (
@@ -26,6 +29,7 @@ export function BrandLogo({
           alt=""
           width={152}
           height={46}
+          priority={priority}
           unoptimized
         />
       )}

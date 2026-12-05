@@ -46,7 +46,7 @@ export function SiteHeader({
 
   return (
     <Container as="header" className="site-header">
-      <BrandLogo href={home} />
+      <BrandLogo href={home} priority />
       <div className="primary-nav">
         <Navigation label={copy.navigation} links={primary} />
         <MobileMenu label={copy.menu}>
