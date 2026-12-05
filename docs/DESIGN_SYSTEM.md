@@ -25,3 +25,15 @@ The Signature Portrait Experience uses the original branded engineering emblem. 
 `src/lib/portrait.ts` defines page visibility, desktop and mobile placement, effect toggles, and a discriminated public input. Pages stay hidden unless explicitly enabled. A later server adapter will validate ranges and accept only the approved derivative. The Portrait Studio workflow is in [content management](CONTENT_MANAGEMENT.md).
 
 Layered motion follows the existing semantic cyan and gold accents, leaves body text surfaces and the focus outline stable, and uses a fixed region that fades into the page. Arabic anchors decorative geometry in the opposite direction and keeps code fragments LTR. [Motion configuration and page treatments](MOTION_SYSTEM.md).
+
+## Phase 03.1 design review
+
+The development-only route `/[locale]/design-review` compares three complete homepage directions with identical synthetic records, both themes and locale switching:
+
+- **A — Premium editorial engineering.** Paper-like ground, asymmetric hero, controlled display scale, numbered sections and restrained gold accents.
+- **B — Cinematic technical identity.** Dark stage, blueprint geometry, technical metadata and high-contrast panels; cyan leads and gold stays rare.
+- **C — Modern professional minimalism.** Compact airy layout, moderate type scale, simple rules and one professional accent.
+
+The same route includes a browser-rendered typography comparison. Arabic candidates are IBM Plex Sans Arabic (current), Cairo, Tajawal, Noto Sans Arabic and Alexandria; Latin candidates are Manrope (current), Plus Jakarta Sans, Inter and Space Grotesk. All candidates are installed locally through Fontsource at `5.3.0`, so no third-party font request is made. The specimens use identical English, Arabic and Turkish content to expose joining behaviour, line height, counters and diacritics.
+
+Arabic never inherits Latin tracking or uppercase transforms. Display sizes, line height, reading width and spacing are tuned separately per script, and the review captures EN/AR/TR at 320, 390, 768, 1024, 1440 and 1920 px in both themes. Synthetic records stay inside `src/lib/design-review/`; the route is noindex, absent from public navigation and returns 404 outside development. The public design is intentionally unchanged until the owner selects a direction and a typography treatment. Visual acceptance remains pending.

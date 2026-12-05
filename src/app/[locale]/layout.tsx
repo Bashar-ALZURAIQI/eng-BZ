@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { DocumentShell } from "../../components/document-shell";
+import { ReviewChromeGate } from "../../components/design-review/review-chrome-gate";
 import { RouteMotion } from "../../components/motion/route-motion";
 import { SiteFooter } from "../../components/site-footer";
 import { SiteHeader } from "../../components/site-header";
@@ -66,9 +67,13 @@ export default async function LocaleLayout({
       <a className="skip-link" href="#main">
         {messages[locale].skip}
       </a>
-      <SiteHeader locale={locale} copy={messages[locale]} />
+      <ReviewChromeGate>
+        <SiteHeader locale={locale} copy={messages[locale]} />
+      </ReviewChromeGate>
       <RouteMotion>{children}</RouteMotion>
-      <SiteFooter locale={locale} />
+      <ReviewChromeGate>
+        <SiteFooter locale={locale} />
+      </ReviewChromeGate>
     </DocumentShell>
   );
 }
