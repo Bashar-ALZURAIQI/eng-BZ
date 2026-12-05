@@ -4,6 +4,19 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+- Phase: 03.1, premium visual refinement and design review.
+- Active agent: OpenCode, continuing Codex's interrupted Phase 03.1 work.
+- Last verified commit: `b0c6a44` (`feat: add a development-only design review with three concepts`), pushed to public `main`. [Quality run 47510656422](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47510656422) passed the staged and history scans, clean install, lint, typecheck, formatting, 27 unit tests, build, production and development HTTP smokes, unchanged-tracked-file check, 15 browser tests and the high-severity dependency audit.
+- Remote: `origin` is the verified public `Bashar-ALZURAIQI/eng-BZ` repository. Local `main` and `origin/main` matched at publication; the working tree is clean.
+- Added the development-only `/[locale]/design-review` route with three complete homepage concepts (A premium editorial, B cinematic technical, C modern minimal), locale, theme and typeface switching, and a browser-rendered typography comparison. The route is noindex, absent from public navigation and returns 404 in production.
+- Installed locally served Fontsource candidates at `5.3.0`: Cairo, Noto Sans Arabic, Alexandria, Tajawal, Plus Jakarta Sans, Inter and Space Grotesk, alongside the current Manrope and IBM Plex Sans Arabic. No third-party font request was added.
+- Tuned Arabic display line height, spacing and reading width separately from Latin; removed Latin tracking and uppercase transforms from Arabic; reduced the oversized hero scale and preserved the branded portrait placeholder and motion preferences.
+- Evidence: 108 concept screenshots plus 12 typography screenshots covering EN/AR/TR, dark and light, at 320, 390, 768, 1024, 1440 and 1920 px, all with zero horizontal overflow. Files stay in the ignored `test-results/phase031-review`. Lighthouse 13.7.0 on a production `next start` preview measured mobile and desktop 100/100/100/66; SEO stays 66 because the preview robots policy is intentionally non-indexable. Local reports are in ignored `test-results/phase031-performance`.
+- Owner decision required: select concept A, B or C and the final Arabic/Latin typeface pairing. Visual acceptance is explicitly pending. Public pages, public fonts and the current homepage remain unchanged until that selection.
+- Next action: request owner review at `/[locale]/design-review` in development. Do not begin Phase 04, replace public fonts or redesign public pages before explicit owner selection.
+
+## Archived Phase 03 handoff
+
 - Phase: 03, Living Engineering Environment.
 - Starting revision: `779ee7e`, in sync with the verified public `main`. No active OpenCode process was visible.
 - Published application increments: `5237ff8` preferences and preset contracts, `bc7521c` layered route and portrait rendering, and `439093b` localized live showcase, adaptive rendering and regression checks. See [PROGRESS.md](PROGRESS.md) for run links and measurements.
