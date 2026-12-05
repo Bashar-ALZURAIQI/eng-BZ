@@ -8,7 +8,15 @@ Use the exact wordmark `eng.BZ`. Colors are ink `#080D18`, navy `#14243D`, cyan 
 
 ## Typography
 
-Use Manrope for Latin text, IBM Plex Sans Arabic for Arabic and a local technical monospace stack for code, labels and microcopy. Locally served font packages keep rendering deterministic without third-party requests. Arabic routes use true RTL, logical CSS properties and increased Arabic line height. Turkish keeps its own diacritics and locale text. Check Arabic shaping, keyboard focus, color contrast and wrapping on small screen widths.
+The Phase 03.2 owner-approved pairing replaces the Phase 01 faces on public routes:
+
+- Arabic headings: Cairo.
+- Arabic body and interface: Tajawal.
+- English and Turkish headings: Space Grotesk.
+- English and Turkish body and interface: Plus Jakarta Sans.
+- Source code, binary fragments and technical data: a local monospace stack.
+
+Semantic tokens in `src/app/tokens.css` separate heading, body, display, page, section, card, support, navigation, button, caption and metadata roles. `--font-heading` and `--font-body` switch to the Arabic stacks under `[lang="ar"]`, so one component tree serves every locale without duplicating layout. Arabic also overrides display line height and removes Latin tracking and uppercase transforms. Manrope and IBM Plex Sans Arabic remain installed only for the development typography comparison and future configurable appearance settings; ordinary public routes load Cairo, Tajawal, Space Grotesk and Plus Jakarta Sans from local Fontsource assets. No third-party font request is made. Check Arabic shaping, Turkish diacritics, keyboard focus, color contrast and wrapping at every supported width.
 
 ## Components
 
@@ -36,4 +44,14 @@ The development-only route `/[locale]/design-review` compares three complete hom
 
 The same route includes a browser-rendered typography comparison. Arabic candidates are IBM Plex Sans Arabic (current), Cairo, Tajawal, Noto Sans Arabic and Alexandria; Latin candidates are Manrope (current), Plus Jakarta Sans, Inter and Space Grotesk. All candidates are installed locally through Fontsource at `5.3.0`, so no third-party font request is made. The specimens use identical English, Arabic and Turkish content to expose joining behaviour, line height, counters and diacritics.
 
-Arabic never inherits Latin tracking or uppercase transforms. Display sizes, line height, reading width and spacing are tuned separately per script, and the review captures EN/AR/TR at 320, 390, 768, 1024, 1440 and 1920 px in both themes. Synthetic records stay inside `src/lib/design-review/`; the route is noindex, absent from public navigation and returns 404 outside development. The public design is intentionally unchanged until the owner selects a direction and a typography treatment. Visual acceptance remains pending.
+Arabic never inherits Latin tracking or uppercase transforms. Display sizes, line height, reading width and spacing are tuned separately per script, and the review captures EN/AR/TR at 320, 390, 768, 1024, 1440 and 1920 px in both themes. Synthetic records stay inside `src/lib/design-review/`; the route is noindex, absent from public navigation and returns 404 outside development.
+
+## Phase 03.2 approved signature hybrid
+
+The owner reviewed the Phase 03.1 concepts and approved a **MIX — Signature Hybrid Design**:
+
+- **Concept B, cinematic technical identity, leads the homepage.** The hero is a contained navy stage with controlled cyan light, engineering grid, portrait scenery and technical metadata.
+- **Concept A, premium editorial engineering, governs content.** Numbered section rules, asymmetric reading grids, generous whitespace and restrained gold accents organize long-form and academic material.
+- **Concept C, modern professional minimalism, governs clarity.** Compact navigation, restrained surfaces, honest empty states and straightforward internal-page composition keep the system usable.
+
+The three concepts are combined into one system rather than concatenated. The approved direction and font families are recorded, the public implementation is verified technically, and final owner visual acceptance remains pending until the owner reviews the real public routes.
