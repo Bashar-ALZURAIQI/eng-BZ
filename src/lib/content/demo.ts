@@ -12,6 +12,8 @@ const writing = {
     title: "Signal sandbox",
     second: "Layout sandbox",
     summary: "Synthetic data for reviewing the public interface.",
+    detail:
+      "The example follows a small series of fictional measurements from input through validation and normalization. The displayed values demonstrate how an engineering case study can explain assumptions, intermediate steps, and limitations in a continuous reading section.",
     section: "Synthetic sample",
     role: "Interface verification only.",
     alt: "Sample BZ symbol",
@@ -24,6 +26,8 @@ const writing = {
     title: "مختبر الإشارات",
     second: "مختبر التخطيط",
     summary: "بيانات تجريبية لمراجعة الواجهة العامة.",
+    detail:
+      "يتتبّع المثال مجموعة صغيرة من القياسات التجريبية، من إدخال البيانات إلى التحقق منها وتطبيعها. توضح القيم كيف يمكن لدراسة حالة هندسية أن تشرح الافتراضات والخطوات الوسيطة وحدود التجربة ضمن نص متصل يسهل قراءته.",
     section: "عيّنة تجريبية",
     role: "مخصّص للتحقق من الواجهة.",
     alt: "نموذج لرمز BZ",
@@ -36,6 +40,8 @@ const writing = {
     title: "Sinyal deneme alanı",
     second: "Düzen deneme alanı",
     summary: "Genel arayüzü incelemek için sentetik veri.",
+    detail:
+      "Bu örnek, kurgusal bir ölçüm dizisini veri girişinden doğrulama ve normalleştirmeye kadar izler. Gösterilen değerler, bir mühendislik vaka çalışmasının varsayımları, ara adımları ve sınırlamaları kesintisiz bir okuma bölümünde nasıl açıklayabileceğini gösterir.",
     section: "Sentetik örnek",
     role: "Arayüz doğrulaması için.",
     alt: "Örnek BZ simgesi",
@@ -63,16 +69,31 @@ function language(
       caseStudy: [
         { type: "heading", level: 3, text: copy.section },
         { type: "paragraph", content: [copy.summary] },
+        { type: "paragraph", content: [copy.detail] },
         { type: "list", ordered: false, items: [[copy.role], [copy.summary]] },
+        {
+          type: "list",
+          ordered: true,
+          items: [[copy.section], [copy.caption]],
+        },
         { type: "quote", content: [copy.quote] },
-        { type: "image", assetId: "example-mark", alt: copy.alt },
+        {
+          type: "image",
+          assetId: "example-mark",
+          alt: copy.alt,
+          caption: copy.alt,
+        },
         {
           type: "table",
           caption: copy.caption,
           headers: [copy.unit],
           rows: [["ms"]],
         },
-        { type: "code", code: "const sample = [12, 18, 24];", language: "ts" },
+        {
+          type: "code",
+          code: "const sample = [12, 18, 24];\nconst measurementsInMilliseconds = sample.map((reading) => ({ value: reading, unit: 'ms' }));",
+          language: "ts",
+        },
         {
           type: "paragraph",
           content: [{ text: copy.link, href: `/${locale}` }],

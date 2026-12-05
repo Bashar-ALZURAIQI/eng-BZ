@@ -104,13 +104,13 @@ export default async function ResearchPage({
         )}
       </section>
 
-      <section className="page-section" aria-labelledby="records-title">
-        <SectionIntro
-          index="02"
-          id="records-title"
-          title={copy.research.recordsTitle}
-        />
-        {formal.length > 0 ? (
+      {formal.length > 0 ? (
+        <section className="page-section" aria-labelledby="records-title">
+          <SectionIntro
+            index="02"
+            id="records-title"
+            title={copy.research.recordsTitle}
+          />
           <ul className="record-stack">
             {formal.map((record) => (
               <li className="record-row" key={record.id}>
@@ -126,12 +126,8 @@ export default async function ResearchPage({
               </li>
             ))}
           </ul>
-        ) : (
-          <StatePanel kind="empty" title={copy.research.emptyTitle}>
-            {copy.research.emptyBody}
-          </StatePanel>
-        )}
-      </section>
+        </section>
+      ) : null}
 
       <aside className="policy-panel">
         <h2>{copy.research.policyTitle}</h2>

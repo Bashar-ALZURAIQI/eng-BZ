@@ -17,7 +17,7 @@ function Inline({ content }: { content: InlineContent }) {
         part
       ) : isSafeRichLink(part.href) ? (
         <a className="ui-link" href={part.href}>
-          {part.text}
+          <bdi>{part.text}</bdi>
         </a>
       ) : (
         part.text
@@ -94,7 +94,13 @@ export function RichContent({
           }
           case "table":
             return (
-              <div className="rich-scroll" key={index}>
+              <div
+                className="rich-scroll"
+                role="region"
+                aria-label={block.caption}
+                tabIndex={0}
+                key={index}
+              >
                 <table>
                   <caption>{block.caption}</caption>
                   <thead>
@@ -110,7 +116,9 @@ export function RichContent({
                     {block.rows.map((row, rowIndex) => (
                       <tr key={rowIndex}>
                         {row.map((cell, column) => (
-                          <td key={column}>{cell}</td>
+                          <td key={column}>
+                            <bdi>{cell}</bdi>
+                          </td>
                         ))}
                       </tr>
                     ))}
@@ -120,7 +128,7 @@ export function RichContent({
             );
           case "code":
             return (
-              <pre dir="ltr" key={index}>
+              <pre dir="ltr" tabIndex={0} key={index}>
                 <code>{block.code}</code>
               </pre>
             );

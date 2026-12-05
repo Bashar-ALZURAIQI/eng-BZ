@@ -177,14 +177,26 @@ try {
       assert.match(html, /name="robots" content="noindex, nofollow"/);
     }
   }
-  const contentPreview = await fetch(`${base}/ar/design-content`, {
-    signal: AbortSignal.timeout(15000),
-  });
-  assert.equal(
-    contentPreview.status,
-    mode === "dev" ? 200 : 404,
-    "content preview",
-  );
+  for (const language of ["en", "ar", "tr"]) {
+    for (const route of ["design-content", "design-review"]) {
+      const path = `/${language}/${route}`;
+      const preview = await fetch(base + path, {
+        signal: AbortSignal.timeout(15000),
+      });
+      assert.equal(preview.status, mode === "dev" ? 200 : 404, path);
+      const html = await preview.text();
+      if (mode === "dev") {
+        assert.match(html, /name="robots" content="noindex, nofollow"/);
+        if (route === "design-review")
+          assert.match(html, /data-review-view="concepts"/);
+      } else {
+        assert.doesNotMatch(
+          html,
+          /data-review-view|example-case-study|Signal sandbox|مختبر الإشارات|Sinyal deneme alanı/,
+        );
+      }
+    }
+  }
   if (mode === "dev") {
     const html = await showcase.text();
     assert.match(html, /data-design-showcase/);

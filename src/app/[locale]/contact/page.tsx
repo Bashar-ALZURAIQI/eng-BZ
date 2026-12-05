@@ -85,7 +85,9 @@ export default async function ContactPage({
             title={copy.contact.linksTitle}
           />
           <div className="contact-primary">
-            <ActionLink href={`mailto:${site.email}`}>{site.email}</ActionLink>
+            <ActionLink href={`mailto:${site.email}`}>
+              <bdi dir="ltr">{site.email}</bdi>
+            </ActionLink>
             <TextLink href={site.github}>GitHub</TextLink>
             <TextLink href={site.linkedin}>LinkedIn</TextLink>
           </div>

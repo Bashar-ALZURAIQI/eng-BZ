@@ -4,9 +4,9 @@ const en = {
   title: "Phase 03.1 · Design review",
   badge: "Development only",
   intro:
-    "Three complete homepage directions, reviewed with identical content, typography controls and both themes. Public pages stay unchanged until the owner selects a direction.",
+    "Three complete homepage directions reviewed with identical content, typography controls and both themes.",
   notice:
-    "Synthetic preview records are used only in this review route. They are not published content.",
+    "The public site uses the approved Signature Hybrid and its selected fonts. These archived concepts use synthetic records.",
   conceptLabel: "Concept",
   typographyLabel: "Typography",
   languageLabel: "Language",
@@ -49,10 +49,10 @@ const en = {
   },
   specimen: {
     title: "Typography comparison",
-    lead: "The same identity and paragraph are rendered in every candidate. Compare rhythm, counters, Arabic joining behaviour and Turkish diacritics before choosing.",
+    lead: "Compare the same specimen in each Phase 03.1 candidate for rhythm, Arabic joining and Turkish diacritics.",
     latin: "Latin · English and Turkish",
     arabic: "Arabic · RTL",
-    current: "Current",
+    current: "Phase 03.1 baseline",
     candidate: "Candidate",
     headingSample: "Bashar Alzuraiqi",
     roleSample: "Computer Engineering Student · Atatürk University",
@@ -88,8 +88,9 @@ const ar: ReviewCopy = {
   title: "المرحلة 03.1 · مراجعة التصميم",
   badge: "للتطوير فقط",
   intro:
-    "ثلاثة اتجاهات كاملة للصفحة الرئيسية، تُراجع بمحتوى موحّد وأدوات للخطوط والمظهرين. تبقى الصفحات العامة دون تغيير حتى يختار المالك الاتجاه.",
-  notice: "تُستخدم سجلات معاينة تجريبية في مسار المراجعة فقط، ولا تُنشر.",
+    "ثلاثة اتجاهات للصفحة الرئيسية، روجعت بمحتوى موحّد وأدوات مقارنة الخطوط والمظهرين.",
+  notice:
+    "يستخدم الموقع العام التصميم الهجين المعتمد والخطوط المختارة. تعرض هذه المفاهيم المؤرشفة سجلات تجريبية.",
   conceptLabel: "المفهوم",
   typographyLabel: "الخطوط",
   languageLabel: "اللغة",
@@ -135,7 +136,7 @@ const ar: ReviewCopy = {
     lead: "يُعرض المحتوى نفسه بكل خط مرشح. قارن الإيقاع والفراغات الداخلية وسلوك الوصل العربي والعلامات التركية قبل الاختيار.",
     latin: "اللاتينية · الإنجليزية والتركية",
     arabic: "العربية · من اليمين إلى اليسار",
-    current: "الحالي",
+    current: "خط أساس المرحلة 03.1",
     candidate: "مرشح",
     headingSample: "Bashar Alzuraiqi",
     roleSample: "Computer Engineering Student · Atatürk University",
@@ -169,9 +170,9 @@ const tr: ReviewCopy = {
   title: "Faz 03.1 · Tasarım incelemesi",
   badge: "Yalnızca geliştirme",
   intro:
-    "Aynı içerik, tipografi kontrolleri ve iki tema ile incelenen üç eksiksiz ana sayfa yönü. Sahip bir yön seçene kadar kamuya açık sayfalar değişmez.",
+    "Aynı içerik, tipografi kontrolleri ve iki temayla incelenen üç ana sayfa yaklaşımı.",
   notice:
-    "Sentetik önizleme kayıtları yalnızca bu inceleme rotasında kullanılır. Yayımlanmış içerik değildir.",
+    "Kamuya açık site, onaylanan imza niteliğindeki karma tasarımı ve seçilen yazı tiplerini kullanır. Bu arşivdeki tasarımlar sentetik kayıtlar içerir.",
   conceptLabel: "Konsept",
   typographyLabel: "Tipografi",
   languageLabel: "Dil",
@@ -217,7 +218,7 @@ const tr: ReviewCopy = {
     lead: "Aynı kimlik ve paragraf her adayla oluşturulur. Seçimden önce ritmi, sayaçları, Arapça birleşme davranışını ve Türkçe işaretleri karşılaştırın.",
     latin: "Latin · İngilizce ve Türkçe",
     arabic: "Arapça · Sağdan sola",
-    current: "Mevcut",
+    current: "03.1 başlangıç ölçütü",
     candidate: "Aday",
     headingSample: "Bashar Alzuraiqi",
     roleSample: "Computer Engineering Student · Atatürk University",

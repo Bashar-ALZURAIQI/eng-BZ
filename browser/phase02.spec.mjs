@@ -23,13 +23,24 @@ async function verifyLayout(page, direction) {
   await expect(
     page.getByRole("main").getByRole("heading", { level: 1 }),
   ).toHaveCount(1);
+  const bounds = await page.evaluate(() => {
+    const { clientWidth, scrollWidth } = document.documentElement;
+    const outside =
+      scrollWidth > clientWidth
+        ? [...document.querySelectorAll("main *, header *, footer *")]
+            .filter((element) => {
+              const { left, right, width } = element.getBoundingClientRect();
+              return width && (left < -1 || right > clientWidth + 1);
+            })
+            .slice(0, 8)
+            .map((element) => element.getAttribute("class") || element.tagName)
+        : [];
+    return { clientWidth, scrollWidth, outside };
+  });
   expect(
-    await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth <=
-        document.documentElement.clientWidth,
-    ),
-  ).toBe(true);
+    bounds.scrollWidth,
+    `${new URL(page.url()).pathname} at ${bounds.clientWidth}px (${bounds.outside.join(", ")})`,
+  ).toBeLessThanOrEqual(bounds.clientWidth);
 }
 
 for (const { code, dir } of locales) {
