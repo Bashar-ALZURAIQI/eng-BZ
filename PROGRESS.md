@@ -53,3 +53,17 @@
 - Published the accessible preferences and presets in `5237ff8`. Integrated the route scenes and the cinematic placeholder. Chromium verified the seven presets, quieter nested routes, native history and suspension outside the viewport or in a hidden tab.
 - Published layered route and portrait rendering in `bc7521c`. The [preferences](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47496754735) and [layered scene](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47497274343) Quality runs passed.
 - Added the live development-only showcase, and tuned the Canvas workload and mobile layers after the first performance comparison. The final route smoke confirmed production returns 404 for the showcase in all three locales.
+- Published the showcase, browser regression suite and rendering tuning in `439093b`. [Application Quality run](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47498004714).
+- Final local verification passed on Windows with a clean isolated `npm ci`, lint, typecheck, formatting, 22 unit tests, production build, both HTTP smoke modes, staged/history/outgoing scans, and the high-severity dependency audit. Npm reported zero vulnerabilities. No project dependencies were added.
+- Chromium passed 14 tests, including the opt-in recording. The retained Phase 02 suite checked 42 route/viewport combinations. Phase 03 added 21 home locale/width combinations, preset and history checks, touch budgets, motion persistence, keyboard access, reduced-motion precedence, and pointer-listener cleanup. Axe reported zero violations across the 13 targeted views. Fourteen PNG files and a 5.84-second WebM are in the ignored evidence directory.
+- Lighthouse 13.7.0 used Headless Chromium 159 on Windows with an Intel Core i7-12650H. Mobile simulated 412 × 823, DPR 1.75, 150 ms RTT, 1,638.4 kbps and 4× CPU slowdown. Desktop used 1350 × 940, DPR 1, 40 ms RTT, 10,240 kbps and 1× CPU. The preview robots policy caused the crawlability audit to fail in both builds.
+
+| Profile          | Performance | Accessibility | Best practices | SEO | LCP (ms) | CLS     | TBT (ms) |
+| ---------------- | ----------- | ------------- | -------------- | --- | -------- | ------- | -------- |
+| Mobile baseline  | 72          | 100           | 100            | 66  | 775      | 0.00075 | 2,001    |
+| Mobile final     | 84          | 100           | 100            | 66  | 767      | 0.00028 | 639      |
+| Desktop baseline | 100         | 100           | 100            | 66  | 238      | 0.00036 | 19       |
+| Desktop final    | 98          | 100           | 100            | 66  | 241      | 0.00038 | 113      |
+
+- Script transfer changed from 147,701 to 155,885 bytes. Foreground headless Canvas samples measured 40.7 redraws per second on desktop and 30.0 on emulated mobile over four seconds. The tested particle counts were 19 and 9, respectively. The mobile performance score and desktop Canvas sample remain below their targets. Physical-device performance and an indexable release audit are future verification.
+- Phase 03 implementation and local acceptance checks are complete. All 58 requirement IDs and the manual publication gate were preserved. The approved portrait, reviewed editorial content, and persistent Appearance & Motion Studio remain future work. Phase 04, isolated Supabase foundation, requires explicit owner authorization.

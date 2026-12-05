@@ -5,8 +5,12 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 ## Current handoff
 
 - Phase: 03, Living Engineering Environment.
-- Active agent: Codex. Verified clean starting revision `779ee7e` and the successful Phase 02 workflow. No active OpenCode process was visible.
-- Captured mobile and desktop Lighthouse baselines before implementation. Published persistent visitor preferences and validated presets in `5237ff8`. The layered page scenes, cinematic placeholder and visibility controls are integrated. Full-showcase verification and final measurements follow.
+- Starting revision: `779ee7e`, in sync with the verified public `main`. No active OpenCode process was visible.
+- Published application increments: `5237ff8` preferences and preset contracts, `bc7521c` layered route and portrait rendering, and `439093b` localized live showcase, adaptive rendering and regression checks. See [PROGRESS.md](PROGRESS.md) for run links and measurements.
+- Verified the production build, both HTTP smoke modes, 22 unit tests, 14 local browser tests with recording, 13 targeted axe views, dependency audit and staged, history and outgoing-tree scans. The 21 public locale routes and all 58 requirement IDs are preserved.
+- Development preview: `/en`, `/ar`, and `/tr`. The motion showcase is at `/[locale]/design-motion` in development. The screenshots and local recording stay in ignored `test-results/phase03-evidence`; Lighthouse and frame samples stay in `test-results/phase03-performance`.
+- Owner input: approved portrait derivative and reviewed editorial records. Physical-device checks, persistent Appearance & Motion Studio, media storage and publishing belong to the later authorized workflows.
+- Next phase recommendation: Phase 04, isolated Supabase foundation, after owner authorization. Start with identity and project verification against [the isolation specification](docs/SUPABASE_ISOLATION.md).
 
 ## Archived Phase 02 handoff
 
@@ -34,7 +38,7 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 - Working tree: the Phase 01 changes that were preserved from Codex were completed, committed and pushed. Publication evidence was then recorded in `PROGRESS.md` and traceability.
 - Recovery snapshot: taken outside the public repository before any edit. It is not published.
 
-## Completed
+### Completed
 
 - Phase 00 foundation, public-source controls, documentation, localized preview and GitHub Actions quality workflow.
 - Phase 01 vector identity, wordmark integration, favicon, app icons and social preview.
@@ -46,17 +50,17 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 - Contrast, brand palette, locale message and portrait contract unit tests.
 - Documentation, traceability, decisions and this handoff record synchronized with the implementation.
 
-## Current task
+### Task at closure
 
 Phase 01 implementation, verification and publication are complete. The active agent recorded the final publication evidence and closed the handoff. Awaiting owner visual review.
 
-## Remaining Phase 01 work
+### Remaining Phase 01 work
 
 - Owner visual review of the identity, homepage and portrait placeholder.
 - Replace the placeholder only after an approved portrait derivative exists; that work remains in a later portrait phase.
 - Browser automation remains a later testing addition; Phase 01 used manual browser inspection and Lighthouse.
 
-## Relevant modified files
+### Relevant modified files
 
 - `src/app/[locale]/page.tsx`
 - `src/app/[locale]/design/page.tsx`
@@ -76,7 +80,7 @@ Phase 01 implementation, verification and publication are complete. The active a
 - `tests/design-system.test.mjs`
 - Documentation and governance files.
 
-## Last successful verification commands
+### Verification commands at Phase 01 closure
 
 At handoff publication, the following passed locally:
 
@@ -93,17 +97,17 @@ At handoff publication, the following passed locally:
 - Browser checks: English, Arabic RTL and Turkish at 320, 360, 390, 768, 1000 and 1440 CSS pixels; no horizontal overflow; dark, light and system themes after reload; disclosure navigation, dialog, toast and focus checks.
 - Lighthouse on English, Arabic and the development showcase: accessibility 100, best practices 100, SEO 100.
 
-## Known failures
+### Known failures
 
 None at handoff time.
 
-## Known warnings and blockers
+### Known warnings and blockers
 
 - ESLint 9 is deprecated but pinned to the version compatible with the current Next.js ESLint plugin.
 - `@types/node`, ESLint and TypeScript majors are intentionally held until a tested upgrade is authorized.
 - The portrait remains a decorative placeholder; no approved derivative is available.
 - Owner design review is the remaining Phase 01 acceptance step.
 
-## Next recommended action
+### Next action at Phase 01 closure
 
 Request owner visual review of the published Phase 01 preview. Do not begin Phase 02 without explicit owner authorization.

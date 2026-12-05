@@ -20,6 +20,8 @@ The `/[locale]/design` route renders the complete component and token inventory,
 
 ## Portrait presentation
 
-The Signature Portrait Experience starts with a static branded engineering emblem. Approved derivatives support transparent PNG/WebP or JPEG, optimized delivery, safe crop and focal point, scale, and mobile and desktop placement. Keep overlays behind the subject and preserve natural appearance. Pair cinematic entrance, cyan edge light, rings, binary and code layers, particles, depth and bottom blending with an accessible static alternative. Use descriptive localized alt text for an informative image and decorative semantics for the placeholder.
+The Signature Portrait Experience uses the original branded engineering emblem. A separate backplane handles the ring, halo, binary, particles and optional parallax. The cyan accents and bottom blend keep the foreground visually separate. Motion settings leave a readable static stage. The foreground supports transparent PNG/WebP or JPEG, focal point, scale and independent mobile and desktop placement. Use descriptive localized alt text for an informative image and decorative semantics for the placeholder. Approved derivative optimization and representative crop review follow with the actual portrait.
 
 `src/lib/portrait.ts` defines page visibility, desktop and mobile placement, effect toggles, and a discriminated public input. Pages stay hidden unless explicitly enabled. A later server adapter will validate ranges and accept only the approved derivative. The Portrait Studio workflow is in [content management](CONTENT_MANAGEMENT.md).
+
+Layered motion follows the existing semantic cyan and gold accents, leaves body text surfaces and the focus outline stable, and uses a fixed region that fades into the page. Arabic anchors decorative geometry in the opposite direction and keeps code fragments LTR. [Motion configuration and page treatments](MOTION_SYSTEM.md).

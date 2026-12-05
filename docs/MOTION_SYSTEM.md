@@ -1,7 +1,30 @@
 # Living Engineering Environment
 
-Plan effects as composable page presets. Use a richer home preset, a subtle neural motif for research, restrained gold for credentials and calm article layouts. Phase 00 uses static SVG and CSS.
+## Page composition
 
-Start with CSS and SVG for circuit paths, light pulses, ambient lighting, geometric lines, binary and decorative code layers. Add Canvas particles or neural networks when measured. Consider Three.js wireframes only where the experience warrants the cost. Keep responsive pointer depth, parallax, reveals, animated cards, magnetic controls, transitions and a possible brand intro progressive. Counters use verified data and navigation remains usable without effects.
+`RouteMotion` selects a preset from the localized pathname and uses the quiet preset for nested reading routes. The server still renders readable page content and the static scene. Native links, history, anchors, focus and scroll are independent of the decorative entry accent. Section and Journey milestone effects start on intersection. The project explorer animates its actual filtered result count.
 
-Expose visitor motion settings and honor reduced-motion preferences. Use static fallbacks, reserve layout space, pause offscreen or when the document is hidden, and cap work on mobile and constrained devices. Avoid autoplay audio, blocking intros and unnecessary loaders. Portrait-specific settings control entrance, cyan edge lighting, rings, binary, particles and parallax independently. Test text legibility, face occlusion, keyboard flow and motion limits.
+| Route       | Treatment                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------- |
+| Home        | Cyan ambient light, blueprint, circuit pulses, binary and code, particles, and the cinematic portrait stage |
+| About       | Slow ambient light, blueprint and engineering rings                                                         |
+| Projects    | Circuit linework, programming fragments and card highlights                                                 |
+| Research    | Neural geometry and a bounded particle network                                                              |
+| Credentials | Slow gold rings and card highlights                                                                         |
+| Journey     | Quiet trace lines and reveals for available timeline records                                                |
+| Contact     | Subtle connection lines and pulses                                                                          |
+| Details     | Static-friendly blueprint and a short route accent                                                          |
+
+## Rendering and accessibility
+
+CSS handles lighting, binary drift, stage entrances and transitions. SVG holds stable line, ring and neural geometry. The Canvas module loads after the initial render and runs only for an intersecting, enabled scene in a visible document. Cleanup cancels the timer and frame, clears pointer state and removes observers and listeners. The Canvas pointer uses cached bounds. Mobile and constrained devices allow up to 12 particles, 30 frames per second and DPR 1. Capable devices allow up to 26 particles, 60 frames per second and DPR 1.5. Data saver skips the Canvas network. Touch uses static ambient lighting, fixed background rings, a smaller Canvas area and no pointer response. Mobile presets can request a static scene.
+
+System, Reduced, Full and Off are manually localized interface labels. The validated value is stored on the device, applied before paint and synchronized across tabs. The operating system can reduce Full. Reduced and Off retain configured geometry, a grid, or no decorative route background. They stop the animations and clear the Canvas and pointer effects. The optional 1.6-second branded introduction is off by default, remains inline and skippable, and is suppressed in reduced motion.
+
+The portrait keeps the original monogram until the owner approves a derivative. The stage separates the clipped backplane and cyan halo, portrait foreground and bottom-edge blend. Ring motion, points and parallax stay behind the image. The foreground supports localized alt text and separate desktop and mobile placement. Real portrait crop, face rendering and derivative delivery still require an approved file.
+
+## Future Appearance & Motion Studio
+
+`src/lib/motion.ts` defines `MotionConfig`, `MotionPreset` and revisioned `MotionStudioSettings`. Validation clamps speed, intensity and density and recognizes only known layers, accents, mobile policies and fallbacks. Restoring the built-in defaults starts a new draft based on `defaultMotion`. The development preview at `/[locale]/design-motion` edits temporary state and renders the same scene and portrait components. Production responds with 404.
+
+After the isolated Supabase foundation and authorized dashboard are available, store a versioned validated configuration in a dedicated settings record. Protect drafts, revision history and writes with owner-only policies. Publish atomically against the expected revision, project only the sanitized published configuration to public rendering, and keep the audit record and previous version private. Feed the same published snapshot to both route and portrait rendering. Restore an earlier configuration as a new draft for review. Those persistence and administrative flows are planned for later phases.

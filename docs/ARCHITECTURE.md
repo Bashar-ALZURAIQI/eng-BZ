@@ -8,4 +8,6 @@ Separate provider boundaries for auth and storage, GitHub imports, email, PDF re
 
 Keep ordinary content, translations, settings, and audience selections editable without redeployment. Use validated feature flags and section ordering. Structural changes use explicit code and migration review.
 
+The route layer composes server-rendered content with a small client motion boundary. Appearance configuration is typed independently of renderer state and uses built-in defaults in Phase 03. A lazy Canvas module runs only when its scene is active. Existing publication and access adapters remain the only source of public editorial records. [Living Engineering Environment](MOTION_SYSTEM.md).
+
 References for the foundation: [Next.js installation](https://nextjs.org/docs/app/getting-started/installation), [Next.js locale routing](https://nextjs.org/docs/app/guides/internationalization), [Tailwind with Next.js](https://tailwindcss.com/docs/installation/framework-guides/nextjs).

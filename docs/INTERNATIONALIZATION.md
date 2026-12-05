@@ -2,6 +2,8 @@
 
 Use typed English, Arabic and Turkish dictionaries. The default local route redirects to `/en`. `/ar` sets document `dir="rtl"`, and each page sets the correct `lang`. Switch languages using ordinary links with localized labels and current-page semantics. Use logical CSS properties and locally available typography.
 
+Motion preference and development-preview labels are manually maintained interface strings in EN, AR and TR. The device preference persists across locale changes. The layer uses logical CSS positions for Arabic and keeps decorative code and binary fragments LTR.
+
 Editorial content uses one canonical ID with English, Arabic, and Turkish versions. The owner enters every version manually. Each version has independent draft fields, a revision and a review tied to that revision. A record can remain incomplete in draft. All mandatory fields in all three versions must be complete and approved before publication in any language. Public Arabic and Turkish routes use only their exact approved version.
 
 Keep dates, IDs, asset references, links and technical metadata in shared fields. Format dates and numbers for the requested locale. Review localized headings, text wraps, Arabic direction and type, code direction, and table overflow. Localized metadata and the future CV Studio select the requested approved version.
