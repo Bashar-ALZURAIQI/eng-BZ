@@ -3,8 +3,10 @@
 import { usePathname } from "next/navigation";
 import { locales, type Locale } from "../lib/locales";
 import type { Messages } from "../lib/messages";
+import { motionCopy } from "../lib/motion-copy";
 import { localeHref, navigation, switchLocaleHref } from "../lib/site";
 import { BrandLogo } from "./brand-logo";
+import { MotionPreferenceControl } from "./motion/motion-preference";
 import { ThemeSelect } from "./theme-select";
 import { Container, MobileMenu, Navigation } from "./ui";
 
@@ -59,6 +61,7 @@ export function SiteHeader({
           </MobileMenu>
         </div>
         <ThemeSelect label={copy.themeLabel} options={copy.themes} />
+        <MotionPreferenceControl copy={motionCopy[locale]} />
       </div>
     </Container>
   );

@@ -1,0 +1,62 @@
+:root[data-motion="off"],
+:root[data-motion="reduced"] {
+  --duration-fast: 0ms;
+  --duration-medium: 0ms;
+}
+
+.motion-settings {
+  position: relative;
+  flex-shrink: 0;
+  color: var(--color-text);
+}
+.motion-settings summary {
+  display: grid;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-link);
+  cursor: pointer;
+}
+.motion-settings summary::-webkit-details-marker {
+  display: none;
+}
+.motion-settings[open] summary {
+  background: var(--color-surface-alt);
+}
+.motion-settings-panel {
+  position: absolute;
+  z-index: var(--z-nav);
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  display: grid;
+  inline-size: min(13rem, calc(100vw - 2 * var(--shell-gutter)));
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-panel);
+  font-size: var(--type-support);
+}
+.motion-settings-panel select {
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-page);
+  color: var(--color-text);
+}
+@media (max-width: 42rem) {
+  .theme-control > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}

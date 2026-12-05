@@ -4,6 +4,12 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+- Phase: 03, Living Engineering Environment.
+- Active agent: Codex. Verified clean starting revision `779ee7e` and the successful Phase 02 workflow. No active OpenCode process was visible.
+- Captured mobile and desktop Lighthouse baselines before implementation. Added validated presets and persistent visitor motion controls. Background and portrait integration are next.
+
+## Archived Phase 02 handoff
+
 - Phase: 02, Hybrid Public Website and Homepage.
 - Active agent: Codex, resuming OpenCode's existing files.
 - Verified starting revision: `9745bfd`, with public `origin/main` and local `main` in sync.

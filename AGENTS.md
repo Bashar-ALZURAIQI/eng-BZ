@@ -4,7 +4,7 @@ Read this file, [PROGRESS.md](PROGRESS.md), and relevant requirement IDs before 
 
 The canonical repository is [Bashar-ALZURAIQI/eng-BZ](https://github.com/Bashar-ALZURAIQI/eng-BZ), public, with `main` as the default branch. Use small tested Conventional Commits in English. Review the complete staged diff, including metadata, and run the security checks in [SECURITY.md](SECURITY.md) before every commit and push. Push tested increments to the verified repository. Use fast-forward operations and preserve existing history. Keep `PROGRESS.md` and traceability evidence current. Report results to the owner in Arabic.
 
-Work only in the authorized phase. Phase 02 covers the hybrid public site, localized routes, and the approved-content boundary. The owner enters editorial translations manually in English, Arabic, and Turkish. Publish only complete, reviewed language versions. Remote Supabase operations, deployment, and Phase 03 work are outside this authorization. See [docs/SUPABASE_ISOLATION.md](docs/SUPABASE_ISOLATION.md).
+Work only in the authorized phase. Phase 03 covers the Living Engineering Environment, accessible motion controls, cinematic portrait presentation, and a development-only motion showcase. The owner enters editorial translations manually in English, Arabic, and Turkish. Publish only complete, reviewed language versions. Remote Supabase operations, deployment, and Phase 04 work are outside this authorization. See [docs/SUPABASE_ISOLATION.md](docs/SUPABASE_ISOLATION.md).
 
 ## Agent handoff protocol
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { locales, type Locale } from "../lib/locales";
+import { motionBootstrap } from "../lib/motion";
 import { defaultTheme, themeBootstrap } from "../lib/theme";
 
 export function DocumentShell({
@@ -14,6 +15,7 @@ export function DocumentShell({
       lang={locale}
       dir={locales[locale].direction}
       data-theme={defaultTheme}
+      data-motion="system"
       suppressHydrationWarning
     >
       {/* Run the theme bootstrap in the App Router document before the body can paint. */}
@@ -22,6 +24,10 @@ export function DocumentShell({
         <script
           id="eng-bz-theme"
           dangerouslySetInnerHTML={{ __html: themeBootstrap }}
+        />
+        <script
+          id="eng-bz-motion"
+          dangerouslySetInnerHTML={{ __html: motionBootstrap }}
         />
       </head>
       <body>{children}</body>

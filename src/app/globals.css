@@ -7,6 +7,7 @@
 @import "./ui.css";
 @import "./home.css";
 @import "./pages.css";
+@import "./motion.css";
 
 body {
   min-block-size: 100vh;
