@@ -65,3 +65,9 @@ The two-column homepage balances the short professional introduction with the ex
 The sticky desktop header groups seven links, compact language codes, theme and motion controls. Accessible language names begin with the visible code and include the native name. Narrow widths have disclosures with visible focus. The footer aligns each localized wordmark and description as a unit, with the original vector kept in its own direction.
 
 Use sections for shared meaning and cards for record summaries. Let content determine the height. Home combines biography and education, then conditionally shows featured projects, skills, research, credentials and Journey. Dedicated routes group records by the page's purpose and show a short, useful state when empty. `/[locale]/design-layout` exercises the same templates on fictional records during development.
+
+## Phase 03.3 acceptance and Phase 04 baseline
+
+The owner accepted the Phase 03.3 public design on 2026-12-06 and authorized Phase 04. The accepted Signature Hybrid, self-hosted font families, palette, responsive composition, motion preferences, portrait fallback and all seven public groups become the default and recovery baseline. Phase 04 changes data infrastructure and the compact theme control, not the approved visual hierarchy.
+
+The shared header replaces the full-text theme selector with a compact icon disclosure: sun for light, moon for dark and monitor for system. The menu keeps localized names, current-selection state, persistence, system preference, keyboard access and the existing header composition. The three visible language codes remain unchanged.

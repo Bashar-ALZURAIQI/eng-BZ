@@ -4,7 +4,16 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
-Phase 03.3, professional UI/UX and adaptive content layout. The owner authorized the refinement after declining visual acceptance of the Phase 03.2 layout. The approved Signature Hybrid, four public font families and original branded portrait fallback serve the actual site.
+Phase 04, isolated Supabase and PostgreSQL foundation. The owner accepted Phase 03.3 on 2026-12-06 and authorized Phase 04. The approved Signature Hybrid is the default and recovery baseline.
+
+- Starting tip: `1306c7a`, 32 published commits, 60 requirement IDs, with local `main` and `origin/main` in sync and a clean working tree. The last verified Quality run was [47612543076](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47612543076).
+- Scope: owner acceptance record, compact icon theme control, typed and versioned appearance contracts, normalized PostgreSQL migrations, manual multilingual revision gates, RLS and grants, private storage boundaries, a server-only data adapter, local verification and security tests, and the Phase 05 handoff.
+- The design baseline remains the accepted Phase 03.3 site. Public typography, palette, responsive composition, motion preferences, portrait fallback, seven groups and 21 localized routes are unchanged except the compact theme selector.
+- Supabase CLI, Docker and PostgreSQL are absent from the current host. Local database execution is therefore blocked until the owner approves installing the required local runtime. No remote Supabase object, account, project, migration or storage operation is permitted before the [isolation gate](docs/SUPABASE_ISOLATION.md) is satisfied.
+- The personal GitHub-linked Supabase account, organization and dedicated `eng-bz-platform` project reference still require owner verification. The Nation's Youth Union account and all its resources remain excluded.
+- Next action: publish the acceptance record, then the theme control, then the typed appearance and database foundation with static verification and explicit blockers.
+
+## Archived Phase 03.3 handoff
 
 - The public site keeps Home, About, Projects, Research, Credentials, Journey and Contact in EN, AR and TR. The local preview starts at `/en`, `/ar` and `/tr`.
 - The final published application tip is `ed46878`; this documentation increment follows it on public `main`. Fast-forward pushes only, with local and remote parity verified after publication. The working tree is clean after that publication.
@@ -15,7 +24,7 @@ Phase 03.3, professional UI/UX and adaptive content layout. The owner authorized
 - Final local Lighthouse mobile samples were 99, 99 and 98. A post-fix rerun on the exact current production build measured 100, 100 and 100 (median 100) mobile and 100 desktop. Desktop performance, accessibility and best practices were 100. The comparable Phase 03.2 reruns and raw reports are recorded with the layout and browser evidence.
 - Final review covered 252 route, width and theme combinations with zero overflow and 54 additional full-page width captures. It corrected one populated-density defect in the homepage research preview and added a regression assertion. All 60 requirement IDs are preserved. The final run passes 32 unit tests and 25 of 26 browser tests, with the opt-in motion recording skipped. Both HTTP smoke modes, lint, typecheck, formatting, build and the high-severity audit pass.
 - Keep public content in the reviewed projection. All EN/AR/TR versions must be owner-authored and reviewed at the publishing revision. Shared metadata remains canonical. The portrait stays branded until an approved derivative is available.
-- The owner reviews the actual pages in both themes and on desktop and mobile before accepting the design. Begin Phase 04 only after acceptance and explicit authorization. The [database readiness notes](docs/DATABASE.md#phase-04-readiness) prepare that work.
+- The owner accepted the Phase 03.3 design on 2026-12-06 and authorized Phase 04. The approved design is the default and recovery baseline.
 
 ## Archived Phase 03.2 handoff
 
