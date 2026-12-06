@@ -4,7 +4,7 @@ Use the exact wordmark `eng.BZ`. Colors are ink `#080D18`, navy `#14243D`, cyan 
 
 ## Tokens and themes
 
-`src/app/tokens.css` holds the brand palette, semantic light and dark pairs, type scale, spacing, radii, shadows and motion durations. Semantic colors use `light-dark()` so one token set serves the dark, light and system preferences. The global theme bootstrap in `src/lib/theme.ts` applies the persisted preference before paint, and `ThemeSelect` keeps the select, document attribute and storage synchronized. System mode follows the operating-system preference.
+`src/app/tokens.css` holds the brand palette, semantic light and dark pairs, type scale, spacing, radii, shadows and motion durations. Semantic colors use `light-dark()` so one token set serves the dark, light and system preferences. The global theme bootstrap in `src/lib/theme.ts` applies the persisted preference before paint. `ThemeSelect` is a compact icon disclosure that keeps the document attribute, radio state and storage synchronized. System mode follows the operating-system preference.
 
 ## Typography
 
@@ -71,3 +71,23 @@ Use sections for shared meaning and cards for record summaries. Let content dete
 The owner accepted the Phase 03.3 public design on 2026-12-06 and authorized Phase 04. The accepted Signature Hybrid, self-hosted font families, palette, responsive composition, motion preferences, portrait fallback and all seven public groups become the default and recovery baseline. Phase 04 changes data infrastructure and the compact theme control, not the approved visual hierarchy.
 
 The shared header replaces the full-text theme selector with a compact icon disclosure: sun for light, moon for dark and monitor for system. The menu keeps localized names, current-selection state, persistence, system preference, keyboard access and the existing header composition. The three visible language codes remain unchanged.
+
+## Phase 04 appearance contract
+
+`src/lib/design/default-appearance.json` is the versioned Phase 03.3 baseline. `src/lib/design/appearance.ts` validates it with Zod before any use and exports `appearanceCssVariables`, which returns CSS custom-property data rather than CSS text. No arbitrary JavaScript, HTML, declarations or unvalidated custom CSS can pass the schema.
+
+The contract covers:
+
+- Complete light and dark semantic palettes (`page`, `surface`, `surfaceAlt`, `card`, `heading`, `text`, `muted`, `border`, `divider`, `link`, `focus`, `primary`, `secondary`, `accent`, `action`, `actionText`, `effectPrimary`, `effectSecondary`) with enforced WCAG contrast for text, headings, cards, muted copy, links, actions, accents, focus and borders.
+- Approved per-locale font families only: Cairo and Tajawal for Arabic, Space Grotesk and Plus Jakarta Sans for EN/TR.
+- Type-scale ranges (`baseSize`, `headingSize`, `ratio`), body and heading line heights, weights and bounded safe letter spacing.
+- Content and reading widths, responsive gutters, section spacing, section padding, density, grid variant and card variant.
+- Control and panel radii, border width and a named shadow preset.
+- Default theme preference, header, footer and internal-page composition flags.
+- Ordered homepage sections with visibility, featured content limits and per-page, per-locale, per-theme overrides.
+- Brand asset paths and full Portrait Studio contract (`placement`, `pages`, `crop`, separate `desktop` and `mobile` focal/offset/scale/opacity/glow, `backgroundTreatment`, `backgroundRemoved`, `effects`, localized `altText` required for derivatives, and separate private-original vs public-derivative revision history in `app.portrait_revision`).
+- Motion preference, intensity, bounded animation duration, ambient illumination, engineering rings, background geometry, particle limits and approved effect identifiers.
+
+`src/lib/design/repository.ts` validates the published database row before rendering. Unknown schema versions and invalid configs throw; they never degrade to unvalidated values. `npm run db:verify` compares the seeded live revision with the JSON baseline, and unit tests reject injected CSS values, low contrast, duplicate sections, out-of-bounds portrait crops, and unapproved or unlabelled portrait derivatives.
+
+The compact theme control was reviewed in EN, AR and TR at 320, 390, 768, 1024, 1440 and 1920 px in both themes with targeted axe checks. It preserves the approved header height and exposes exactly one checked radio, localized labels and Escape focus return.

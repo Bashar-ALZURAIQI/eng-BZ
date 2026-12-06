@@ -1,6 +1,6 @@
 # Testing
 
-Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test`, `npm run build`, `npm run test:smoke`, and `npm run test:smoke -- --dev`. Smoke checks start a loopback server, verify redirection, localized output and RTL, live navigation anchors, preview indexing policy, brand icons, social preview, absent private or future routes, and the development-only design showcase. Run `npm audit --audit-level=high` and Git index/history scanning before publication. See [PROGRESS.md](../PROGRESS.md) for executed checks.
+Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run db:types`, `npm run db:verify`, `npm test`, `npm run build`, `npm run test:smoke`, and `npm run test:smoke -- --dev`. Smoke checks start a loopback server, verify redirection, localized output and RTL, live navigation anchors, preview indexing policy, brand icons, social preview, absent private or future routes, and the development-only design showcase. Run `npm audit --audit-level=high` and Git index/history scanning before publication. See [PROGRESS.md](../PROGRESS.md) for executed checks.
 
 When the local development preview already runs on port 3000, use `npm run test:smoke -- --dev --reuse` to leave that server running. CI starts its own isolated loopback servers sequentially.
 
@@ -23,3 +23,21 @@ Expand browser coverage for cache policy, input validation and negative authoriz
 Phase 01 manual browser checks cover desktop, tablet and mobile widths from 320 CSS pixels, English, Arabic RTL and Turkish, dark, light and system themes after reload, disclosure navigation, dialog and toast focus behavior, and Lighthouse accessibility, best-practices and SEO audits on the English, Arabic and showcase routes.
 
 Review WCAG 2.2 AA, Core Web Vitals, responsive mobile/tablet/desktop, rendering and layout shifts. Target Lighthouse performance 90+ when practical, accessibility 95+, and SEO 95+. Resolve severe security findings and verify unauthorized private access fails before production.
+
+## Phase 04 local database, SEO and theme tests
+
+`npm run db:verify` applies all 15 ordered migrations to PGlite, then runs positive and negative tests:
+
+- canonical items, organizations, articles, translations, revision-specific reviews and atomic three-locale publication;
+- immutable published revisions, rejected stale reviews, blocked direct status/origin bypasses and unpublish withdrawal;
+- appearance draft isolation, single live pointer, rollback and restoration of the Phase 03.3 baseline;
+- SEO Studio draft isolation, indexing gate lock, redirect/sitemap privacy exclusion and restoration;
+- Portrait Studio draft isolation, private-original exclusion and withdrawal, plus restricted share-link expiry, revocation and redemption limits;
+- deny-by-default grants, owner allowlist behavior, unrelated authenticated user denials, explicit-role policies and security-definer probes;
+- `security_invoker` on all 31 public views, all 57 `app` tables with RLS enabled, private storage buckets, derivative withdrawal and the absence of anonymous private object access.
+
+`npm run db:types` regenerates `src/lib/supabase/database.types.ts` from the migrated schema. CI runs both commands and fails on generated-type drift. These tests never connect to a remote Supabase project.
+
+The appearance, SEO and adapter unit suites reject injected CSS strings, low-contrast palettes, duplicate sections or overrides, unapproved portrait derivatives, non-production/unverified SEO indexing, misleading student role labels, script-escaping payloads, non-HTTPS URLs, secret/service-role keys and silent production fallback. HTTP smokes also verify `/robots.txt`, `/sitemap.xml`, `x-default` hreflang, JSON-LD and baseline security headers.
+
+`browser/phase04.spec.mjs` checks the compact icon theme control in EN, AR and TR at 320, 390, 768, 1024, 1440 and 1920 px. It verifies the absence of a `<select>`, localized accessible names, one checked option, persistence after reload, system color-scheme following, keyboard arrow selection, Escape close and focus return, zero horizontal overflow and targeted axe results.

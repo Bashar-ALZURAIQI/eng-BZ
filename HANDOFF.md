@@ -4,14 +4,21 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
-Phase 04, isolated Supabase and PostgreSQL foundation. The owner accepted Phase 03.3 on 2026-12-06 and authorized Phase 04. The approved Signature Hybrid is the default and recovery baseline.
+Phase 04 — Isolated Supabase, PostgreSQL, Appearance Studio, SEO and Security foundation (local implementation verified; remote Supabase operations remain gated).
 
-- Starting tip: `1306c7a`, 32 published commits, 60 requirement IDs, with local `main` and `origin/main` in sync and a clean working tree. The last verified Quality run was [47612543076](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47612543076).
-- Scope: owner acceptance record, compact icon theme control, typed and versioned appearance contracts, normalized PostgreSQL migrations, manual multilingual revision gates, RLS and grants, private storage boundaries, a server-only data adapter, local verification and security tests, and the Phase 05 handoff.
-- The design baseline remains the accepted Phase 03.3 site. Public typography, palette, responsive composition, motion preferences, portrait fallback, seven groups and 21 localized routes are unchanged except the compact theme selector.
-- Supabase CLI, Docker and PostgreSQL are absent from the current host. Local database execution is therefore blocked until the owner approves installing the required local runtime. No remote Supabase object, account, project, migration or storage operation is permitted before the [isolation gate](docs/SUPABASE_ISOLATION.md) is satisfied.
-- The personal GitHub-linked Supabase account, organization and dedicated `eng-bz-platform` project reference still require owner verification. The Nation's Youth Union account and all its resources remain excluded.
-- Next action: publish the acceptance record, then the theme control, then the typed appearance and database foundation with static verification and explicit blockers.
+- Active agent: Antigravity, continuing and completing OpenCode's recovered Phase 04 implementation from `fdb3184` (0 unpublished commits prior to recovery; 46 modified/untracked files preserved and SHA-256 verified in an access-restricted external recovery snapshot).
+- Completed in Phase 04:
+  - Compact accessible icon-based `ThemeSelect` (`Sun` / `Moon` / `Monitor`) with localized menu, persistence, OS preference following, keyboard arrow navigation, Escape focus return and Playwright + axe verification across EN/AR/TR and six widths.
+  - Typed, versioned Appearance Studio & Portrait Studio Zod contracts (`src/lib/design/`), contrast gates, CSS-variable data mapping and atomic draft/publish/rollback/restore lifecycle.
+  - Typed SEO Studio contracts, `Person` / `ProfilePage` / `WebSite` / `BreadcrumbList` / `Article` XSS-safe JSON-LD builders, `x-default` hreflang, non-indexable `robots.ts` and `sitemap.ts`, baseline HTTP security headers in `next.config.ts`, and [SEO architecture documentation](docs/SEO_ARCHITECTURE.md).
+  - 15 ordered PostgreSQL migrations (`supabase/migrations/`), 57 `app` tables with RLS enabled, 31 `security_invoker = true` `public` views, 5 private storage buckets, atomic 3-locale manual publication gate, `app.redeem_share_link` validation, generated `src/lib/supabase/database.types.ts`, strict environment contract and explicit server-only repository adapters (`src/lib/supabase/`).
+  - Updated ER diagram, schema dictionary, privacy model, design system, testing docs, and traceability matrix (`SEO-01`..`SEO-02`, `POR-06`, `SEC-04`).
+- Executed local verification: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run db:types`, `npm run db:verify` (15 migrations + positive/negative RLS, bypass, share-link, SEO, portrait & storage tests), `npm test` (54/54 passed), `npm run build`, `npm run test:smoke`, `npm run test:smoke -- --dev --reuse`, `npm run test:browser` (28 passed, 1 opt-in recording skipped), `npm run security:staged`, `npm run security:history`, and `npm audit --audit-level=high` (0 vulnerabilities).
+- Blockers & prerequisites before remote Phase 04 closure / Phase 05:
+  - Supabase CLI, Docker and native PostgreSQL tools are not installed on the local host (local DB verification ran against PGlite WASM PostgreSQL).
+  - Remote Supabase setup (`eng-bz-platform`) requires the owner to authenticate via the personal GitHub-linked Supabase account and explicitly confirm the organization, project name and project reference per [the isolation gate](docs/SUPABASE_ISOLATION.md). The Nation's Youth Union account and all its resources remain strictly excluded.
+  - Repeat Data API, real signed-URL, share-link redemption and remote storage policy verification must run against the verified remote project once approved.
+- Next action: Verify GitHub Actions status on the published Phase 04 commits, obtain owner verification of the personal Supabase account/organization/project reference for remote migration smoke tests, and await explicit owner authorization before beginning Phase 05.
 
 ## Archived Phase 03.3 handoff
 

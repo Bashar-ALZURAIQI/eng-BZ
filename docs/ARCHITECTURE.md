@@ -10,4 +10,17 @@ Keep ordinary content, translations, settings, and audience selections editable 
 
 The route layer composes server-rendered content with a small client motion boundary. Appearance configuration is typed independently of renderer state and uses built-in defaults in Phase 03. A lazy Canvas module runs only when its scene is active. Existing publication and access adapters remain the only source of public editorial records. [Living Engineering Environment](MOTION_SYSTEM.md).
 
+## Phase 04 data boundary
+
+The approved visual site still reads the typed local projection. Phase 04 adds the persistence boundary without switching public rendering:
+
+- `supabase/migrations/` is the ordered schema source of truth. Canonical tables live in `app`; only filtered `security_invoker` views are exposed in `public`.
+- `src/lib/supabase/database.types.ts` is generated from the migrated schema, so table, view, enum, function and relationship types track the SQL.
+- `src/lib/supabase/environment.ts` is a pure, strict Zod contract for the public project URL and anon key. It returns an explicit unconfigured result and refuses secret keys.
+- `src/lib/supabase/server.ts` imports `server-only`, creates the anonymous client with RLS and throws when configuration is absent. There is no synthetic production fallback.
+- `src/lib/design/appearance.ts` owns the versioned appearance contract and publishes data-only CSS variables. `src/lib/design/repository.ts` rejects invalid or unsupported published rows.
+- `src/lib/content/repository.ts` remains the consumption interface. A future phase can implement the same interface with the Supabase adapter after the owner verifies the project.
+
+No client component receives the service-role key, and no public view exposes private paths. Publication and appearance changes use security-definer functions in single transactions with audit events.
+
 References for the foundation: [Next.js installation](https://nextjs.org/docs/app/getting-started/installation), [Next.js locale routing](https://nextjs.org/docs/app/guides/internationalization), [Tailwind with Next.js](https://tailwindcss.com/docs/installation/framework-guides/nextjs).

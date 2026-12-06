@@ -14,3 +14,17 @@ Use cryptographically random share tokens and store hashes. Check expiry, revoca
 Enforce policy on the server and at database and storage boundaries. Private data must be excluded from HTML, RSC payloads, API responses, direct object access, metadata, public search and sitemap, AI retrieval, analytics, error output, logs, browser and PWA caches, and Git. Protected responses use no-store semantics and access is exercised with negative tests.
 
 Original portrait uploads, transparent source variants and CV originals remain in private storage. Serve only derivatives approved for a given page or audience. Strip metadata where appropriate and never expose original paths in public configuration.
+
+## Phase 04 policy evidence
+
+The local schema implements the four visibility modes as an `app.visibility` enum independent of publication status. Public views require a published item, a matching publication revision and a complete owner-manual translation with an approved revision review.
+
+- Anonymous readers receive no grant on owner accounts, reviews, share links, share redemptions, contact messages, backups or audit events.
+- Approved public media rows expose dimensions and a checksum but never the bucket or object path. `public_documents` omits storage paths.
+- All five storage buckets are private. Anonymous object reads require an approved `PUBLIC_VIEW_ONLY` or `PUBLIC_DOWNLOAD` media row whose bucket and path match an object in `eng-bz-public-media`.
+- Share tokens are stored as SHA-256 hashes with expiry, revocation and redemption limits. No plaintext token column exists. `app.redeem_share_link()` validates expiry, revocation, and redemption count atomically and logs each redemption; it is revoked from `PUBLIC`, `anon`, and `authenticated`.
+- Appearance drafts, SEO drafts, portrait drafts/withdrawals, content drafts, non-public site settings, and unpublished items fail anonymous and non-owner RLS policies.
+- Public HTTP responses set `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`, and disable `X-Powered-By`.
+- Note on external caches and residual downloads: withdrawing content removes it immediately from PostgreSQL public projections, `storage.objects` policies, and application sitemaps/SEO, but previously downloaded copies by third parties or external caches cannot be recalled.
+
+These claims are proven locally in `npm run db:verify` and `npm run test:smoke`. Signed URLs, real Data API behavior, direct object URLs, remote storage policies, production HTTPS/HSTS, CSP nonces, rate limiting, WAF controls, and full Phase 05 MFA/session enforcement remain scheduled for their respective future phases.

@@ -1,39 +1,157 @@
 # Database design
 
-The modeling proposal uses normalized PostgreSQL relations and profile-scoped references. Use typed content tables for domain fields, shared publication/review metadata where appropriate, foreign and unique keys, timestamped changes, indexes justified by queries, and transaction boundaries for publication and audit writes. Design storage as private by default. Apply explicitly scoped grants and RLS, including checks against direct Data API and storage access.
+The Phase 04 foundation models canonical editorial records once, localizes them per review revision, and publishes all three locales atomically. PostgreSQL is the physical source of truth. The Supabase Data API exposes only filtered `security_invoker` views; all 57 canonical tables stay in the unexposed `app` schema.
 
 ```mermaid
 erDiagram
-    PROFILE ||--o{ PROFILE_TRANSLATION : localizes
-    PROFILE ||--o{ PROFESSIONAL_LINK : owns
-    PROFILE ||--o{ CONTENT_ITEM : manages
+    OWNER_ACCOUNT ||--o{ CONTENT_VERSION : authors
+    OWNER_ACCOUNT ||--o{ TRANSLATION_REVIEW : reviews
+    OWNER_ACCOUNT ||--o{ AUDIT_EVENT : logs
     CONTENT_ITEM ||--o{ CONTENT_TRANSLATION : localizes
-    CONTENT_TRANSLATION ||--o{ TRANSLATION_REVIEW : reviews
-    CONTENT_ITEM ||--o{ CONTENT_VERSION : versions
-    CONTENT_ITEM ||--o{ CONTENT_REVIEW : reviews
+    CONTENT_ITEM ||--o{ CONTENT_VERSION : snapshots
     CONTENT_ITEM ||--o{ CONTENT_MEDIA : links
+    CONTENT_ITEM ||--o| CONTENT_PUBLICATION : publishes
+    CONTENT_ITEM ||--o| PROFILE : extends
+    CONTENT_ITEM ||--o| EDUCATION : extends
+    CONTENT_ITEM ||--o| EXPERIENCE : extends
+    CONTENT_ITEM ||--o| LEADERSHIP_ROLE : extends
+    CONTENT_ITEM ||--o| VOLUNTEERING_ROLE : extends
+    CONTENT_ITEM ||--o| PROJECT : extends
+    CONTENT_ITEM ||--o| SKILL : extends
+    CONTENT_ITEM ||--o| LANGUAGE : extends
+    CONTENT_ITEM ||--o| RESEARCH : extends
+    CONTENT_ITEM ||--o| PUBLICATION : extends
+    CONTENT_ITEM ||--o| ARTICLE : extends
+    CONTENT_ITEM ||--o| CREDENTIAL : extends
+    CONTENT_ITEM ||--o| ACHIEVEMENT : extends
+    CONTENT_ITEM ||--o| CONFERENCE : extends
+    CONTENT_ITEM ||--o| TIMELINE_ENTRY : extends
+    CONTENT_ITEM ||--o| GALLERY_ITEM : extends
+    ORGANIZATION ||--o{ EDUCATION : hosts
+    ORGANIZATION ||--o{ EXPERIENCE : employs
+    ORGANIZATION ||--o{ LEADERSHIP_ROLE : hosts
+    ORGANIZATION ||--o{ VOLUNTEERING_ROLE : hosts
+    ORGANIZATION ||--o{ CONFERENCE : organizes
+    ORGANIZATION ||--o{ TIMELINE_ENTRY : associates
+    CONTENT_TRANSLATION ||--o| TRANSLATION_REVIEW : reviews
+    PROJECT ||--o{ PROJECT_TECHNOLOGY : uses
+    TECHNOLOGY ||--o{ PROJECT_TECHNOLOGY : used_by
+    PROJECT ||--o{ PROJECT_METRIC : reports
     MEDIA_ASSET ||--o{ CONTENT_MEDIA : referenced_by
-    DOCUMENT ||--o{ SHARE_LINK : grants
-    MEDIA_ASSET ||--o{ DOCUMENT : stores
+    MEDIA_ASSET ||--o{ MEDIA_TRANSLATION : localizes
+    MEDIA_ASSET ||--o| DOCUMENT : stores
+    MEDIA_ASSET ||--o{ PORTRAIT_REVISION : renders
+    DOCUMENT ||--o{ DOCUMENT_TRANSLATION : localizes
+    DOCUMENT ||--o{ SHARE_LINK : shares
+    SHARE_LINK ||--o{ SHARE_REDEMPTION : redeems
+    APPEARANCE_PRESET ||--o{ APPEARANCE_REVISION : versions
+    APPEARANCE_REVISION ||--o{ PAGE_SECTION : orders
+    APPEARANCE_REVISION ||--o{ FEATURED_CONTENT : features
+    APPEARANCE_REVISION ||--o{ APPEARANCE_PAGE_OVERRIDE : overrides
+    APPEARANCE_REVISION ||--o{ APPEARANCE_ASSET : binds
+    APPEARANCE_PUBLICATION ||--|| APPEARANCE_REVISION : points_to
+    SEO_REVISION ||--o{ SEO_PAGE_OVERRIDE : overrides
+    SEO_PUBLICATION ||--|| SEO_REVISION : points_to
+    CONTENT_ITEM ||--o{ SEO_REDIRECT : redirects
     CV_PROFILE ||--o{ CV_SECTION : orders
     CV_PROFILE ||--o{ CV_EXPORT : produces
-    DOCUMENT ||--o{ CV_EXPORT : delivers
-    AUDIENCE_PROFILE ||--o{ AUDIENCE_CONTENT : selects
-    CONTENT_ITEM ||--o{ AUDIENCE_CONTENT : selected_in
+    IMPORT_BATCH ||--o{ IMPORT_STAGING_RECORD : stages
+    CONTENT_ITEM ||--o{ AI_SOURCE : provenance
 ```
 
-Domain tables cover education, skills, languages, organizations, experience, volunteering, leadership, projects, technologies and metrics, research, papers, articles, credentials, achievements, conferences, timeline events and gallery. Additional domains cover site and appearance settings, page sections and featured content, CV templates, contact messages, audit logs, GitHub import staging, AI source approvals and backup metadata.
+## Physical schema
 
-The diagram is conceptual. Phase 04 establishes physical schema, approved migrations, index and access tests after the [isolation gate](SUPABASE_ISOLATION.md). SQL migrations remain versioned. Database backups and protected objects are stored and restored under separate operational controls.
+Three schemas have distinct roles:
 
-Use one editorial content record per item. Dates, files, links, identifiers, relationships and technical fields stay on shared records. Store translations by canonical ID and locale with a uniqueness constraint on that pair. Store owner-manual origin, version and review for the published revision. Validate the structured rich-content payload and resolve image references under the same publish policy. Publication checks all EN, AR, and TR versions atomically. The public query selects the exact approved locale. CV exports store the selected localized snapshot.
+- `app` holds 57 canonical tables, constraints, triggers, helpers and publishing functions. It is not exposed through the Data API. Grants are revoked from `anon` and `authenticated` by default.
+- `public` holds 31 explicit `security_invoker = true` views. They run with the caller's privileges, so source-table grants and RLS policies still apply. Only these views can be exposed.
+- `storage` is Supabase-managed. The foundation creates five private buckets and object policies; no bucket is public.
 
-## Phase 04 readiness
+The local verification harness creates minimal stand-ins for `auth.uid()` and the storage tables because PGlite does not include the Supabase services. Production uses the real managed objects.
 
-Start after the owner accepts Phase 03.3 and authorizes Phase 04. Verify the signed-in personal account, organization, dedicated project and project reference against the [isolation gate](SUPABASE_ISOLATION.md) before any remote operation. Use local or disposable test resources for schema, policy and migration verification before any approved remote apply.
+### Migration order
 
-- Model shared IDs, slugs, technical metadata, dates, links, media and evidence once. Use exact-language translations linked to concrete revisions and transactionally publish only when all three current owner-manual versions are complete and approved. An edit creates a new unapproved revision. The public projection and CV exports select the requested language.
-- Preserve the `PRIVATE`, `RESTRICTED`, `PUBLIC_VIEW_ONLY` and `PUBLIC_DOWNLOAD` modes. Test anonymous access to the public projection, authorized review and publication, and denied direct reads of records and objects at each protected level. Use synthetic records for policy tests.
-- Store portrait originals and credential documents privately. Bind public derivatives to the matching approved record and revision. Preserve portrait alt text, focal point, desktop and mobile settings and withdrawal behavior.
-- Keep the existing repository interface as the consumption boundary. Establish ordering, featured state, research maturity and optional fields in the typed projection before connecting a data adapter. Include empty, single-record and larger sets in the contract checks.
-- Record migration order, backup and restore assumptions, failure recovery, grants and evidence of access tests before an approved apply. The Phase 03.3 handoff is a specification.
+| Order | Migration                                           | Purpose                                                                         |
+| ----- | --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 1     | `20261206090000_schemas_and_types.sql`              | Schemas, roles, enums, updated-at trigger and visibility/locale helpers         |
+| 2     | `20261206090100_owner_account.sql`                  | Trusted owner allowlist, `is_owner()` and `current_account_id()`                |
+| 3     | `20261206090200_media_and_documents.sql`            | Media metadata, localized alt text, documents, share links and redemptions      |
+| 4     | `20261206090300_content_lifecycle.sql`              | Canonical items, revisions, reviews, versions, publication and profile data     |
+| 5     | `20261206090400_domains.sql`                        | Typed domain extensions, technologies, metrics, evidence and kind guards        |
+| 6     | `20261206090500_appearance.sql`                     | Appearance presets, revisions, sections, featured content, overrides and assets |
+| 7     | `20261206090600_operations.sql`                     | CV metadata, contact intake, audit events, backups, imports and AI provenance   |
+| 8     | `20261206090700_publishing_functions.sql`           | Revision guards, atomic content publication, appearance publish/draft/restore   |
+| 9     | `20261206090800_security.sql`                       | Deny-by-default grants, owner policies and public RLS projections               |
+| 10    | `20261206090900_public_views.sql`                   | Filtered `security_invoker` views for content, profile, media and appearance    |
+| 11    | `20261206091000_storage.sql`                        | Private buckets and object policies                                             |
+| 12    | `20261206091100_default_appearance.sql`             | Published Phase 03.3 baseline generated from the typed JSON contract            |
+| 13    | `20261206091200_organizations_and_articles.sql`     | Normalized `organization` entity, FK links and `article` domain extension       |
+| 14    | `20261206091300_site_settings_seo_and_portrait.sql` | Site settings, SEO Studio revisions/redirects, Portrait Studio and share redeem |
+| 15    | `20261206091400_extended_security_and_views.sql`    | RLS, least-privilege grants and 15 additional `security_invoker` public views   |
+
+## Schema dictionary
+
+| Domain                 | Tables                                                                                                                                                                        | Key constraints, indexes and security boundaries                                                                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity & auth        | `owner_account`                                                                                                                                                               | `auth_user_id` unique; active allowlist checked by `app.is_owner()`; zero `anon` grant                                                                                                   |
+| Content core           | `content_item`, `content_translation`, `translation_review`, `content_version`, `content_publication`, `content_media`                                                        | `(kind, slug)` unique; single `profile` index; `origin = 'owner_manual'`; revision-pinned reviews; immutable published revisions; atomic 3-locale publication gate                       |
+| Profile & orgs         | `profile`, `professional_link`, `organization`                                                                                                                                | HTTPS-only links; single active profile; `organization.approved` + public visibility gate                                                                                                |
+| Academic & work        | `education`, `experience`, `leadership_role`, `volunteering_role`, `conference`, `timeline_entry`                                                                             | `assert_content_kind` triggers; chronological date/year checks; nullable `organization_id` FK                                                                                            |
+| Projects & skills      | `project`, `technology`, `project_technology`, `project_metric`, `skill`, `language`, `evidence`                                                                              | Verified metrics require `source_url`; skill levels bounded `1..5`; public evidence requires `approved = true`                                                                           |
+| Research & credentials | `research`, `publication`, `article`, `credential`, `achievement`, `gallery_item`                                                                                             | DOI regex check; HTTPS canonical/verification URLs; `assert_content_kind` guards                                                                                                         |
+| Media & Vault          | `media_asset`, `media_translation`, `document`, `document_translation`, `share_link`, `share_redemption`                                                                      | Private-by-default; SHA-256 checksum & token hashes (never plaintext); `download_allowed` implies `public_download`; `redeem_share_link` checks expiry, revocation and `max_redemptions` |
+| Appearance & Portrait  | `appearance_preset`, `appearance_revision`, `appearance_publication`, `page_section`, `featured_content`, `appearance_page_override`, `appearance_asset`, `portrait_revision` | Single live `id = 1` pointer; top-level key & schema-version guard; `portrait_revision` separates private original from approved public derivative and supports withdrawal               |
+| SEO & Settings         | `site_setting`, `seo_revision`, `seo_publication`, `seo_page_override`, `seo_redirect`                                                                                        | `is_public` split on `site_setting`; `seo_revision_guard` blocks indexing outside `production` with verified domain; redirects exclude `/admin` and `/api` and hide private targets      |
+| Operations & future    | `cv_profile`, `cv_section`, `cv_export`, `contact_message`, `audit_event`, `backup_record`, `import_batch`, `import_staging_record`, `ai_source`                              | Owner-only RLS; immutable audit log inserts; AI provenance requires `approved_by` unless `manual`                                                                                        |
+
+## Editorial lifecycle
+
+One `content_item` row holds the slug, kind, status, visibility, featured flag and shared technical fields. Domain tables extend it by `content_item_id`, and a trigger rejects a domain row whose item kind does not match. This prevents duplicated metadata across translations.
+
+`content_translation` stores one owner-manual revision per item and locale (`en`, `ar`, `tr`). `translation_review` is unique per translation and revision. Editing a draft in place deletes its prior review. Editing a published revision raises an exception: the owner must create a new revision. The migration permits only `owner_manual` origin.
+
+`app.publish_content_item(item_id, revision)` runs in one transaction. It locks the item, snapshots the revision, verifies that EN, AR and TR are complete, owner-manual and approved at that exact revision, then writes the publication pointer, snapshot, status and audit event. Publishing one locale early is impossible. `app.unpublish_content_item` removes the pointer and archives the item with an audit event.
+
+Public views join the item, its publication revision and its translation. The translation RLS policy additionally calls `app.has_approved_review`. That security-definer probe avoids a policy recursion and keeps review rows ungranted to anonymous readers.
+
+## Appearance, SEO and Portrait lifecycles
+
+`appearance_preset` groups revisions. `appearance_revision` stores the full validated JSON contract, a status (`draft`, `published`, `archived`), the schema version and the source revision. `appearance_publication` is a single-row pointer (`id = 1`) to the live revision, so publishing is one atomic update. `app.restore_default_appearance` targets revision 1 of the default preset, which is the accepted Phase 03.3 baseline.
+
+`seo_revision` and `seo_publication` follow the same atomic single-pointer pattern. Drafts are invisible to `anon` and non-owner authenticated users. `app.validate_seo_revision` prevents setting `allowIndexing = true` unless `environment = 'production'` and `verifiedDomain` is non-empty. `public.public_sitemap_entries` exposes only `published`, public-visibility items with all three approved manual locales.
+
+`portrait_revision` stores private original references (`original_media_asset_id`) separately from approved public derivatives (`derivative_media_asset_id`). `public.public_portrait` omits `original_media_asset_id` and immediately hides any portrait whose status becomes `withdrawn`.
+
+## Grants, RLS and storage
+
+- RLS is enabled on all 57 `app` tables. No policy names `public`; every policy names `anon`, `authenticated` or both.
+- `anon` receives `SELECT` only on tables used by public projections and no access to owner accounts, reviews, share links, share redemptions, audit events, contact messages, non-public site settings or backups.
+- `authenticated` gains owner rows only through `app.is_owner()`, which reads the trusted `app.owner_account` allowlist by `auth.uid()`. User metadata is never consulted.
+- Publishing, draft creation, rollback and share redemption functions use `security definer` with `search_path = ''`, revoked from `PUBLIC` and granted only to `authenticated` (with `app.is_owner()`) or `service_role` (`app.redeem_share_link`).
+- All 31 public views are `security_invoker`; none bypasses RLS. Their columns omit object paths, bucket names, token hashes, original portrait IDs and checksums except the public media checksum needed for cache validation.
+- Five private buckets cover originals, portraits, public derivatives, private exports and shared documents. Only approved `PUBLIC_VIEW_ONLY`/`PUBLIC_DOWNLOAD` derivatives in `eng-bz-public-media` can be read anonymously. Originals have no anonymous policy.
+- Share links store only a SHA-256 token hash, expiry, revocation and redemption counts. No plaintext token column exists.
+
+## Generated types and adapters
+
+`npm run db:types` applies the migrations in PGlite, introspects tables, views, enums, functions and foreign keys, and writes `src/lib/supabase/database.types.ts`. The file is generated; do not edit it by hand.
+
+`src/lib/supabase/environment.ts` validates `SUPABASE_URL` (HTTPS) and `SUPABASE_ANON_KEY` with Zod, refuses secret/service-role keys and returns an explicit unconfigured result. `src/lib/supabase/server.ts` is server-only and throws instead of falling back. `src/lib/supabase/content-adapter.ts` and `src/lib/supabase/content-server.ts` provide explicit `ENG_BZ_CONTENT_PROVIDER` selection (`local` vs `supabase`), enforce complete 3-locale groups, and throw loudly on remote errors without silent fallback. `src/lib/design/repository.ts` and `src/lib/seo/repository.ts` validate published rows before rendering.
+
+## Local verification
+
+```text
+npm run db:verify   # 15 migrations + lifecycle, appearance, SEO, portrait, share-link and negative RLS/storage tests
+npm run db:types    # regenerate typed schema bindings
+npm test            # appearance, SEO, repository adapter and environment contracts
+```
+
+## Remote gate
+
+The local migrations are not applied to any remote project. Before any remote operation the owner must verify the personal GitHub-linked Supabase account, organization, `eng-bz-platform` project and actual project reference against the [isolation gate](SUPABASE_ISOLATION.md). The Nation's Youth Union account and all of its resources remain excluded. Stop if scope is unclear.
+
+After remote apply, repeat the policy tests against the real Data API, including direct table access, storage object access, signed URLs, share expiry and revocation. Those tests require the verified project and are not claimed here.
+
+## Backup and recovery
+
+Publication and audit writes are transactional. `backup_record` tracks full, schema, content and media backups with status and checksums. Restore uses the ordered migrations, then a verified backup, then the publication pointers. Both the accepted Phase 03.3 appearance baseline and the Phase 04 non-indexable SEO baseline are stored as code-level JSON contracts and published initial database revisions, so they can be restored atomically at any time. A real backup and restore drill remains pending with the verified remote project.
