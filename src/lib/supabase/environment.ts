@@ -6,41 +6,52 @@ import { z } from "zod";
  * Only the public (anon/publishable) key is read by this application. Secret
  * or service-role keys must never be present in this runtime environment.
  */
-const httpsUrl = z.string().refine(
-  (value) => {
-    try {
-      return new URL(value).protocol === "https:";
-    } catch {
-      return false;
-    }
-  },
-  { message: "Must be an absolute https URL." },
-);
+const hostedProjectUrl = z
+  .string()
+  .regex(/^https:\/\/[a-z0-9]{20}\.supabase\.co\/?$/, {
+    message: "Must be the HTTPS origin of the approved Supabase project.",
+  });
 
 function isPublicApiKey(value: string): boolean {
-  if (value.startsWith("sb_secret_")) return false;
+  if (/^sb_publishable_[a-zA-Z0-9_-]+$/.test(value)) return true;
   const parts = value.split(".");
-  if (parts.length === 3) {
-    try {
-      const payload = JSON.parse(
-        Buffer.from(parts[1], "base64url").toString("utf8"),
-      ) as { role?: unknown };
-      if (payload.role !== undefined && payload.role !== "anon") return false;
-    } catch {
-      return false;
-    }
+  if (
+    parts.length !== 3 ||
+    parts.some((part) => !/^[a-zA-Z0-9_-]+$/.test(part))
+  ) {
+    return false;
   }
-  return !value.toLowerCase().includes("service_role");
+  try {
+    const payload = JSON.parse(
+      Buffer.from(parts[1], "base64url").toString("utf8"),
+    ) as { role?: unknown } | null;
+    return payload?.role === "anon";
+  } catch {
+    return false;
+  }
 }
 
 const anonKey = z.string().min(20).max(8192).refine(isPublicApiKey, {
   message: "A public anon/publishable key is required, never a secret key.",
 });
 
-export const supabaseEnvironmentSchema = z.strictObject({
-  SUPABASE_URL: httpsUrl,
-  SUPABASE_ANON_KEY: anonKey,
-});
+export const supabaseEnvironmentSchema = z
+  .strictObject({
+    SUPABASE_URL: hostedProjectUrl,
+    SUPABASE_PROJECT_REF: z.string().regex(/^[a-z0-9]{20}$/, {
+      message: "Must be the owner-verified project reference.",
+    }),
+    SUPABASE_ANON_KEY: anonKey,
+  })
+  .refine(
+    ({ SUPABASE_URL, SUPABASE_PROJECT_REF }) =>
+      SUPABASE_URL.replace(/\/$/, "") ===
+      `https://${SUPABASE_PROJECT_REF}.supabase.co`,
+    {
+      path: ["SUPABASE_URL"],
+      message: "The Supabase origin must match the verified project reference.",
+    },
+  );
 
 export type SupabaseEnvironment = {
   readonly url: string;
@@ -78,6 +89,7 @@ export function readSupabaseEnvironment(
 ): SupabaseEnvironmentResult {
   const parsed = supabaseEnvironmentSchema.safeParse({
     SUPABASE_URL: source.SUPABASE_URL,
+    SUPABASE_PROJECT_REF: source.SUPABASE_PROJECT_REF,
     SUPABASE_ANON_KEY: source.SUPABASE_ANON_KEY,
   });
   if (!parsed.success) {

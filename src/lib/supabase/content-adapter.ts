@@ -13,24 +13,19 @@ export class ContentProviderError extends Error {
 }
 
 /**
- * Explicit content-provider selection. In production, unconfigured or invalid
- * providers throw instead of silently falling back to synthetic local fixtures.
+ * Keep the approved local repository as the default. Selecting Supabase
+ * requires an explicit value; invalid values fail closed.
  */
 export function readContentProvider(
   source: Readonly<Record<string, string | undefined>> = process.env,
 ): ContentProvider {
   const raw = source.ENG_BZ_CONTENT_PROVIDER;
-  if (!raw) {
-    if (source.NODE_ENV === "production" && source.SUPABASE_URL) {
-      return "supabase";
-    }
-    return "local";
-  }
+  if (!raw) return "local";
   if (raw === "local" || raw === "supabase") {
     return raw;
   }
   throw new ContentProviderError(
-    `Unsupported ENG_BZ_CONTENT_PROVIDER value: ${raw}. Use "local" or "supabase".`,
+    'Unsupported ENG_BZ_CONTENT_PROVIDER value. Use "local" or "supabase".',
   );
 }
 

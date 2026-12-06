@@ -24,11 +24,12 @@ test("content provider selection is explicit and rejects unknown providers", () 
       NODE_ENV: "production",
       SUPABASE_URL: "https://eng-bz-platform.supabase.co",
     }),
-    "supabase",
+    "local",
   );
   assert.throws(
     () => readContentProvider({ ENG_BZ_CONTENT_PROVIDER: "mock" }),
-    ContentProviderError,
+    (error) =>
+      error instanceof ContentProviderError && !error.message.includes("mock"),
   );
 });
 

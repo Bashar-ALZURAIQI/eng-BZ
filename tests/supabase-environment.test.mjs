@@ -6,7 +6,8 @@ import {
   SupabaseConfigurationError,
 } from "../src/lib/supabase/environment.ts";
 
-const validUrl = "https://eng-bz-platform.supabase.co";
+const projectRef = "abcdefghijklmnopqrst";
+const validUrl = `https://${projectRef}.supabase.co`;
 const validKey = "sb_publishable_abcdefghijklmnopqrstuvwxyz012345";
 
 test("missing variables produce an explicit unconfigured result", () => {
@@ -14,6 +15,7 @@ test("missing variables produce an explicit unconfigured result", () => {
   assert.equal(result.configured, false);
   assert.deepEqual(result.issues.map((issue) => issue.variable).sort(), [
     "SUPABASE_ANON_KEY",
+    "SUPABASE_PROJECT_REF",
     "SUPABASE_URL",
   ]);
 });
@@ -21,6 +23,7 @@ test("missing variables produce an explicit unconfigured result", () => {
 test("valid public values are accepted", () => {
   const result = readSupabaseEnvironment({
     SUPABASE_URL: validUrl,
+    SUPABASE_PROJECT_REF: projectRef,
     SUPABASE_ANON_KEY: validKey,
   });
   assert.equal(result.configured, true);
@@ -31,13 +34,33 @@ test("valid public values are accepted", () => {
 test("non-HTTPS URLs are rejected", () => {
   const result = readSupabaseEnvironment({
     SUPABASE_URL: "http://localhost:54321",
+    SUPABASE_PROJECT_REF: projectRef,
     SUPABASE_ANON_KEY: validKey,
   });
   assert.equal(result.configured, false);
   assert.equal(result.issues[0].variable, "SUPABASE_URL");
 });
 
-test("secret and service-role keys are refused", () => {
+test("the URL must match the confirmed hosted project origin", () => {
+  for (const url of [
+    "https://zzzzzzzzzzzzzzzzzzzz.supabase.co",
+    "https://example.invalid",
+    `${validUrl}/rest/v1`,
+    `https://user@${projectRef}.supabase.co`,
+  ]) {
+    const result = readSupabaseEnvironment({
+      SUPABASE_URL: url,
+      SUPABASE_PROJECT_REF: projectRef,
+      SUPABASE_ANON_KEY: validKey,
+    });
+    assert.equal(result.configured, false);
+    assert.ok(
+      result.issues.every((issue) => issue.variable === "SUPABASE_URL"),
+    );
+  }
+});
+
+test("only publishable keys and legacy anon tokens are accepted", () => {
   const syntheticSecret = ["sb", "secret", "abcdefghijklmnopqrstuvwxyz"].join(
     "_",
   );
@@ -46,14 +69,37 @@ test("secret and service-role keys are refused", () => {
     "eyJyb2xlIjoic2VydmljZV9yb2xlIn0",
     "signature_placeholder",
   ].join(".");
-  for (const key of [syntheticSecret, syntheticJwt]) {
+  const jwtWithClaims = (claims) =>
+    [
+      "eyJhbGciOiJIUzI1NiJ9",
+      Buffer.from(JSON.stringify(claims)).toString("base64url"),
+      "signature_placeholder",
+    ].join(".");
+  const environment = {
+    SUPABASE_URL: validUrl,
+    SUPABASE_PROJECT_REF: projectRef,
+  };
+  for (const key of [
+    syntheticSecret,
+    syntheticJwt,
+    jwtWithClaims({}),
+    jwtWithClaims({ role: "authenticated" }),
+    "unrecognized-opaque-test-value",
+  ]) {
     const result = readSupabaseEnvironment({
-      SUPABASE_URL: validUrl,
+      ...environment,
       SUPABASE_ANON_KEY: key,
     });
     assert.equal(result.configured, false);
     assert.equal(result.issues[0].variable, "SUPABASE_ANON_KEY");
   }
+  assert.equal(
+    readSupabaseEnvironment({
+      ...environment,
+      SUPABASE_ANON_KEY: jwtWithClaims({ role: "anon" }),
+    }).configured,
+    true,
+  );
 });
 
 test("requiring configuration throws without echoing secrets", () => {
@@ -61,6 +107,7 @@ test("requiring configuration throws without echoing secrets", () => {
   try {
     requireSupabaseEnvironment({
       SUPABASE_URL: validUrl,
+      SUPABASE_PROJECT_REF: projectRef,
       SUPABASE_ANON_KEY: secret,
     });
     assert.fail("expected a configuration error");
