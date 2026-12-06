@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "../../../components/page-header";
+import { PageEmpty, PageHeader } from "../../../components/page-header";
 import {
   JourneyExplorer,
   type JourneySummary,
 } from "../../../components/journey-explorer";
-import { Container, StatePanel } from "../../../components/ui";
+import { Container, TextLink } from "../../../components/ui";
 import { copy as contentCopy } from "../../../lib/content/copy";
 import { formatYearRange, localize } from "../../../lib/content/localize";
 import { pageMetadata } from "../../../lib/content/metadata";
@@ -49,11 +49,7 @@ export default async function JourneyPage({
 
   return (
     <Container as="main" id="main" tabIndex={-1} className="page">
-      <PageHeader
-        kicker={copy.journey.kicker}
-        title={copy.journey.title}
-        lead={copy.journey.lead}
-      />
+      <PageHeader title={copy.journey.title} lead={copy.journey.lead} />
 
       <section className="page-section" aria-labelledby="timeline-title">
         <h2 className="visually-hidden" id="timeline-title">
@@ -82,9 +78,16 @@ export default async function JourneyPage({
             }}
           />
         ) : (
-          <StatePanel kind="empty" title={copy.journey.emptyTitle}>
+          <PageEmpty
+            title={copy.journey.emptyTitle}
+            action={
+              <TextLink href={`/${locale}/about`}>
+                {copy.sections.about}
+              </TextLink>
+            }
+          >
             {copy.journey.emptyBody}
-          </StatePanel>
+          </PageEmpty>
         )}
       </section>
     </Container>

@@ -136,11 +136,7 @@ export default async function ProjectDetailPage({
         className="page-section case-study"
         aria-labelledby="case-study-title"
       >
-        <SectionIntro
-          index="01"
-          id="case-study-title"
-          title={copy.projects.caseStudy}
-        />
+        <SectionIntro id="case-study-title" title={copy.projects.caseStudy} />
         <RichContent
           blocks={project.caseStudy[locale]}
           asset={preview ? previewImage : undefined}
@@ -165,7 +161,6 @@ export default async function ProjectDetailPage({
               </li>
             ))}
           </ul>
-          <p>{copy.projects.caseStudyNote}</p>
         </aside>
       ) : null}
     </Container>

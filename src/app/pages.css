@@ -8,18 +8,20 @@
 }
 
 .page {
-  padding-block-end: var(--space-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--layout-section-gap);
+  max-inline-size: 75rem;
+  padding-block: var(--layout-section-gap);
 }
 .page-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-2);
-  padding-block: var(--space-8) var(--space-6);
-  border-block-end: 1px solid var(--color-divider);
 }
 .page-header .ui-heading--1 {
-  max-inline-size: 18ch;
+  max-inline-size: 28ch;
   font-family: var(--font-page-heading);
   font-size: var(--type-page);
   font-weight: 600;
@@ -34,14 +36,45 @@
 .page-lead {
   max-inline-size: 62ch;
   color: var(--color-muted);
-  font-size: clamp(1.02rem, 1.3vw, 1.2rem);
+  font-size: var(--type-body);
 }
 .page-section {
-  padding-block: var(--space-7);
-  border-block-end: 1px solid var(--color-divider);
+  min-inline-size: 0;
 }
 .page-section > .section-intro {
-  margin-block-end: var(--space-5);
+  margin-block-end: var(--layout-content-gap);
+}
+.page .ui-state--empty {
+  max-inline-size: var(--container-reading);
+  padding: var(--layout-content-gap);
+  box-shadow: none;
+}
+.page-empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  max-inline-size: var(--container-reading);
+  padding: var(--layout-content-gap);
+  border-inline-start: 2px solid var(--color-blueprint-line);
+  background: var(--color-surface);
+  border-radius: var(--radius-control);
+}
+.page-empty p {
+  color: var(--color-muted);
+}
+.profile-overview {
+  max-inline-size: 65rem;
+  padding: var(--layout-content-gap);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+.profile-overview.two-column {
+  align-items: start;
+  gap: var(--layout-content-gap);
+}
+.profile-overview .record-row {
+  padding-block: var(--space-2);
 }
 .section-note {
   max-inline-size: 68ch;
@@ -549,27 +582,21 @@
 }
 
 .contact-grid {
+  max-inline-size: 49rem;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
 }
 .contact-card {
   display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  border: 1px solid var(--color-divider);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface);
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--layout-content-gap);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-divider);
   color: var(--color-text);
   text-decoration: none;
-  transition:
-    border-color var(--motion-quick) ease,
-    translate var(--motion-quick) ease;
 }
 .contact-card:hover {
-  border-color: var(--color-link);
-  translate: 0 -2px;
+  color: var(--color-link);
 }
 .contact-card h3 {
   font-size: var(--type-h4);
@@ -580,10 +607,8 @@
   font-size: var(--type-support);
 }
 .contact-card-action {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-block-start: var(--space-2);
+  grid-column: 2;
+  grid-row: 1 / span 2;
   color: var(--color-link);
   font-family: var(--font-metadata);
   font-size: var(--type-label);
@@ -632,10 +657,7 @@
 
 @media (max-width: 42rem) {
   .page-header .ui-heading--1 {
-    font-size: clamp(2.5rem, 11vw, 4rem);
-  }
-  .page-section {
-    padding-block: var(--space-6);
+    font-size: clamp(1.75rem, 7vw, 2.125rem);
   }
   .record-row {
     grid-template-columns: minmax(0, 1fr);

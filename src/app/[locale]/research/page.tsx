@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader, SectionIntro } from "../../../components/page-header";
 import {
-  Container,
-  StatePanel,
-  StatusIndicator,
-  TextLink,
-} from "../../../components/ui";
+  PageEmpty,
+  PageHeader,
+  SectionIntro,
+} from "../../../components/page-header";
+import { Container, StatusIndicator, TextLink } from "../../../components/ui";
 import { copy as contentCopy } from "../../../lib/content/copy";
 import { localize } from "../../../lib/content/localize";
 import { pageMetadata } from "../../../lib/content/metadata";
@@ -59,25 +58,17 @@ export default async function ResearchPage({
 
   return (
     <Container as="main" id="main" tabIndex={-1} className="page">
-      <PageHeader
-        kicker={copy.research.kicker}
-        title={copy.research.title}
-        lead={copy.research.lead}
-      />
+      <PageHeader title={copy.research.title} lead={copy.research.lead} />
 
-      <section className="page-section" aria-labelledby="interests-title">
-        <SectionIntro
-          index="01"
-          id="interests-title"
-          title={copy.research.interestsTitle}
-        />
-        {interests.length > 0 ? (
+      {interests.length > 0 ? (
+        <section className="page-section" aria-labelledby="interests-title">
+          <SectionIntro
+            id="interests-title"
+            title={copy.research.interestsTitle}
+          />
           <div className="research-grid">
-            {interests.map((record, position) => (
+            {interests.map((record) => (
               <article className="research-card" key={record.id}>
-                <span className="research-card-index" aria-hidden="true">
-                  {String(position + 1).padStart(2, "0")}
-                </span>
                 <StatusIndicator tone="info">
                   {kindLabel(record.kind)}
                 </StatusIndicator>
@@ -97,20 +88,24 @@ export default async function ResearchPage({
               </article>
             ))}
           </div>
-        ) : (
-          <StatePanel kind="empty" title={copy.research.emptyTitle}>
-            {copy.research.emptyBody}
-          </StatePanel>
-        )}
-      </section>
+        </section>
+      ) : null}
+      {records.length === 0 ? (
+        <PageEmpty
+          title={copy.research.emptyTitle}
+          action={
+            <TextLink href={"/" + locale + "/contact"}>
+              {copy.hero.contact}
+            </TextLink>
+          }
+        >
+          {copy.research.emptyBody}
+        </PageEmpty>
+      ) : null}
 
       {formal.length > 0 ? (
         <section className="page-section" aria-labelledby="records-title">
-          <SectionIntro
-            index="02"
-            id="records-title"
-            title={copy.research.recordsTitle}
-          />
+          <SectionIntro id="records-title" title={copy.research.recordsTitle} />
           <ul className="record-stack">
             {formal.map((record) => (
               <li className="record-row" key={record.id}>
@@ -128,11 +123,6 @@ export default async function ResearchPage({
           </ul>
         </section>
       ) : null}
-
-      <aside className="policy-panel">
-        <h2>{copy.research.policyTitle}</h2>
-        <p>{copy.research.policyBody}</p>
-      </aside>
     </Container>
   );
 }

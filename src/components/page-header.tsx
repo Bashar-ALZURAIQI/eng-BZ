@@ -2,21 +2,16 @@ import type { ReactNode } from "react";
 import { SectionHeading } from "./ui";
 
 export function SectionIntro({
-  index,
   title,
   action,
   id,
 }: {
-  index: string;
   title: string;
   action?: ReactNode;
   id?: string;
 }) {
   return (
     <div className="section-intro">
-      <span className="section-index" aria-hidden="true">
-        {index}
-      </span>
       <SectionHeading level={2} id={id}>
         {title}
       </SectionHeading>
@@ -43,5 +38,23 @@ export function PageHeader({
       <p className="page-lead">{lead}</p>
       {children}
     </header>
+  );
+}
+
+export function PageEmpty({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <section className="page-empty">
+      <SectionHeading level={2}>{title}</SectionHeading>
+      {children ? <p>{children}</p> : null}
+      {action}
+    </section>
   );
 }

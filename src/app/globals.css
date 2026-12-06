@@ -21,6 +21,12 @@ body {
   background: color-mix(in srgb, var(--color-link) 28%, transparent);
   color: var(--color-text);
 }
+.directional-arrow {
+  display: inline-block;
+}
+:dir(rtl) .directional-arrow {
+  transform: scaleX(-1);
+}
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 4px;

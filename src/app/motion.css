@@ -93,6 +93,10 @@
   inset: 0;
   block-size: auto;
 }
+.motion-frame:not([data-motion-route="home"]) > .motion-scene {
+  block-size: clamp(15rem, 31vw, 29rem);
+  opacity: 0.42;
+}
 .motion-scene[data-accent="gold"] {
   --scene-color: var(--color-gold-text);
 }

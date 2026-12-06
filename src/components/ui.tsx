@@ -218,6 +218,7 @@ export function Navigation({
   links: ReadonlyArray<{
     href: string;
     label: string;
+    accessibleLabel?: string;
     lang?: string;
     dir?: "ltr" | "rtl";
     current?: "page";
@@ -226,13 +227,14 @@ export function Navigation({
   return (
     <nav className="ui-nav" aria-label={label}>
       <ul>
-        {links.map(({ href, label, lang, dir, current }) => (
+        {links.map(({ href, label, accessibleLabel, lang, dir, current }) => (
           <li key={href}>
             <a
               href={href}
               hrefLang={lang}
               lang={lang}
               dir={dir}
+              aria-label={accessibleLabel}
               aria-current={current}
             >
               {label}
@@ -246,14 +248,16 @@ export function Navigation({
 
 export function MobileMenu({
   label,
+  accessibleLabel,
   children,
 }: {
   label: string;
+  accessibleLabel?: string;
   children: ReactNode;
 }) {
   return (
     <details className="ui-mobile-menu">
-      <summary>{label}</summary>
+      <summary aria-label={accessibleLabel}>{label}</summary>
       {children}
     </details>
   );

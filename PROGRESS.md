@@ -102,3 +102,9 @@
 
 - Lighthouse recorded 69,716 → 50,236 bytes of English font transfer and 155,950 → 155,963 bytes of script transfer. Reports are in ignored `test-results/phase032-evidence/performance`. The mobile score target of 90 remains open.
 - Phase 03.2 is technically closed. The owner rejected final visual acceptance of its layout and authorized Phase 03.3 refinement of the approved Signature Hybrid.
+
+## Phase 03.3 — Professional UI/UX and adaptive content layout
+
+- Verified `1348685`, its successful Quality run and local/remote parity. Preserved the unfinished documentation in a hash-verified, access-restricted snapshot outside Git. Published the technical closure separately in `d6123bc`.
+- Captured 84 full-page baseline screenshots and computed styles across seven routes, three locales, two themes and two viewports. At 1440px in English dark mode, the About introduction was 388px tall, sections used up to 72px padding at each end, the home content directory was 891px tall and the shared footer was 482px tall. The Arabic footer capture showed the stretched wordmark separated from its RTL description.
+- Introduced content-driven section spacing, compact locale codes with native accessible names, a desktop sticky header, a grouped RTL footer and visitor-facing empty states. Preserved the cinematic hero and the approved typography. Nine focused Chromium tests passed alongside lint, typecheck, unit tests and the development HTTP smoke.

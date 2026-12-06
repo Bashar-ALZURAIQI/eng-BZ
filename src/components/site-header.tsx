@@ -34,15 +34,14 @@ export function SiteHeader({
           : undefined,
   }));
 
-  const languages = Object.entries(locales).map(
-    ([code, { label, direction }]) => ({
-      href: switchLocaleHref(pathname, code),
-      label,
-      lang: code,
-      dir: direction,
-      current: code === locale ? ("page" as const) : undefined,
-    }),
-  );
+  const languages = Object.entries(locales).map(([code, { label }]) => ({
+    href: switchLocaleHref(pathname, code),
+    label: code.toUpperCase(),
+    accessibleLabel: label,
+    lang: code,
+    dir: "ltr" as const,
+    current: code === locale ? ("page" as const) : undefined,
+  }));
 
   return (
     <Container as="header" className="site-header">
@@ -54,9 +53,14 @@ export function SiteHeader({
         </MobileMenu>
       </div>
       <div className="header-controls">
-        <Navigation label={copy.languages} links={languages} />
+        <div className="language-list">
+          <Navigation label={copy.languages} links={languages} />
+        </div>
         <div className="language-compact">
-          <MobileMenu label={copy.languages}>
+          <MobileMenu
+            label={locale.toUpperCase()}
+            accessibleLabel={copy.languages}
+          >
             <Navigation label={copy.languages} links={languages} />
           </MobileMenu>
         </div>

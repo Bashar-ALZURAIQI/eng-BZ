@@ -48,8 +48,8 @@ const en = {
   },
   about: {
     kicker: "Profile",
-    title: "Engineering with curiosity and evidence.",
-    lead: "A computer engineering student building a public record of practical software, applied research and careful technical work.",
+    title: "About",
+    lead: "Engineering background, education and technical interests.",
     bioTitle: "Professional biography",
     educationTitle: "Education",
     skillsTitle: "Technical skills",
@@ -66,14 +66,13 @@ const en = {
   },
   projects: {
     kicker: "Portfolio",
-    title: "Projects built to be examined.",
-    lead: "Selected engineering work with public repositories, stated technologies and an honest account of what is complete and what is still in progress.",
+    title: "Engineering projects",
+    lead: "Case studies, technologies and project repositories.",
     featured: "Featured work",
     allProjects: "Project index",
     filtersLabel: "Filter projects",
-    emptyTitle: "No public projects yet",
-    emptyBody:
-      "Project case studies will appear here once their public descriptions and ownership evidence are approved.",
+    emptyTitle: "No case studies yet",
+    emptyBody: "Browse GitHub for code and repositories.",
     caseStudy: "Engineering case study",
     overview: "Overview",
     role: "Role and evidence",
@@ -97,13 +96,13 @@ const en = {
   },
   research: {
     kicker: "Research",
-    title: "Questions worth engineering.",
-    lead: "Interests and applied work are separated from formal publications so maturity is never implied.",
+    title: "Research",
+    lead: "Research interests, experiments and publications.",
     interestsTitle: "Research interests",
     recordsTitle: "Research records",
-    emptyTitle: "No research records published yet",
+    emptyTitle: "Research updates",
     emptyBody:
-      "Proposals, experiments and publications will be listed only after review and owner approval.",
+      "There are no research entries here yet. Get in touch about research collaboration.",
     policyTitle: "Publication status policy",
     policyBody:
       "An interest is not a proposal, a proposal is not an experiment, and an experiment is not a publication. Each record states its phase explicitly.",
@@ -117,11 +116,10 @@ const en = {
   },
   credentials: {
     kicker: "Credentials",
-    title: "Recognition, documented.",
-    lead: "Certifications, honors and training appear only when the owner approves the public wording and evidence.",
-    emptyTitle: "No credentials published yet",
-    emptyBody:
-      "Verified credentials will appear here with issuer, date and a verification link where one exists.",
+    title: "Credentials",
+    lead: "Certifications, training and academic recognition.",
+    emptyTitle: "No credentials listed yet",
+    emptyBody: "See the profile for education and academic background.",
     policyTitle: "Verification policy",
     policyBody:
       "A credential is never presented as verified without evidence. Original certificates stay outside the public repository.",
@@ -135,12 +133,12 @@ const en = {
   },
   journey: {
     kicker: "Journey",
-    title: "A record of steady technical growth.",
-    lead: "Education, engineering practice and milestones, presented without invented dates or affiliations.",
+    title: "Journey",
+    lead: "Education, technical work and milestones in chronological order.",
     timelineTitle: "Timeline",
-    emptyTitle: "No journey records published yet",
+    emptyTitle: "No timeline entries yet",
     emptyBody:
-      "Dated milestones will appear after the owner approves each record.",
+      "The profile includes the current education and engineering focus.",
     education: "Education",
     experience: "Professional experience",
     technical: "Technical development",
@@ -154,8 +152,8 @@ const en = {
   },
   contact: {
     kicker: "Contact",
-    title: "Start a professional conversation.",
-    lead: "For research, collaboration or opportunities, email is the most direct channel. GitHub and LinkedIn show the public work behind this profile.",
+    title: "Contact",
+    lead: "Get in touch for engineering projects, research or professional opportunities.",
     inquiryTitle: "Choose an inquiry",
     collaboration: "Collaboration",
     collaborationBody:
@@ -236,8 +234,8 @@ const ar: Copy = {
   },
   about: {
     kicker: "الملف المهني",
-    title: "هندسة تقوم على الفضول والدليل.",
-    lead: "طالب هندسة حاسوب يبني سجلاً عاماً لبرمجيات عملية وبحث تطبيقي وعمل تقني متأنٍ.",
+    title: "نبذة",
+    lead: "الخلفية الهندسية والتعليم والاهتمامات التقنية.",
     bioTitle: "السيرة المهنية",
     educationTitle: "التعليم",
     skillsTitle: "المهارات التقنية",
@@ -253,14 +251,13 @@ const ar: Copy = {
   },
   projects: {
     kicker: "الأعمال",
-    title: "مشاريع صُممت لتُفحص.",
-    lead: "أعمال هندسية مختارة مع مستودعات عامة وتقنيات معلنة ووصف صادق لما اكتمل وما لا يزال قيد التطوير.",
+    title: "المشاريع الهندسية",
+    lead: "دراسات حالة وتقنيات ومستودعات الشيفرة.",
     featured: "أعمال مميزة",
     allProjects: "فهرس المشاريع",
     filtersLabel: "تصفية المشاريع",
-    emptyTitle: "لا توجد مشاريع عامة بعد",
-    emptyBody:
-      "ستظهر دراسات الحالة هنا بعد اعتماد أوصافها العامة وأدلة ملكيتها.",
+    emptyTitle: "لا توجد دراسات حالة حاليًا",
+    emptyBody: "تصفّح GitHub للاطلاع على الشيفرة والمستودعات.",
     caseStudy: "دراسة حالة هندسية",
     overview: "نظرة عامة",
     role: "الدور والأدلة",
@@ -284,13 +281,13 @@ const ar: Copy = {
   },
   research: {
     kicker: "البحث",
-    title: "أسئلة تستحق العمل الهندسي.",
-    lead: "تُفصل الاهتمامات والأعمال التطبيقية عن المنشورات الرسمية حتى لا يُوحي بنضج غير حقيقي.",
+    title: "البحث",
+    lead: "الاهتمامات البحثية والتجارب والمنشورات.",
     interestsTitle: "الاهتمامات البحثية",
     recordsTitle: "السجلات البحثية",
-    emptyTitle: "لا توجد سجلات بحثية منشورة بعد",
+    emptyTitle: "مستجدات البحث",
     emptyBody:
-      "ستُدرج المقترحات والتجارب والمنشورات فقط بعد المراجعة واعتماد المالك.",
+      "لا توجد أعمال بحثية معروضة حاليًا. يمكنك التواصل بشأن التعاون البحثي.",
     policyTitle: "سياسة حالة النشر",
     policyBody:
       "الاهتمام ليس مقترحاً، والمقترح ليس تجربة، والتجربة ليست منشوراً. كل سجل يعلن مرحلته بوضوح.",
@@ -304,11 +301,10 @@ const ar: Copy = {
   },
   credentials: {
     kicker: "الشهادات",
-    title: "تقدير موثّق.",
-    lead: "تظهر الشهادات والتكريمات والتدريب فقط عندما يعتمد المالك الصياغة العامة والدليل.",
-    emptyTitle: "لا توجد شهادات منشورة بعد",
-    emptyBody:
-      "ستظهر الشهادات الموثّقة هنا مع الجهة المانحة والتاريخ ورابط التحقق إن وُجد.",
+    title: "الشهادات والتكريمات",
+    lead: "الشهادات والتدريب والتكريم الأكاديمي.",
+    emptyTitle: "لا توجد شهادات معروضة حاليًا",
+    emptyBody: "تعرف على التعليم والخلفية الأكاديمية في الملف الشخصي.",
     policyTitle: "سياسة التحقق",
     policyBody:
       "لا تُعرض شهادة كموثّقة دون دليل. تبقى الشهادات الأصلية خارج المستودع العام.",
@@ -322,11 +318,11 @@ const ar: Copy = {
   },
   journey: {
     kicker: "المسيرة",
-    title: "سجل لنمو تقني مطّرد.",
-    lead: "التعليم والممارسة الهندسية والمحطات، دون تواريخ أو انتماءات مُختلقة.",
+    title: "المسيرة",
+    lead: "التعليم والعمل التقني والمحطات ضمن تسلسل زمني.",
     timelineTitle: "الخط الزمني",
-    emptyTitle: "لا توجد سجلات مسيرة منشورة بعد",
-    emptyBody: "ستظهر المحطات المؤرخة بعد اعتماد المالك لكل سجل.",
+    emptyTitle: "لا توجد محطات مدرجة حاليًا",
+    emptyBody: "تتضمن النبذة معلومات عن الدراسة الحالية والاهتمامات الهندسية.",
     education: "التعليم",
     experience: "الخبرة المهنية",
     technical: "التطور التقني",
@@ -340,8 +336,8 @@ const ar: Copy = {
   },
   contact: {
     kicker: "التواصل",
-    title: "ابدأ حواراً مهنياً.",
-    lead: "للبحث أو التعاون أو الفرص، البريد الإلكتروني هو القناة المباشرة. يعرض GitHub وLinkedIn العمل العام وراء هذا الملف.",
+    title: "التواصل",
+    lead: "للمشاريع الهندسية أو البحث أو الفرص المهنية، تواصل عبر البريد الإلكتروني.",
     inquiryTitle: "اختر نوع الاستفسار",
     collaboration: "التعاون",
     collaborationBody:
@@ -419,8 +415,8 @@ const tr: Copy = {
   },
   about: {
     kicker: "Profil",
-    title: "Merak ve kanıta dayanan mühendislik.",
-    lead: "Pratik yazılım, uygulamalı araştırma ve özenli teknik çalışma üzerine kamuya açık bir kayıt oluşturan bilgisayar mühendisliği öğrencisi.",
+    title: "Hakkımda",
+    lead: "Mühendislik geçmişi, eğitim ve teknik ilgi alanları.",
     bioTitle: "Profesyonel biyografi",
     educationTitle: "Eğitim",
     skillsTitle: "Teknik beceriler",
@@ -437,14 +433,13 @@ const tr: Copy = {
   },
   projects: {
     kicker: "Portföy",
-    title: "İncelenmek için tasarlanmış projeler.",
-    lead: "Kamuya açık depolar, belirtilen teknolojiler ve neyin tamamlandığına dair dürüst bir anlatımla seçili mühendislik çalışmaları.",
+    title: "Mühendislik projeleri",
+    lead: "Vaka çalışmaları, teknolojiler ve proje depoları.",
     featured: "Öne çıkan çalışmalar",
     allProjects: "Proje dizini",
     filtersLabel: "Projeleri filtrele",
-    emptyTitle: "Henüz kamuya açık proje yok",
-    emptyBody:
-      "Vaka çalışmaları, kamuya açık açıklamaları ve sahiplik kanıtları onaylandığında burada görünecektir.",
+    emptyTitle: "Henüz vaka çalışması yok",
+    emptyBody: "Kod ve depolar için GitHub’a göz atın.",
     caseStudy: "Mühendislik vaka çalışması",
     overview: "Genel bakış",
     role: "Rol ve kanıt",
@@ -468,13 +463,13 @@ const tr: Copy = {
   },
   research: {
     kicker: "Araştırma",
-    title: "Mühendisliğe değer sorular.",
-    lead: "İlgi alanları ve uygulamalı çalışmalar, olgunluk ima edilmesin diye resmi yayınlardan ayrılır.",
+    title: "Araştırma",
+    lead: "Araştırma ilgi alanları, deneyler ve yayınlar.",
     interestsTitle: "Araştırma ilgi alanları",
     recordsTitle: "Araştırma kayıtları",
-    emptyTitle: "Henüz araştırma kaydı yayımlanmadı",
+    emptyTitle: "Araştırma güncellemeleri",
     emptyBody:
-      "Öneriler, deneyler ve yayınlar yalnızca inceleme ve sahip onayından sonra listelenir.",
+      "Şu anda burada araştırma çalışması yer almıyor. Araştırma iş birliği için iletişime geçebilirsiniz.",
     policyTitle: "Yayın durumu politikası",
     policyBody:
       "İlgi alanı öneri değildir, öneri deney değildir, deney yayın değildir. Her kayıt aşamasını açıkça belirtir.",
@@ -488,11 +483,11 @@ const tr: Copy = {
   },
   credentials: {
     kicker: "Belgeler",
-    title: "Belgelenmiş takdir.",
-    lead: "Sertifikalar, ödüller ve eğitimler yalnızca sahip kamuya açık ifadeyi ve kanıtı onayladığında görünür.",
-    emptyTitle: "Henüz belge yayımlanmadı",
+    title: "Belgeler ve başarılar",
+    lead: "Sertifikalar, eğitimler ve akademik ödüller.",
+    emptyTitle: "Henüz listelenen belge yok",
     emptyBody:
-      "Doğrulanmış belgeler; veren kurum, tarih ve varsa doğrulama bağlantısıyla burada görünecektir.",
+      "Eğitim ve akademik geçmiş hakkında bilgi için profili inceleyin.",
     policyTitle: "Doğrulama politikası",
     policyBody:
       "Bir belge kanıt olmadan asla doğrulanmış olarak sunulmaz. Orijinal sertifikalar kamuya açık deponun dışında kalır.",
@@ -506,12 +501,12 @@ const tr: Copy = {
   },
   journey: {
     kicker: "Yolculuk",
-    title: "İstikrarlı teknik gelişimin kaydı.",
-    lead: "Eğitim, mühendislik pratiği ve dönüm noktaları; uydurma tarih veya bağlantılar olmadan.",
+    title: "Yolculuk",
+    lead: "Eğitim, teknik çalışmalar ve dönüm noktalarının zaman çizelgesi.",
     timelineTitle: "Zaman çizelgesi",
-    emptyTitle: "Henüz yolculuk kaydı yayımlanmadı",
+    emptyTitle: "Henüz zaman çizelgesinde kayıt yok",
     emptyBody:
-      "Tarihli dönüm noktaları, sahip her kaydı onayladıktan sonra görünecektir.",
+      "Profilde güncel eğitim ve mühendislik ilgi alanlarını bulabilirsiniz.",
     education: "Eğitim",
     experience: "Profesyonel deneyim",
     technical: "Teknik gelişim",
@@ -525,8 +520,8 @@ const tr: Copy = {
   },
   contact: {
     kicker: "İletişim",
-    title: "Profesyonel bir görüşme başlatın.",
-    lead: "Araştırma, iş birliği veya fırsatlar için e-posta en doğrudan kanaldır. GitHub ve LinkedIn bu profilin arkasındaki kamuya açık çalışmayı gösterir.",
+    title: "İletişim",
+    lead: "Mühendislik projeleri, araştırma veya kariyer fırsatları için iletişime geçin.",
     inquiryTitle: "Bir konu seçin",
     collaboration: "İş birliği",
     collaborationBody:

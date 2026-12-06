@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader, SectionIntro } from "../../../components/page-header";
 import { SkillEvidence } from "../../../components/skill-evidence";
-import { Container, StatePanel, StatusIndicator } from "../../../components/ui";
+import { Container, StatusIndicator } from "../../../components/ui";
 import { copy as contentCopy } from "../../../lib/content/copy";
 import {
   formatYearRange,
@@ -41,82 +41,67 @@ export default async function AboutPage({
 
   return (
     <Container as="main" id="main" tabIndex={-1} className="page">
-      <PageHeader
-        kicker={copy.about.kicker}
-        title={copy.about.title}
-        lead={copy.about.lead}
-      />
+      <PageHeader title={copy.about.title} lead={copy.about.lead} />
 
-      <section className="page-section" aria-labelledby="bio-title">
-        <SectionIntro index="01" id="bio-title" title={copy.about.bioTitle} />
-        <div className="prose-columns">
-          <p className="prose-lead">{localize(profile.biography, locale)}</p>
-        </div>
-      </section>
+      <div className="profile-overview two-column">
+        <section className="page-section" aria-labelledby="bio-title">
+          <SectionIntro id="bio-title" title={copy.about.bioTitle} />
+          <div className="prose-columns">
+            <p className="prose-lead">{localize(profile.biography, locale)}</p>
+          </div>
+        </section>
 
-      <section className="page-section" aria-labelledby="education-title">
-        <SectionIntro
-          index="02"
-          id="education-title"
-          title={copy.about.educationTitle}
-        />
-        {education.length > 0 ? (
-          <ul className="record-stack">
-            {education.map((record) => (
-              <li className="record-row" key={record.id}>
+        <section className="page-section" aria-labelledby="education-title">
+          <SectionIntro
+            id="education-title"
+            title={copy.about.educationTitle}
+          />
+          {education.length > 0 ? (
+            <ul className="record-stack">
+              {education.map((record) => (
+                <li className="record-row" key={record.id}>
+                  <div>
+                    <h3>{localize(record.programme, locale)}</h3>
+                    <p>{localize(record.institution, locale)}</p>
+                  </div>
+                  <p className="record-meta">
+                    {[
+                      formatYearRange(locale, record, copy.common.present),
+                      localize(record.location, locale),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <StatusIndicator tone="success">
+                    {copy.common.verified}
+                  </StatusIndicator>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="record-stack">
+              <li className="record-row">
                 <div>
-                  <h3>{localize(record.programme, locale)}</h3>
-                  <p>{localize(record.institution, locale)}</p>
+                  <h3>{localize(profile.headline, locale)}</h3>
+                  <p>{localize(profile.institution, locale)}</p>
                 </div>
-                <p className="record-meta">
-                  {[
-                    formatYearRange(locale, record, copy.common.present),
-                    localize(record.location, locale),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                <StatusIndicator tone="success">
-                  {copy.common.verified}
-                </StatusIndicator>
               </li>
-            ))}
-          </ul>
-        ) : (
-          <ul className="record-stack">
-            <li className="record-row">
-              <div>
-                <h3>{localize(profile.headline, locale)}</h3>
-                <p>{localize(profile.institution, locale)}</p>
-              </div>
-            </li>
-          </ul>
-        )}
-      </section>
-
-      <section className="page-section" aria-labelledby="skills-title">
-        <SectionIntro
-          index="03"
-          id="skills-title"
-          title={copy.about.skillsTitle}
-        />
-        {skills.length > 0 ? (
-          <p className="section-note">{copy.about.skillsNote}</p>
-        ) : null}
-        {skills.length > 0 ? (
+            </ul>
+          )}
+        </section>
+      </div>
+      {skills.length > 0 ? (
+        <section className="page-section" aria-labelledby="skills-title">
+          <SectionIntro id="skills-title" title={copy.about.skillsTitle} />
           <SkillEvidence groups={skills} projects={projects} locale={locale} />
-        ) : (
-          <p className="section-note">{copy.common.empty}</p>
-        )}
-      </section>
-
-      <section className="page-section" aria-labelledby="languages-title">
-        <SectionIntro
-          index="04"
-          id="languages-title"
-          title={copy.about.languagesTitle}
-        />
-        {languages.length > 0 ? (
+        </section>
+      ) : null}
+      {languages.length > 0 ? (
+        <section className="page-section" aria-labelledby="languages-title">
+          <SectionIntro
+            id="languages-title"
+            title={copy.about.languagesTitle}
+          />
           <ul className="record-stack">
             {languages.map((record) => (
               <li className="record-row" key={record.id}>
@@ -125,19 +110,13 @@ export default async function AboutPage({
               </li>
             ))}
           </ul>
-        ) : (
-          <StatePanel kind="empty" title={copy.about.languagesEmpty}>
-            {copy.common.sourceNote}
-          </StatePanel>
-        )}
-      </section>
-
-      {profile.interests || profile.goals ? (
+        </section>
+      ) : null}
+      {profile.interests?.[locale].length || profile.goals?.[locale].length ? (
         <section className="page-section two-column">
-          {profile.interests ? (
+          {profile.interests?.[locale].length ? (
             <div>
               <SectionIntro
-                index="05"
                 id="interests-title"
                 title={copy.about.interestsTitle}
               />
@@ -148,13 +127,9 @@ export default async function AboutPage({
               </ul>
             </div>
           ) : null}
-          {profile.goals ? (
+          {profile.goals?.[locale].length ? (
             <div>
-              <SectionIntro
-                index="06"
-                id="goals-title"
-                title={copy.about.goalsTitle}
-              />
+              <SectionIntro id="goals-title" title={copy.about.goalsTitle} />
               <ol className="goal-list">
                 {localizeList(profile.goals, locale).map((goal) => (
                   <li key={goal}>{goal}</li>

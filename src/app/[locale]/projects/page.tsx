@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "../../../components/page-header";
+import { PageEmpty, PageHeader } from "../../../components/page-header";
 import {
   ProjectExplorer,
   type ProjectSummary,
 } from "../../../components/project-explorer";
-import { Container, StatePanel, TextLink } from "../../../components/ui";
+import { Container, TextLink } from "../../../components/ui";
 import { copy as contentCopy } from "../../../lib/content/copy";
 import { localize } from "../../../lib/content/localize";
 import { pageMetadata } from "../../../lib/content/metadata";
@@ -48,11 +48,7 @@ export default async function ProjectsPage({
 
   return (
     <Container as="main" id="main" tabIndex={-1} className="page">
-      <PageHeader
-        kicker={copy.projects.kicker}
-        title={copy.projects.title}
-        lead={copy.projects.lead}
-      />
+      <PageHeader title={copy.projects.title} lead={copy.projects.lead} />
       {summaries.length > 0 ? (
         <section
           className="page-section"
@@ -81,10 +77,10 @@ export default async function ProjectsPage({
         </section>
       ) : (
         <section className="page-section">
-          <StatePanel kind="empty" title={copy.projects.emptyTitle}>
+          <PageEmpty title={copy.projects.emptyTitle}>
             {copy.projects.emptyBody}{" "}
             <TextLink href={site.github}>GitHub</TextLink>
-          </StatePanel>
+          </PageEmpty>
         </section>
       )}
     </Container>

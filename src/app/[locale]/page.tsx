@@ -52,38 +52,6 @@ export default async function Home({
 
   const displayName = localize(profile.name, locale);
 
-  const explore = [
-    { href: "/about", label: labels.groups.about, detail: copy.about.lead },
-    {
-      href: "/projects",
-      label: labels.groups.projects,
-      detail: copy.projects.lead,
-    },
-    {
-      href: "/research",
-      label: labels.groups.research,
-      detail: copy.research.lead,
-    },
-    {
-      href: "/credentials",
-      label: labels.groups.credentials,
-      detail: copy.credentials.lead,
-    },
-    {
-      href: "/journey",
-      label: labels.groups.journey,
-      detail: copy.journey.lead,
-    },
-    {
-      href: "/contact",
-      label: labels.groups.contact,
-      detail: copy.contact.lead,
-    },
-  ];
-
-  let sectionNumber = 0;
-  const nextIndex = () => String(++sectionNumber).padStart(2, "0");
-
   const maturityLabel = (maturity: ProjectMaturity) =>
     maturity === "completed"
       ? copy.projects.maturity.completed
@@ -134,9 +102,6 @@ export default async function Home({
               ]}
             />
           </div>
-          <p className="hero-footnote">
-            {localize(profile.positioning, locale)}
-          </p>
         </div>
         <div className="hero-visual">
           <figure className="hero-portrait">
@@ -160,7 +125,6 @@ export default async function Home({
           aria-labelledby="about-title"
         >
           <SectionIntro
-            index={nextIndex()}
             id="about-title"
             title={copy.sections.about}
             action={
@@ -174,7 +138,15 @@ export default async function Home({
             <dl className="about-facts">
               <div>
                 <dt>{copy.about.educationTitle}</dt>
-                <dd>{localize(profile.institution, locale)}</dd>
+                <dd>
+                  {localize(
+                    education[0]?.institution ?? profile.institution,
+                    locale,
+                  )}
+                </dd>
+                {education[0] ? (
+                  <dd>{localize(education[0].programme, locale)}</dd>
+                ) : null}
               </div>
               {profile.interests?.[locale].length ? (
                 <div>
@@ -193,32 +165,6 @@ export default async function Home({
         </section>
       ) : null}
 
-      <section
-        className="home-section home-explore"
-        id="explore"
-        aria-labelledby="explore-title"
-      >
-        <SectionIntro
-          index={nextIndex()}
-          id="explore-title"
-          title={copy.sections.explore}
-        />
-        <p className="home-explore-lead">{copy.explore.lead}</p>
-        <ol className="explore-index">
-          {explore.map((item) => (
-            <li key={item.href}>
-              <a href={localeHref(locale, item.href)}>
-                <span className="explore-index-label">{item.label}</span>
-                <span className="explore-index-detail">{item.detail}</span>
-                <span className="explore-index-arrow" aria-hidden="true">
-                  →
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </section>
-
       {featured.length > 0 ? (
         <section
           className="home-section"
@@ -226,7 +172,6 @@ export default async function Home({
           aria-labelledby="projects-title"
         >
           <SectionIntro
-            index={nextIndex()}
             id="projects-title"
             title={copy.sections.projects}
             action={
@@ -278,11 +223,7 @@ export default async function Home({
           id="expertise"
           aria-labelledby="expertise-title"
         >
-          <SectionIntro
-            index={nextIndex()}
-            id="expertise-title"
-            title={copy.sections.expertise}
-          />
+          <SectionIntro id="expertise-title" title={copy.sections.expertise} />
           <div className="expertise-grid">
             {skills.map((group) => (
               <div className="expertise-group" key={group.id}>
@@ -301,32 +242,6 @@ export default async function Home({
         </section>
       ) : null}
 
-      {education.length > 0 ? (
-        <section
-          className="home-section"
-          id="education"
-          aria-labelledby="education-title"
-        >
-          <SectionIntro
-            index={nextIndex()}
-            id="education-title"
-            title={copy.sections.education}
-          />
-          <div className="education-band">
-            <div>
-              <h3>{localize(education[0].programme, locale)}</h3>
-              <p>{localize(education[0].institution, locale)}</p>
-            </div>
-            <p className="education-period">
-              {formatYearRange(locale, education[0], copy.common.present)}
-            </p>
-            <TextLink href={localeHref(locale, "/journey")}>
-              {copy.sections.journey}
-            </TextLink>
-          </div>
-        </section>
-      ) : null}
-
       {credentials.length > 0 ? (
         <section
           className="home-section"
@@ -334,7 +249,6 @@ export default async function Home({
           aria-labelledby="credentials-title"
         >
           <SectionIntro
-            index={nextIndex()}
             id="credentials-title"
             title={copy.sections.credentials}
           />
@@ -356,7 +270,6 @@ export default async function Home({
           aria-labelledby="research-title"
         >
           <SectionIntro
-            index={nextIndex()}
             id="research-title"
             title={copy.sections.research}
             action={
@@ -366,11 +279,8 @@ export default async function Home({
             }
           />
           <ol className="research-preview">
-            {research.slice(0, 4).map((record, position) => (
+            {research.slice(0, 4).map((record) => (
               <li key={record.id}>
-                <span className="research-index" aria-hidden="true">
-                  {String(position + 1).padStart(2, "0")}
-                </span>
                 <div>
                   <h3>{localize(record.title, locale)}</h3>
                   <p>{localize(record.summary, locale)}</p>
@@ -388,7 +298,6 @@ export default async function Home({
           aria-labelledby="journey-title"
         >
           <SectionIntro
-            index={nextIndex()}
             id="journey-title"
             title={copy.sections.journey}
             action={
@@ -422,27 +331,18 @@ export default async function Home({
         aria-labelledby="contact-title"
       >
         <div>
-          <p className="ui-eyebrow">{copy.sections.contact}</p>
           <SectionHeading level={2} id="contact-title">
             {copy.contact.title}
           </SectionHeading>
           <p className="contact-lead">{copy.contact.lead}</p>
         </div>
         <div className="contact-band-actions">
-          <ActionLink href={`mailto:${site.email}`}>
-            {copy.contact.emailLabel}
-            <span aria-hidden="true">→</span>
-          </ActionLink>
-          <ActionLink variant="outline" href={localeHref(locale, "/contact")}>
+          <ActionLink href={localeHref(locale, "/contact")}>
             {copy.hero.contact}
+            <span className="directional-arrow" aria-hidden="true">
+              →
+            </span>
           </ActionLink>
-          <SocialLinks
-            label={copy.contact.linksTitle}
-            links={[
-              { href: site.github, label: "GitHub" },
-              { href: site.linkedin, label: "LinkedIn" },
-            ]}
-          />
         </div>
       </section>
     </Container>

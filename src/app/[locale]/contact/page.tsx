@@ -45,18 +45,10 @@ export default async function ContactPage({
 
   return (
     <Container as="main" id="main" tabIndex={-1} className="page">
-      <PageHeader
-        kicker={copy.contact.kicker}
-        title={copy.contact.title}
-        lead={copy.contact.lead}
-      />
+      <PageHeader title={copy.contact.title} lead={copy.contact.lead} />
 
       <section className="page-section" aria-labelledby="inquiry-title">
-        <SectionIntro
-          index="01"
-          id="inquiry-title"
-          title={copy.contact.inquiryTitle}
-        />
+        <SectionIntro id="inquiry-title" title={copy.contact.inquiryTitle} />
         <div className="contact-grid">
           {email &&
             inquiries.map(({ title, detail }) => (
@@ -68,22 +60,18 @@ export default async function ContactPage({
                 <h3>{title}</h3>
                 <p>{detail}</p>
                 <span className="contact-card-action">
-                  {copy.contact.emailLabel}
-                  <span aria-hidden="true"> →</span>
+                  <span className="directional-arrow" aria-hidden="true">
+                    →
+                  </span>
                 </span>
               </a>
             ))}
         </div>
-        <p className="section-note">{copy.contact.responseNote}</p>
       </section>
 
       <section className="page-section" aria-labelledby="profiles-title">
         <div>
-          <SectionIntro
-            index="02"
-            id="profiles-title"
-            title={copy.contact.linksTitle}
-          />
+          <SectionIntro id="profiles-title" title={copy.contact.linksTitle} />
           <div className="contact-primary">
             <ActionLink href={`mailto:${site.email}`}>
               <bdi dir="ltr">{site.email}</bdi>
