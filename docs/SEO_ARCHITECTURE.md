@@ -36,6 +36,7 @@ The Phase 04 database schema (`20261206091300_site_settings_seo_and_portrait.sql
 - `app.seo_revision` and `app.seo_publication` for versioned draft/publish/rollback/restore lifecycle with audit logging.
 - `app.seo_page_override` enforcing `origin = 'owner_manual'` across `en`, `ar`, and `tr`.
 - `app.seo_redirect` for slug-change `301`/`308` redirects, automatically hiding any redirect linked to an unpublished or private `content_item`.
+- Deleting a content item removes its attached redirects. Published SEO revisions and page overrides are immutable through ordinary owner edits. Publishing a draft through the audited function moves the live pointer.
 - `public.public_sitemap_entries` exposing only `published`, `public_view_only`/`public_download` items with all three approved manual locale revisions.
 
 SEO toggles and overrides can never expose `PRIVATE`, `RESTRICTED`, `draft`, or `archived` content.

@@ -4,21 +4,15 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
-Phase 04 — Isolated Supabase, PostgreSQL, Appearance Studio, SEO and Security foundation (local implementation verified; remote Supabase operations remain gated).
+Phase 04 local recovery and verification are complete. Full-stack and hosted verification remain gated.
 
-- Active agent: Antigravity, continuing and completing OpenCode's recovered Phase 04 implementation from `fdb3184` (0 unpublished commits prior to recovery; 46 modified/untracked files preserved and SHA-256 verified in an access-restricted external recovery snapshot).
-- Completed in Phase 04:
-  - Compact accessible icon-based `ThemeSelect` (`Sun` / `Moon` / `Monitor`) with localized menu, persistence, OS preference following, keyboard arrow navigation, Escape focus return and Playwright + axe verification across EN/AR/TR and six widths.
-  - Typed, versioned Appearance Studio & Portrait Studio Zod contracts (`src/lib/design/`), contrast gates, CSS-variable data mapping and atomic draft/publish/rollback/restore lifecycle.
-  - Typed SEO Studio contracts, `Person` / `ProfilePage` / `WebSite` / `BreadcrumbList` / `Article` XSS-safe JSON-LD builders, `x-default` hreflang, non-indexable `robots.ts` and `sitemap.ts`, baseline HTTP security headers in `next.config.ts`, and [SEO architecture documentation](docs/SEO_ARCHITECTURE.md).
-  - 15 ordered PostgreSQL migrations (`supabase/migrations/`), 57 `app` tables with RLS enabled, 31 `security_invoker = true` `public` views, 5 private storage buckets, atomic 3-locale manual publication gate, `app.redeem_share_link` validation, generated `src/lib/supabase/database.types.ts`, strict environment contract and explicit server-only repository adapters (`src/lib/supabase/`).
-  - Updated ER diagram, schema dictionary, privacy model, design system, testing docs, and traceability matrix (`SEO-01`..`SEO-02`, `POR-06`, `SEC-04`).
-- Executed local verification: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run db:types`, `npm run db:verify` (15 migrations + positive/negative RLS, bypass, share-link, SEO, portrait & storage tests), `npm test` (54/54 passed), `npm run build`, `npm run test:smoke`, `npm run test:smoke -- --dev --reuse`, `npm run test:browser` (28 passed, 1 opt-in recording skipped), `npm run security:staged`, `npm run security:history`, and `npm audit --audit-level=high` (0 vulnerabilities).
-- Blockers & prerequisites before remote Phase 04 closure / Phase 05:
-  - Supabase CLI, Docker and native PostgreSQL tools are not installed on the local host (local DB verification ran against PGlite WASM PostgreSQL).
-  - Remote Supabase setup (`eng-bz-platform`) requires the owner to authenticate via the personal GitHub-linked Supabase account and explicitly confirm the organization, project name and project reference per [the isolation gate](docs/SUPABASE_ISOLATION.md). The Nation's Youth Union account and all its resources remain strictly excluded.
-  - Repeat Data API, real signed-URL, share-link redemption and remote storage policy verification must run against the verified remote project once approved.
-- Next action: Verify GitHub Actions status on the published Phase 04 commits, obtain owner verification of the personal Supabase account/organization/project reference for remote migration smoke tests, and await explicit owner authorization before beginning Phase 05.
+- Codex resumed from a clean `d8f06be` matching public `origin/main` at 39 commits. Rechecked 46 SHA-256 recovery entries and the complete bundle at `fdb3184`. No active Antigravity or OpenCode process was found. The [Antigravity handoff workflow](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47627744013) passed all steps, including 54 unit tests and 28 Chromium tests with one optional recording skipped.
+- Preserved the accepted Phase 03.3 design, localized theme icon control, typography and motion, and the Appearance Studio, Portrait Studio and SEO Studio contracts. The 21 public routes use approved local records. Editorial publication requires the owner's manual EN/AR/TR revisions.
+- Published `40f65e3` for audited publication pointers, immutable editorial approvals, draft-only studio mutations, portrait binding and restricted-share redemption. Published `b2332a7` for explicit provider selection and hosted project-reference matching. Published `0b2a939` for Storage operation isolation, owner authorization and redirect cleanup.
+- Local PGlite applied all 18 migrations and confirmed 57 RLS-enabled app tables, 31 security-invoker views, five private buckets, and locked search paths on all 15 security-definer functions. Generated types were reproduced. See [verification and workflow results](PROGRESS.md).
+- Supabase CLI 3.5.0 ran through npm for local migration generation. A Docker-compatible Linux container runtime is required for a full stack on this Windows host. Docker, Podman, installed WSL and native PostgreSQL tools were unavailable. Approve the runtime setup before system changes, or use an approved supported local test host.
+- The owner still needs to confirm the personal GitHub-linked identity, exact organization, dedicated `eng-bz-platform` project, provisioning choices and actual reference. Follow the [isolation and verification handoff](docs/SUPABASE_ISOLATION.md). Hosted migration history, Data API, Storage signing and CDN behavior, and Security Advisor findings remain pending.
+- Phase 05 depends on Phase 04 integration verification and explicit authorization. Production indexing and Vercel deployment have their own release gates.
 
 ## Archived Phase 03.3 handoff
 

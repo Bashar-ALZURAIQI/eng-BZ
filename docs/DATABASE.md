@@ -71,23 +71,26 @@ The local verification harness creates minimal stand-ins for `auth.uid()` and th
 
 ### Migration order
 
-| Order | Migration                                           | Purpose                                                                         |
-| ----- | --------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1     | `20261206090000_schemas_and_types.sql`              | Schemas, roles, enums, updated-at trigger and visibility/locale helpers         |
-| 2     | `20261206090100_owner_account.sql`                  | Trusted owner allowlist, `is_owner()` and `current_account_id()`                |
-| 3     | `20261206090200_media_and_documents.sql`            | Media metadata, localized alt text, documents, share links and redemptions      |
-| 4     | `20261206090300_content_lifecycle.sql`              | Canonical items, revisions, reviews, versions, publication and profile data     |
-| 5     | `20261206090400_domains.sql`                        | Typed domain extensions, technologies, metrics, evidence and kind guards        |
-| 6     | `20261206090500_appearance.sql`                     | Appearance presets, revisions, sections, featured content, overrides and assets |
-| 7     | `20261206090600_operations.sql`                     | CV metadata, contact intake, audit events, backups, imports and AI provenance   |
-| 8     | `20261206090700_publishing_functions.sql`           | Revision guards, atomic content publication, appearance publish/draft/restore   |
-| 9     | `20261206090800_security.sql`                       | Deny-by-default grants, owner policies and public RLS projections               |
-| 10    | `20261206090900_public_views.sql`                   | Filtered `security_invoker` views for content, profile, media and appearance    |
-| 11    | `20261206091000_storage.sql`                        | Private buckets and object policies                                             |
-| 12    | `20261206091100_default_appearance.sql`             | Published Phase 03.3 baseline generated from the typed JSON contract            |
-| 13    | `20261206091200_organizations_and_articles.sql`     | Normalized `organization` entity, FK links and `article` domain extension       |
-| 14    | `20261206091300_site_settings_seo_and_portrait.sql` | Site settings, SEO Studio revisions/redirects, Portrait Studio and share redeem |
-| 15    | `20261206091400_extended_security_and_views.sql`    | RLS, least-privilege grants and 15 additional `security_invoker` public views   |
+| Order | Migration                                                | Purpose                                                                                          |
+| ----- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 1     | `20261206090000_schemas_and_types.sql`                   | Schemas, roles, enums, updated-at trigger and visibility/locale helpers                          |
+| 2     | `20261206090100_owner_account.sql`                       | Trusted owner allowlist, `is_owner()` and `current_account_id()`                                 |
+| 3     | `20261206090200_media_and_documents.sql`                 | Media metadata, localized alt text, documents, share links and redemptions                       |
+| 4     | `20261206090300_content_lifecycle.sql`                   | Canonical items, revisions, reviews, versions, publication and profile data                      |
+| 5     | `20261206090400_domains.sql`                             | Typed domain extensions, technologies, metrics, evidence and kind guards                         |
+| 6     | `20261206090500_appearance.sql`                          | Appearance presets, revisions, sections, featured content, overrides and assets                  |
+| 7     | `20261206090600_operations.sql`                          | CV metadata, contact intake, audit events, backups, imports and AI provenance                    |
+| 8     | `20261206090700_publishing_functions.sql`                | Revision guards, atomic content publication, appearance publish/draft/restore                    |
+| 9     | `20261206090800_security.sql`                            | Deny-by-default grants, owner policies and public RLS projections                                |
+| 10    | `20261206090900_public_views.sql`                        | Filtered `security_invoker` views for content, profile, media and appearance                     |
+| 11    | `20261206091000_storage.sql`                             | Private buckets and object policies                                                              |
+| 12    | `20261206091100_default_appearance.sql`                  | Published Phase 03.3 baseline generated from the typed JSON contract                             |
+| 13    | `20261206091200_organizations_and_articles.sql`          | Normalized `organization` entity, FK links and `article` domain extension                        |
+| 14    | `20261206091300_site_settings_seo_and_portrait.sql`      | Site settings, SEO Studio revisions/redirects, Portrait Studio and share redeem                  |
+| 15    | `20261206091400_extended_security_and_views.sql`         | RLS, least-privilege grants and 15 additional `security_invoker` public views                    |
+| 16    | `20261206092259_publication_revision_guards.sql`         | Owner-checked publication writes, immutable editorial revisions and draft-only studio edits      |
+| 17    | `20261206092300_portrait_and_share_access.sql`           | Live portrait binding for public reads, original-file boundaries and restricted asset redemption |
+| 18    | `20261206092654_storage_owner_and_redirect_policies.sql` | Operation-scoped Storage reads, owner-only authority and redirect cleanup                        |
 
 ## Schema dictionary
 
@@ -108,7 +111,7 @@ The local verification harness creates minimal stand-ins for `auth.uid()` and th
 
 One `content_item` row holds the slug, kind, status, visibility, featured flag and shared technical fields. Domain tables extend it by `content_item_id`, and a trigger rejects a domain row whose item kind does not match. This prevents duplicated metadata across translations.
 
-`content_translation` stores one owner-manual revision per item and locale (`en`, `ar`, `tr`). `translation_review` is unique per translation and revision. Editing a draft in place deletes its prior review. Editing a published revision raises an exception: the owner must create a new revision. The migration permits only `owner_manual` origin.
+`content_translation` stores one owner-manual revision per item and locale (`en`, `ar`, `tr`). `translation_review` is unique per translation and revision. Editing a draft in place deletes its prior review. Once a revision has been published, its translations and approvals remain immutable after withdrawal. The owner creates a new revision for edits. The migration permits only `owner_manual` origin.
 
 `app.publish_content_item(item_id, revision)` runs in one transaction. It locks the item, snapshots the revision, verifies that EN, AR and TR are complete, owner-manual and approved at that exact revision, then writes the publication pointer, snapshot, status and audit event. Publishing one locale early is impossible. `app.unpublish_content_item` removes the pointer and archives the item with an audit event.
 
@@ -126,22 +129,23 @@ Public views join the item, its publication revision and its translation. The tr
 
 - RLS is enabled on all 57 `app` tables. No policy names `public`; every policy names `anon`, `authenticated` or both.
 - `anon` receives `SELECT` only on tables used by public projections and no access to owner accounts, reviews, share links, share redemptions, audit events, contact messages, non-public site settings or backups.
-- `authenticated` gains owner rows only through `app.is_owner()`, which reads the trusted `app.owner_account` allowlist by `auth.uid()`. User metadata is never consulted.
+- `authenticated` gains owner rows through `app.is_owner()`, which matches `auth.uid()` to a current Auth user and an active `owner` entry on the trusted allowlist.
 - Publishing, draft creation, rollback and share redemption functions use `security definer` with `search_path = ''`, revoked from `PUBLIC` and granted only to `authenticated` (with `app.is_owner()`) or `service_role` (`app.redeem_share_link`).
 - All 31 public views are `security_invoker`; none bypasses RLS. Their columns omit object paths, bucket names, token hashes, original portrait IDs and checksums except the public media checksum needed for cache validation.
-- Five private buckets cover originals, portraits, public derivatives, private exports and shared documents. Only approved `PUBLIC_VIEW_ONLY`/`PUBLIC_DOWNLOAD` derivatives in `eng-bz-public-media` can be read anonymously. Originals have no anonymous policy.
+- Five private buckets cover originals, portraits, public derivatives, private exports and shared documents. For anonymous and unrelated users, Storage permits object reads and metadata for approved `PUBLIC_VIEW_ONLY`/`PUBLIC_DOWNLOAD` derivatives in `eng-bz-public-media`. A portrait derivative additionally needs a live portrait revision.
 - Share links store only a SHA-256 token hash, expiry, revocation and redemption counts. No plaintext token column exists.
+- Publication pointers and editorial snapshots are written through the owner-checked SQL functions. Studio changes through the authenticated role are limited to drafts, including their child rows.
 
 ## Generated types and adapters
 
 `npm run db:types` applies the migrations in PGlite, introspects tables, views, enums, functions and foreign keys, and writes `src/lib/supabase/database.types.ts`. The file is generated; do not edit it by hand.
 
-`src/lib/supabase/environment.ts` validates `SUPABASE_URL` (HTTPS) and `SUPABASE_ANON_KEY` with Zod, refuses secret/service-role keys and returns an explicit unconfigured result. `src/lib/supabase/server.ts` is server-only and throws instead of falling back. `src/lib/supabase/content-adapter.ts` and `src/lib/supabase/content-server.ts` provide explicit `ENG_BZ_CONTENT_PROVIDER` selection (`local` vs `supabase`), enforce complete 3-locale groups, and throw loudly on remote errors without silent fallback. `src/lib/design/repository.ts` and `src/lib/seo/repository.ts` validate published rows before rendering.
+`src/lib/supabase/environment.ts` binds the HTTPS origin in `SUPABASE_URL` to the owner-verified `SUPABASE_PROJECT_REF`. It accepts a publishable key or legacy anon JWT in `SUPABASE_ANON_KEY`. The server-only adapter uses the approved local repository by default and selects Supabase only with explicit `ENG_BZ_CONTENT_PROVIDER=supabase`. It enforces complete 3-locale groups and returns configuration or query errors to the caller. The public routes still use the approved local repository. `src/lib/design/repository.ts` and `src/lib/seo/repository.ts` validate published rows before rendering.
 
 ## Local verification
 
 ```text
-npm run db:verify   # 15 migrations + lifecycle, appearance, SEO, portrait, share-link and negative RLS/storage tests
+npm run db:verify   # 18 migrations + lifecycle, appearance, SEO, portrait, share-link and negative RLS/storage tests
 npm run db:types    # regenerate typed schema bindings
 npm test            # appearance, SEO, repository adapter and environment contracts
 ```

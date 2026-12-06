@@ -24,6 +24,11 @@ The local schema implements the four visibility modes as an `app.visibility` enu
 - All five storage buckets are private. Anonymous object reads require an approved `PUBLIC_VIEW_ONLY` or `PUBLIC_DOWNLOAD` media row whose bucket and path match an object in `eng-bz-public-media`.
 - Share tokens are stored as SHA-256 hashes with expiry, revocation and redemption limits. No plaintext token column exists. `app.redeem_share_link()` validates expiry, revocation, and redemption count atomically and logs each redemption; it is revoked from `PUBLIC`, `anon`, and `authenticated`.
 - Appearance drafts, SEO drafts, portrait drafts/withdrawals, content drafts, non-public site settings, and unpublished items fail anonymous and non-owner RLS policies.
+
+Phase 04 recovery constrains original media to non-public visibility and requires a live published portrait binding for public reads of a portrait derivative. Storage uses the approved media row at read time, and its public policy is limited to authenticated-object read and metadata operations used by the publishable client. A visitor cannot list the bucket or ask Storage to sign a URL under that policy. Restricted-share redemption requires both the document and its approved asset to be restricted. Scope that operation to a trusted server path.
+
+Revoking a share or withdrawing media blocks new authorized access at the database policy. A signed URL already issued can remain valid at the origin until its expiry. Browser and CDN cache lifetime can extend delivery beyond a policy change and can differ from token lifetime. Confirm this behavior on the dedicated project's Storage service with synthetic data and a short expiry. [Supabase signed URLs](https://supabase.com/docs/guides/storage/serving/downloads#revoke-signed-urls) · [Supabase CDN caching](https://supabase.com/docs/guides/storage/cdn/smart-cdn).
+
 - Public HTTP responses set `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`, and disable `X-Powered-By`.
 - Note on external caches and residual downloads: withdrawing content removes it immediately from PostgreSQL public projections, `storage.objects` policies, and application sitemaps/SEO, but previously downloaded copies by third parties or external caches cannot be recalled.
 

@@ -26,17 +26,17 @@ Review WCAG 2.2 AA, Core Web Vitals, responsive mobile/tablet/desktop, rendering
 
 ## Phase 04 local database, SEO and theme tests
 
-`npm run db:verify` applies all 15 ordered migrations to PGlite, then runs positive and negative tests:
+`npm run db:verify` applies all 18 ordered migrations to PGlite, then runs positive and negative tests:
 
 - canonical items, organizations, articles, translations, revision-specific reviews and atomic three-locale publication;
-- immutable published revisions, rejected stale reviews, blocked direct status/origin bypasses and unpublish withdrawal;
+- immutable translations and approvals after publication or withdrawal, blocked direct publication pointer writes and rejected stale or non-manual revisions;
 - appearance draft isolation, single live pointer, rollback and restoration of the Phase 03.3 baseline;
 - SEO Studio draft isolation, indexing gate lock, redirect/sitemap privacy exclusion and restoration;
 - Portrait Studio draft isolation, private-original exclusion and withdrawal, plus restricted share-link expiry, revocation and redemption limits;
-- deny-by-default grants, owner allowlist behavior, unrelated authenticated user denials, explicit-role policies and security-definer probes;
-- `security_invoker` on all 31 public views, all 57 `app` tables with RLS enabled, private storage buckets, derivative withdrawal and the absence of anonymous private object access.
+- deny-by-default grants and negative cases for unrelated users, reserved editors and deleted owner Auth users;
+- `security_invoker` on all 31 public views and RLS on all 57 `app` tables. Private bucket checks include portrait object withdrawal, read-only public Storage operations and blocked redemption for withdrawn assets.
 
-`npm run db:types` regenerates `src/lib/supabase/database.types.ts` from the migrated schema. CI runs both commands and fails on generated-type drift. These tests never connect to a remote Supabase project.
+`npm run db:types` regenerates `src/lib/supabase/database.types.ts` from the migrated schema. CI runs both commands and fails on generated-type drift. The harness supplies local stand-ins for Auth users and Storage operation context. Real Data API, Storage signing, CDN behavior and advisor checks follow the [full-stack handoff](SUPABASE_ISOLATION.md#full-stack-verification-handoff).
 
 The appearance, SEO and adapter unit suites reject injected CSS strings, low-contrast palettes, duplicate sections or overrides, unapproved portrait derivatives, non-production/unverified SEO indexing, misleading student role labels, script-escaping payloads, non-HTTPS URLs, secret/service-role keys and silent production fallback. HTTP smokes also verify `/robots.txt`, `/sitemap.xml`, `x-default` hreflang, JSON-LD and baseline security headers.
 
