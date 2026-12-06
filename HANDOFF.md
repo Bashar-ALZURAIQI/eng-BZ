@@ -4,17 +4,15 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
-- Phase: 03.2, public signature hybrid implementation and approved multilingual typography.
+- Phase: 03.2 technical closure and Phase 03.3 preparation.
 - Active agent: Codex, resuming the existing OpenCode implementation.
 - Recovered and hash-verified 22 modified tracked files, two untracked tests and 438 evidence files outside Git. The access-restricted bundle verified the local tip `807d929`. Workspace hashes were stable during the copy.
-- Published the reviewed documentation-only `807d929` increment separately after 27 unit tests on its archived tree. The rest of OpenCode's implementation remains under incremental review.
+- Published the reviewed documentation-only `807d929` increment separately after 27 unit tests on its archived tree. Subsequent increments are `46b1449` for public typography, `fda01cc` for the homepage and shared chrome, and `1348685` for internal layouts and browser verification.
 - Remote: `origin` is the verified public `Bashar-ALZURAIQI/eng-BZ` repository. Fast-forward pushes only; no history rewrite.
-- Implemented the owner-approved MIX direction: Concept B cinematic stage on the homepage, Concept A editorial hierarchy for reading, and Concept C compact professional clarity for navigation and internal pages. The result is one system, not three concatenated pages.
-- Replaced the public font imports with the approved local Fontsource families: Cairo for Arabic headings, Tajawal for Arabic body and interface, Space Grotesk for English and Turkish headings, and Plus Jakarta Sans for English and Turkish body and interface. Manrope and IBM Plex Sans Arabic remain installed only for the development comparison and future appearance settings. No third-party font request is made.
-- Added semantic locale-aware typography tokens, corrected the oversized display scale, restored Arabic line height and removed Latin tracking and uppercase transforms from Arabic. English and Turkish load the Latin Extended subsets needed for Turkish glyphs.
-- Refined the homepage hero, section rhythm, explore index, project and research presentation, header controls, footer, internal-page headers, filters, timeline, empty states, case-study layout and rich-content typography. The existing motion architecture, portrait contracts, manual multilingual gate, privacy levels and development-route isolation are preserved.
-- Added focused unit and Chromium coverage for approved fonts, locale typography, Turkish glyph coverage, Arabic line height, viewport containment, mobile navigation, theme persistence and exact-language copy. `npm test` passes 32 tests. `npm run test:browser` passes 22 tests with the opt-in recording skipped.
-- Visual evidence stays in the ignored `test-results/phase032-evidence/`. Final owner visual acceptance remains pending. Phase 04 must not begin without explicit owner authorization.
+- The applied MIX uses the cinematic homepage scene, editorial reading layouts and compact shared navigation. Public Arabic uses Cairo and Tajawal. Public English and Turkish use Space Grotesk and Plus Jakarta Sans. The production font audit and historic development comparison are independent.
+- Local verification passed lint, typecheck, formatting, all 32 unit tests, the production build, both smoke modes and 24 Chromium tests with recording enabled. The later narrow-layout changes passed three targeted browser checks in addition to build, unit and smoke checks. See [the progress record](PROGRESS.md) for GitHub Actions and Lighthouse evidence.
+- [Quality run 47546256110](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47546256110) passed on `1348685`. Final Lighthouse scores were 74 mobile and 100 desktop, with 100 for accessibility and best practices. The mobile target remains 90. The ignored `test-results/phase032-evidence/` contains matching screenshots, font requests, performance reports and the recording.
+- The owner declined visual acceptance of Phase 03.2 and authorized Phase 03.3 to refine density, reading hierarchy, navigation and RTL composition. Preserve the Signature Hybrid, the approved fonts and the public portrait placeholder. Phase 04 requires explicit authorization after owner acceptance.
 
 ## Archived Phase 03.1 handoff
 

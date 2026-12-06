@@ -23,6 +23,8 @@ System, Reduced, Full and Off are manually localized interface labels. The valid
 
 The portrait keeps the original monogram until the owner approves a derivative. The stage separates the clipped backplane and cyan halo, portrait foreground and bottom-edge blend. Ring motion, points and parallax stay behind the image. The foreground supports localized alt text and separate desktop and mobile placement. Real portrait crop, face rendering and derivative delivery still require an approved file.
 
+Phase 03.2 places the homepage engineering scene inside the hero. Its decoration stays behind the layout and shifts toward the portrait on narrow screens. Portrait placement, scene presets, visibility rules and reduced-motion behavior use the existing contracts. Internal pages retain quieter presets. The header wordmark and portrait monogram are loaded eagerly.
+
 ## Future Appearance & Motion Studio
 
 `src/lib/motion.ts` defines `MotionConfig`, `MotionPreset` and revisioned `MotionStudioSettings`. Validation clamps speed, intensity and density and recognizes only known layers, accents, mobile policies and fallbacks. Restoring the built-in defaults starts a new draft based on `defaultMotion`. The development preview at `/[locale]/design-motion` edits temporary state and renders the same scene and portrait components. Production responds with 404.

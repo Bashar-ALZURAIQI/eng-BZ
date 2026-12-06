@@ -16,4 +16,6 @@ Audience routes `/professional`, `/academic`, `/card`, `/labs`, and `/skills` re
 
 The development-only design showcase at `/en/design` is not part of the public information architecture. It returns 404 in production, is excluded from navigation and indexing, and exists only to review the Phase 01 design system.
 
+Phase 03.2 applies the owner-approved signature hybrid to the seven public groups. The homepage keeps the Concept B cinematic identity and adds a compact explore index that links to the six internal groups. Internal pages use Concept A editorial hierarchy and Concept C navigation clarity. The development-only `/[locale]/design-review` route preserves the original A, B and C concepts and the typography comparison; it is noindex, absent from navigation and returns 404 in production.
+
 Phase 02 shows the approved professional identity and contact methods. Other editorial records appear only after they pass the three-language publication gate. A project detail URL requires a public case study. The all-locale development content showcase and demonstration case study are outside production navigation and return 404 in production.
