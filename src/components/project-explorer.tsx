@@ -13,6 +13,8 @@ export type ProjectSummary = {
   maturity: ProjectMaturity;
   technologies: readonly string[];
   featured: boolean;
+  repository?: string;
+  verified?: boolean;
 };
 
 export type ProjectExplorerLabels = {
@@ -25,6 +27,8 @@ export type ProjectExplorerLabels = {
   noResults: string;
   clearFilters: string;
   readMore: string;
+  repository?: string;
+  verified?: string;
   maturity: Record<"completed" | "inProgress" | "maintained", string>;
   categories: Record<ProjectCategory, string>;
 };
@@ -152,6 +156,11 @@ export function ProjectExplorer({
                     <StatusIndicator tone={maturityTone[project.maturity]}>
                       {maturityLabel(project.maturity)}
                     </StatusIndicator>
+                    {project.verified && labels.verified ? (
+                      <StatusIndicator tone="success">
+                        {labels.verified}
+                      </StatusIndicator>
+                    ) : null}
                     <span>{labels.categories[project.category]}</span>
                   </div>
                   <h3>
@@ -160,9 +169,16 @@ export function ProjectExplorer({
                   <p>{project.summary}</p>
                   <ul className="tech-list">
                     {project.technologies.map((item) => (
-                      <li key={item}>{item}</li>
+                      <li key={item}>
+                        <bdi>{item}</bdi>
+                      </li>
                     ))}
                   </ul>
+                  {project.repository && labels.repository ? (
+                    <TextLink href={project.repository}>
+                      {labels.repository}
+                    </TextLink>
+                  ) : null}
                 </div>
                 <TextLink
                   className="project-index-link"

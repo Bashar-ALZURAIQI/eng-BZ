@@ -89,7 +89,12 @@ try {
     }
     assert.match(html, /aria-current="page"/);
     assert.match(html, /class="portrait" aria-hidden="true"/);
-    assert.doesNotMatch(html, new RegExp(`href="/${language}/design-motion"`));
+    assert.doesNotMatch(
+      html,
+      new RegExp(
+        `href="/${language}/design(?:-motion|-layout|-content|-review)?"`,
+      ),
+    );
     assert.match(html, /name="robots" content="noindex, nofollow"/);
     assert.match(html, new RegExp(`href="/${language}/projects"`));
     assert.match(html, new RegExp(`href="/${language}/contact"`));
@@ -178,7 +183,7 @@ try {
     }
   }
   for (const language of ["en", "ar", "tr"]) {
-    for (const route of ["design-content", "design-review"]) {
+    for (const route of ["design-content", "design-review", "design-layout"]) {
       const path = `/${language}/${route}`;
       const preview = await fetch(base + path, {
         signal: AbortSignal.timeout(15000),
@@ -189,10 +194,12 @@ try {
         assert.match(html, /name="robots" content="noindex, nofollow"/);
         if (route === "design-review")
           assert.match(html, /data-review-view="concepts"/);
+        if (route === "design-layout")
+          assert.match(html, /data-density-preview="home"/);
       } else {
         assert.doesNotMatch(
           html,
-          /data-review-view|example-case-study|Signal sandbox|مختبر الإشارات|Sinyal deneme alanı/,
+          /data-review-view|data-density-preview|example-case-study|Signal sandbox|مختبر الإشارات|Sinyal deneme alanı/,
         );
       }
     }

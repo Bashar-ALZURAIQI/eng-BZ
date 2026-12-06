@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { SectionIntro } from "../../components/page-header";
+import { FeaturedProjects } from "../../components/portfolio-records";
 import { PortraitPlaceholder } from "../../components/portrait-placeholder";
 import { SignatureIntro } from "../../components/motion/signature-intro";
 import { EngineeringScene } from "../../components/motion/engineering-scene";
@@ -8,7 +9,6 @@ import {
   Container,
   SectionHeading,
   SocialLinks,
-  StatusIndicator,
   TextLink,
 } from "../../components/ui";
 import { copy as contentCopy } from "../../lib/content/copy";
@@ -18,18 +18,11 @@ import {
   localizeList,
 } from "../../lib/content/localize";
 import { contentRepository } from "../../lib/content/repository";
-import type { ProjectMaturity } from "../../lib/content/types";
 import { isLocale } from "../../lib/locales";
 import { messages } from "../../lib/messages";
 import { defaultMotion } from "../../lib/motion";
 import { motionCopy } from "../../lib/motion-copy";
 import { localeHref, site } from "../../lib/site";
-
-const maturityTone = {
-  completed: "success",
-  "in-progress": "warning",
-  maintained: "info",
-} as const;
 
 export default async function Home({
   params,
@@ -51,13 +44,6 @@ export default async function Home({
   const credentials = contentRepository.listCredentials();
 
   const displayName = localize(profile.name, locale);
-
-  const maturityLabel = (maturity: ProjectMaturity) =>
-    maturity === "completed"
-      ? copy.projects.maturity.completed
-      : maturity === "maintained"
-        ? copy.projects.maturity.maintained
-        : copy.projects.maturity.inProgress;
 
   return (
     <Container as="main" id="main" tabIndex={-1} className="home">
@@ -165,57 +151,7 @@ export default async function Home({
         </section>
       ) : null}
 
-      {featured.length > 0 ? (
-        <section
-          className="home-section"
-          id="projects"
-          aria-labelledby="projects-title"
-        >
-          <SectionIntro
-            id="projects-title"
-            title={copy.sections.projects}
-            action={
-              <TextLink href={localeHref(locale, "/projects")}>
-                {copy.common.viewAll}
-              </TextLink>
-            }
-          />
-          <div className="project-feature-list">
-            {featured.map((project) => (
-              <article className="project-feature" key={project.id}>
-                <div className="project-feature-body">
-                  <StatusIndicator tone={maturityTone[project.maturity]}>
-                    {maturityLabel(project.maturity)}
-                  </StatusIndicator>
-                  <h3 className="project-feature-title">
-                    <TextLink
-                      href={localeHref(locale, `/projects/${project.slug}`)}
-                    >
-                      {localize(project.title, locale)}
-                    </TextLink>
-                  </h3>
-                  <p>{localize(project.summary, locale)}</p>
-                  <ul
-                    className="tech-list"
-                    aria-label={copy.projects.technologies}
-                  >
-                    {project.technologies.slice(0, 4).map((technology) => (
-                      <li key={technology}>{technology}</li>
-                    ))}
-                  </ul>
-                </div>
-                <TextLink
-                  className="project-feature-more"
-                  href={localeHref(locale, `/projects/${project.slug}`)}
-                  aria-label={`${copy.common.readMore}: ${localize(project.title, locale)}`}
-                >
-                  <span aria-hidden="true">→</span>
-                </TextLink>
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      <FeaturedProjects locale={locale} projects={featured.slice(0, 3)} />
 
       {skills.length > 0 ? (
         <section
