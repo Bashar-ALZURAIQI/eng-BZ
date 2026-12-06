@@ -5,6 +5,7 @@ import type {
   PublicJourney,
   PublicProject,
   PublicResearch,
+  PublicSkillGroup,
   LocalizedText,
 } from "../../../lib/content/types";
 
@@ -70,6 +71,7 @@ export function designRecords(count: number) {
   const research: PublicResearch[] = [];
   const credentials: PublicCredential[] = [];
   const journey: PublicJourney[] = [];
+  const skills: PublicSkillGroup[] = [];
   for (let index = 0; index < count; index++) {
     const labels = index % 3 ? short : title;
     const name = {
@@ -84,6 +86,17 @@ export function designRecords(count: number) {
       verification: "unverified" as const,
       provenance: [],
     };
+    if (index < 3) {
+      skills.push({
+        id: shared.id,
+        title: name,
+        description: summary,
+        skills: technologies.slice(0, index === 0 ? 3 : 6).map((name) => ({
+          name,
+          evidence: [],
+        })),
+      });
+    }
     projects.push({
       ...project,
       ...shared,
@@ -102,7 +115,7 @@ export function designRecords(count: number) {
       issuer: organization,
       issuedOn: index % 2 ? "2024-04-12" : undefined,
     });
-    const year = 2026 - Math.floor(index / 5);
+    const year = 2026 - Math.floor((count - 1 - index) / 5);
     journey.push({
       ...shared,
       category: journeyKinds[index % journeyKinds.length],
@@ -110,5 +123,5 @@ export function designRecords(count: number) {
       startYear: year,
     });
   }
-  return { projects, research, credentials, journey };
+  return { projects, skills, research, credentials, journey };
 }

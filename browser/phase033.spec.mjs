@@ -99,6 +99,15 @@ test("development preview exercises the real templates at five content densities
   }
   await page.goto("/en/design-layout?page=home&count=3");
   await expect(page.locator(".project-cover")).toHaveCount(1);
+  await page.goto("/en/design-layout?page=home&count=75");
+  await expect(page.locator(".expertise-group")).toHaveCount(3);
+  await expect(page.locator(".research-preview li")).toHaveCount(4);
+  await expect(page.locator(".credential-list li")).toHaveCount(4);
+  await expect(page.locator(".journey-preview li")).toHaveCount(3);
+  await page.goto("/en/design-layout?page=journey&count=12");
+  const periods = page.locator(".journey-period");
+  await expect(periods.first()).toHaveText("2026");
+  await expect(periods.last()).toHaveText("2024");
   await page.goto("/tr/design-layout?page=projects&count=75");
   await page.getByRole("searchbox").fill("SignalPipelineConfiguration");
   await expect(page.locator(".project-index-item")).toHaveCount(37);

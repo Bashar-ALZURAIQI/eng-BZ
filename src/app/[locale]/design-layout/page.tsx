@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { HomeRecordPreviews } from "../../../components/home-record-previews";
 import { PageEmpty, PageHeader } from "../../../components/page-header";
 import {
   CredentialListing,
-  FeaturedProjects,
   JourneyListing,
   ProjectListing,
   ResearchListing,
@@ -28,7 +28,7 @@ const counts = [0, 1, 3, 12, 75] as const;
 const labels = {
   en: {
     title: "Content density review",
-    lead: "Fictional examples for layout testing. Homepage previews show up to three featured projects.",
+    lead: "Fictional examples for checking how the layouts adapt to different amounts of content.",
     view: "Page",
     count: "Records",
     apply: "Preview layout",
@@ -38,7 +38,7 @@ const labels = {
   },
   ar: {
     title: "مراجعة كثافة المحتوى",
-    lead: "أمثلة تجريبية لاختبار التخطيط. تعرض معاينة الرئيسية ثلاثة مشاريع مختارة كحد أقصى.",
+    lead: "أمثلة تجريبية لمراجعة التخطيط عند عرض كميات مختلفة من المحتوى.",
     view: "الصفحة",
     count: "عدد السجلات",
     apply: "معاينة التخطيط",
@@ -47,7 +47,7 @@ const labels = {
   },
   tr: {
     title: "İçerik yoğunluğu incelemesi",
-    lead: "Yerleşim testi için kurgusal örnekler. Ana sayfa önizlemesinde en fazla üç öne çıkan proje gösterilir.",
+    lead: "Yerleşimin farklı içerik yoğunluklarına nasıl uyum sağladığını gösteren kurgusal örnekler.",
     view: "Sayfa",
     count: "Kayıt sayısı",
     apply: "Yerleşimi önizle",
@@ -110,10 +110,10 @@ export default async function DesignLayout({
       >
         {view === "home" ? (
           firstProject ? (
-            <FeaturedProjects
+            <HomeRecordPreviews
               locale={locale}
-              projects={records.projects.slice(0, 3)}
-              covers={{
+              {...records}
+              projectCovers={{
                 [firstProject.id]: {
                   src: "/brand/monogram.svg",
                   width: 96,

@@ -375,20 +375,24 @@ export function JourneyListing({
         {copy.journey.timelineTitle}
       </h2>
       <JourneyExplorer
-        records={records.map((record) => ({
-          id: record.id,
-          category: record.category,
-          title: localize(record.title, locale),
-          summary: localize(record.summary, locale),
-          period: formatYearRange(locale, record, copy.common.present),
-          year: record.startYear,
-          organization: record.organization
-            ? localize(record.organization, locale)
-            : undefined,
-          location: record.location
-            ? localize(record.location, locale)
-            : undefined,
-        }))}
+        records={records
+          .toSorted(
+            (left, right) => (right.startYear ?? 0) - (left.startYear ?? 0),
+          )
+          .map((record) => ({
+            id: record.id,
+            category: record.category,
+            title: localize(record.title, locale),
+            summary: localize(record.summary, locale),
+            period: formatYearRange(locale, record, copy.common.present),
+            year: record.startYear,
+            organization: record.organization
+              ? localize(record.organization, locale)
+              : undefined,
+            location: record.location
+              ? localize(record.location, locale)
+              : undefined,
+          }))}
         labels={{
           category: copy.common.filterCategory,
           organization: copy.common.filterOrganization,

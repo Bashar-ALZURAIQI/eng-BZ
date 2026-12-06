@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { SectionIntro } from "../../components/page-header";
-import { FeaturedProjects } from "../../components/portfolio-records";
+import { HomeRecordPreviews } from "../../components/home-record-previews";
 import { PortraitPlaceholder } from "../../components/portrait-placeholder";
 import { SignatureIntro } from "../../components/motion/signature-intro";
 import { EngineeringScene } from "../../components/motion/engineering-scene";
@@ -12,11 +12,7 @@ import {
   TextLink,
 } from "../../components/ui";
 import { copy as contentCopy } from "../../lib/content/copy";
-import {
-  formatYearRange,
-  localize,
-  localizeList,
-} from "../../lib/content/localize";
+import { localize, localizeList } from "../../lib/content/localize";
 import { contentRepository } from "../../lib/content/repository";
 import { isLocale } from "../../lib/locales";
 import { messages } from "../../lib/messages";
@@ -151,115 +147,14 @@ export default async function Home({
         </section>
       ) : null}
 
-      <FeaturedProjects locale={locale} projects={featured.slice(0, 3)} />
-
-      {skills.length > 0 ? (
-        <section
-          className="home-section"
-          id="expertise"
-          aria-labelledby="expertise-title"
-        >
-          <SectionIntro id="expertise-title" title={copy.sections.expertise} />
-          <div className="expertise-grid">
-            {skills.map((group) => (
-              <div className="expertise-group" key={group.id}>
-                <h3 id={`expertise-${group.id}`}>
-                  {localize(group.title, locale)}
-                </h3>
-                <p>{localize(group.description, locale)}</p>
-                <ul>
-                  {group.skills.map((skill) => (
-                    <li key={skill.name}>{skill.name}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {credentials.length > 0 ? (
-        <section
-          className="home-section"
-          id="credentials"
-          aria-labelledby="credentials-title"
-        >
-          <SectionIntro
-            id="credentials-title"
-            title={copy.sections.credentials}
-          />
-          <ul className="credential-list">
-            {credentials.map((credential) => (
-              <li key={credential.id}>
-                <span>{localize(credential.title, locale)}</span>
-                <span>{localize(credential.issuer, locale)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {research.length > 0 ? (
-        <section
-          className="home-section"
-          id="research"
-          aria-labelledby="research-title"
-        >
-          <SectionIntro
-            id="research-title"
-            title={copy.sections.research}
-            action={
-              <TextLink href={localeHref(locale, "/research")}>
-                {copy.common.viewAll}
-              </TextLink>
-            }
-          />
-          <ol className="research-preview">
-            {research.slice(0, 4).map((record) => (
-              <li key={record.id}>
-                <div>
-                  <h3>{localize(record.title, locale)}</h3>
-                  <p>{localize(record.summary, locale)}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
-
-      {journey.length > 0 ? (
-        <section
-          className="home-section"
-          id="journey"
-          aria-labelledby="journey-title"
-        >
-          <SectionIntro
-            id="journey-title"
-            title={copy.sections.journey}
-            action={
-              <TextLink href={localeHref(locale, "/journey")}>
-                {copy.common.viewAll}
-              </TextLink>
-            }
-          />
-          <ol className="journey-preview">
-            {journey.slice(0, 3).map((record) => (
-              <li key={record.id}>
-                <span className="journey-period">
-                  {formatYearRange(locale, record, copy.common.present)}
-                </span>
-                <h3>{localize(record.title, locale)}</h3>
-                {record.organization ? (
-                  <p className="journey-organization">
-                    {localize(record.organization, locale)}
-                  </p>
-                ) : null}
-                <p>{localize(record.summary, locale)}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
+      <HomeRecordPreviews
+        locale={locale}
+        projects={featured}
+        skills={skills}
+        research={research}
+        credentials={credentials}
+        journey={journey}
+      />
 
       <section
         className="contact-band"
