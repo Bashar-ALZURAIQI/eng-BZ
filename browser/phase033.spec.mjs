@@ -1,5 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { selectTheme } from "./helpers.mjs";
 
 const groups = [
   "",
@@ -64,7 +65,7 @@ test("public pages retain compact headings and locale controls without publishin
   await expect(footer.locator(".brand-logo")).toHaveAttribute("dir", "ltr");
   await page.goto("/ar/contact");
   for (const theme of ["dark", "light"]) {
-    await page.locator(".theme-control select").selectOption(theme);
+    await selectTheme(page, theme);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])

@@ -223,7 +223,7 @@
 .dr-root .theme-control {
   font-size: 0.76rem;
 }
-.dr-root .theme-control select {
+.dr-root .theme-control summary {
   min-block-size: 2.1rem;
   font-size: 0.76rem;
 }

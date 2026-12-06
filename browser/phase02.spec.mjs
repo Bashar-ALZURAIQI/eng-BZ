@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { selectTheme, themeChoice } from "./helpers.mjs";
 
 const locales = [
   { code: "en", dir: "ltr" },
@@ -215,11 +216,10 @@ test("targeted accessibility checks and sanitized visual evidence", async ({
   for (const { file, route, width, theme } of views) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(route);
-    const themeSelect = page.locator("header .theme-control select");
-    await themeSelect.selectOption(theme);
+    await selectTheme(page, theme);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await page.reload();
-    await expect(themeSelect).toHaveValue(theme);
+    await expect(themeChoice(page, theme)).toBeChecked();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

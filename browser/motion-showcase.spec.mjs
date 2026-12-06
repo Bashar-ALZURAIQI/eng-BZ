@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { selectTheme } from "./helpers.mjs";
 
 const evidence = "test-results/phase03-evidence";
 const widths = [320, 360, 390, 768, 1024, 1440, 1920];
@@ -174,7 +175,7 @@ test("active and static views pass targeted axe checks and capture visual eviden
       reducedMotion: preference === "reduce" ? "reduce" : "no-preference",
     });
     await page.goto(route);
-    await page.locator("header .theme-control select").selectOption(theme);
+    await selectTheme(page, theme);
     if (preference === "off") {
       await page.locator(".motion-settings summary").click();
       await page.getByLabel("Animation preference").selectOption("off");

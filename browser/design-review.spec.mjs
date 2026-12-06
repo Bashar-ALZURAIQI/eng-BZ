@@ -1,5 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { selectTheme } from "./helpers.mjs";
 
 const widths = [320, 390, 768, 1024, 1440, 1920];
 
@@ -41,7 +42,7 @@ test("the review route renders three complete concepts in every locale and theme
       .locator("main h1")
       .evaluate((element) => getComputedStyle(element).fontFamily),
   ).toContain("Cairo");
-  await page.locator(".dr-bar .theme-control select").selectOption("light");
+  await selectTheme(page, "light", ".dr-bar");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.locator(".dr-locale-switch a[hreflang='tr']").click();
   await expect(page).toHaveURL(/\/tr\/design-review\?concept=b/);

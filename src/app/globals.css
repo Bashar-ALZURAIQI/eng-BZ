@@ -55,19 +55,80 @@ body {
   display: var(--dark-logo);
 }
 .theme-control {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+  position: relative;
+  flex-shrink: 0;
+  color: var(--color-text);
   font-size: var(--type-nav);
 }
-.theme-control select {
+.theme-control summary {
+  display: grid;
+  min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
-  max-inline-size: 100%;
-  padding-inline: var(--space-2);
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-link);
+  cursor: pointer;
+  list-style: none;
+}
+.theme-control summary::-webkit-details-marker {
+  display: none;
+}
+.theme-control[open] summary {
+  background: var(--color-surface-alt);
+}
+.theme-control-panel {
+  position: absolute;
+  z-index: var(--z-nav);
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  display: grid;
+  inline-size: min(13rem, calc(100vw - 2 * var(--shell-gutter)));
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-text);
+  box-shadow: var(--shadow-panel);
+  font-size: var(--type-support);
+}
+.theme-control-panel legend {
+  padding: 0 var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--type-label);
+}
+.theme-option {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.5rem;
+  padding-inline: var(--space-2);
+  border-radius: calc(var(--radius-control) - 2px);
+  cursor: pointer;
+}
+.theme-option input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.theme-option:hover {
+  background: var(--color-surface-alt);
+}
+.theme-option:has(input:checked) {
+  background: var(--color-surface-alt);
+  color: var(--color-link);
+  font-weight: 600;
+}
+.theme-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 :root:not([lang="ar"]) .site-header .header-controls a[lang="ar"],
 :root[lang="ar"] .site-header .header-controls a[lang]:not([lang="ar"]) {

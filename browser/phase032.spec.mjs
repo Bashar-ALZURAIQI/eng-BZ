@@ -1,5 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { selectTheme, themeChoice } from "./helpers.mjs";
 
 const locales = ["en", "ar", "tr"];
 const approvedFamilies = [
@@ -146,12 +147,10 @@ test("theme preference persists and both themes keep typography readable", async
 }) => {
   for (const theme of ["dark", "light"]) {
     await page.goto("/en", { waitUntil: "networkidle" });
-    await page.locator("header .theme-control select").selectOption(theme);
+    await selectTheme(page, theme);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await page.reload({ waitUntil: "networkidle" });
-    await expect(page.locator("header .theme-control select")).toHaveValue(
-      theme,
-    );
+    await expect(themeChoice(page, theme)).toBeChecked();
     expect(
       ratio(await computed(page, ".hero-title", "font-size")),
     ).toBeGreaterThanOrEqual(40);
@@ -241,7 +240,7 @@ test("localized public pages and the rich case study pass contrasting theme chec
   for (const [path, theme, width] of views) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(path);
-    await page.locator(".theme-control select").selectOption(theme);
+    await selectTheme(page, theme);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const { violations } = await new AxeBuilder({ page })
