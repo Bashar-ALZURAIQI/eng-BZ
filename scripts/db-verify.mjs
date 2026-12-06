@@ -283,6 +283,36 @@ async function testContentPublication() {
     /immutable/i,
     "published translations are immutable in place",
   );
+  await expectError(
+    () =>
+      db.query(
+        "update app.content_translation set revision = 2 where content_item_id = $1 and locale = 'en'",
+        [ids.project],
+      ),
+    /immutable/i,
+    "a revision-only move cannot remove one published language",
+  );
+  await expectError(
+    () =>
+      db.query(
+        "delete from app.content_translation where content_item_id = $1 and locale = 'tr'",
+        [ids.project],
+      ),
+    /immutable/i,
+    "a published language cannot be deleted on its own",
+  );
+  await expectError(
+    () =>
+      db.query(
+        `delete from app.translation_review
+         where content_translation_id in (
+           select id from app.content_translation where content_item_id = $1
+         )`,
+        [ids.project],
+      ),
+    /published review.*immutable/i,
+    "editing live approvals requires a new revision",
+  );
 
   await expectError(
     () =>
@@ -370,6 +400,15 @@ async function testContentPublication() {
 
   // Verify unpublishing removes item from public projections & sitemap
   await db.query("select app.unpublish_content_item($1)", [ids.education]);
+  await expectError(
+    () =>
+      db.query(
+        "update app.content_translation set title = 'revised' where content_item_id = $1",
+        [ids.education],
+      ),
+    /immutable/i,
+    "withdrawal preserves the historical revision and reviews",
+  );
   await asActor("anon");
   assert.equal(
     await count("select count(*) from public.public_education"),
@@ -440,6 +479,11 @@ async function testAppearancePublication() {
     [draftId],
   );
   await db.query("select app.publish_appearance_revision($1)", [draftId]);
+  const changedLive = await db.query(
+    "update app.appearance_revision set config = config where id = $1 returning id",
+    [draftId],
+  );
+  assert.equal(changedLive.rows.length, 0, "live appearance cannot be edited");
 
   await asActor("anon");
   live = await db.query(
@@ -567,6 +611,11 @@ async function testSeoAndSiteSettings() {
   );
 
   await db.query("select app.publish_seo_revision($1)", [draftSeoId]);
+  const changedLive = await db.query(
+    "update app.seo_revision set config = config where id = $1 returning id",
+    [draftSeoId],
+  );
+  assert.equal(changedLive.rows.length, 0, "live SEO cannot be edited");
   await db.query("select app.restore_default_seo()");
 
   await asActor("anon");
@@ -590,6 +639,8 @@ async function testPortraitAndShareLinks() {
       ('${draftPortraitId}', 1, 'draft', '${ids.portraitOriginal}',
        '${ids.portraitDerivative}',
        '{"en":"Portrait","ar":"صورة","tr":"Portre"}'::jsonb, '${ids.account}');
+    insert into storage.objects (bucket_id, name)
+    values ('eng-bz-public-media', 'public/portrait-derivative.webp');
   `);
 
   await asActor("anon");
@@ -597,6 +648,13 @@ async function testPortraitAndShareLinks() {
     await count("select count(*) from public.public_portrait"),
     0,
     "draft portrait revision stays invisible to anon",
+  );
+  const portraitObject =
+    "select count(*) from storage.objects where name = 'public/portrait-derivative.webp'";
+  assert.equal(
+    await count(portraitObject),
+    0,
+    "draft portrait object is private",
   );
 
   await asPostgres();
@@ -612,6 +670,11 @@ async function testPortraitAndShareLinks() {
   );
   assert.equal(livePortrait.rows.length, 1);
   assert.equal(livePortrait.rows[0].media_asset_id, ids.portraitDerivative);
+  assert.equal(
+    await count(portraitObject),
+    1,
+    "published portrait can be read",
+  );
   const portraitCols = await db.query(`
     select count(*)::int as leaked
     from information_schema.columns
@@ -637,12 +700,18 @@ async function testPortraitAndShareLinks() {
     0,
     "withdrawn portrait disappears immediately from public_portrait",
   );
+  assert.equal(
+    await count(portraitObject),
+    0,
+    "withdrawn portrait denies reads",
+  );
 
   // Restricted share link expiry, revocation & redemption limit
   await asPostgres();
   const validHash = "1".repeat(64);
   const expiredHash = "2".repeat(64);
   const revokedHash = "3".repeat(64);
+  const withdrawnAssetHash = "4".repeat(64);
   await db.exec(`
     insert into app.share_link (document_id, token_hash, expires_at, max_redemptions, created_by)
     values
@@ -651,6 +720,8 @@ async function testPortraitAndShareLinks() {
     insert into app.share_link (document_id, token_hash, expires_at, revoked_at, created_by)
     values
       ('${ids.restrictedDoc}', '${revokedHash}', now() + interval '1 day', now(), '${ids.account}');
+    insert into app.share_link (document_id, token_hash, expires_at, created_by)
+    values ('${ids.restrictedDoc}', '${withdrawnAssetHash}', now() + interval '1 day', '${ids.account}');
   `);
 
   await asActor("anon");
@@ -672,7 +743,7 @@ async function testPortraitAndShareLinks() {
     "unrelated authenticated user cannot call redeem_share_link",
   );
 
-  await asPostgres();
+  await asActor("service_role");
   const redeemed = await db.query(
     "select * from app.redeem_share_link($1, $2, $3)",
     [validHash, "a".repeat(64), "b".repeat(64)],
@@ -695,6 +766,27 @@ async function testPortraitAndShareLinks() {
     () => db.query("select * from app.redeem_share_link($1)", [revokedHash]),
     /revoked/i,
     "revoked share link is rejected",
+  );
+  await asPostgres();
+  await db.query(
+    "update app.media_asset set status = 'withdrawn' where id = $1",
+    [ids.restrictedMedia],
+  );
+  await asActor("service_role");
+  await expectError(
+    () =>
+      db.query("select * from app.redeem_share_link($1)", [withdrawnAssetHash]),
+    /not approved for restricted sharing/i,
+    "withdrawn assets cannot issue a new restricted share",
+  );
+  await asPostgres();
+  assert.equal(
+    await count(
+      "select redemption_count from app.share_link where token_hash = $1",
+      [withdrawnAssetHash],
+    ),
+    0,
+    "an unusable asset does not consume the share grant",
   );
 
   console.log(
@@ -775,6 +867,23 @@ async function testSecurityPosture() {
       0,
       `anon has no direct grant on ${table}`,
     );
+  }
+  for (const table of [
+    "content_publication",
+    "content_version",
+    "appearance_publication",
+    "seo_publication",
+  ]) {
+    for (const operation of ["INSERT", "UPDATE", "DELETE"]) {
+      assert.equal(
+        await count(
+          "select has_table_privilege('authenticated', $1, $2)::int",
+          [`app.${table}`, operation],
+        ),
+        0,
+        `${table} ${operation} is reserved for the publication functions`,
+      );
+    }
   }
   assert.equal(
     await count(

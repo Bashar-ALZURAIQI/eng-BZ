@@ -2546,6 +2546,12 @@ export type Database = {
         };
         Returns: boolean;
       };
+      is_live_portrait_derivative: {
+        Args: {
+          p_asset_id: string;
+        };
+        Returns: boolean;
+      };
       is_owner: {
         Args: {
           [_ in never]: never;
