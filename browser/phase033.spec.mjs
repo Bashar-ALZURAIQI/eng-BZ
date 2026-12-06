@@ -29,9 +29,9 @@ test("public pages retain compact headings and locale controls without publishin
       const header = page.locator(".site-header");
       const languages = header.locator(".language-list a");
       await expect(languages).toHaveText(["EN", "AR", "TR"]);
-      await expect(languages.nth(0)).toHaveAccessibleName("English");
-      await expect(languages.nth(1)).toHaveAccessibleName("العربية");
-      await expect(languages.nth(2)).toHaveAccessibleName("Türkçe");
+      await expect(languages.nth(0)).toHaveAccessibleName("EN English");
+      await expect(languages.nth(1)).toHaveAccessibleName("AR العربية");
+      await expect(languages.nth(2)).toHaveAccessibleName("TR Türkçe");
       await expect(
         header.locator('.language-list a[aria-current="page"]'),
       ).toHaveAttribute("href", route);

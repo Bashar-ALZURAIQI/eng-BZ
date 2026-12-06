@@ -37,7 +37,7 @@ export function SiteHeader({
   const languages = Object.entries(locales).map(([code, { label }]) => ({
     href: switchLocaleHref(pathname, code),
     label: code.toUpperCase(),
-    accessibleLabel: label,
+    accessibleLabel: `${code.toUpperCase()} ${label}`,
     lang: code,
     dir: "ltr" as const,
     current: code === locale ? ("page" as const) : undefined,
@@ -59,7 +59,7 @@ export function SiteHeader({
         <div className="language-compact">
           <MobileMenu
             label={locale.toUpperCase()}
-            accessibleLabel={copy.languages}
+            accessibleLabel={`${locale.toUpperCase()} ${copy.languages}`}
           >
             <Navigation label={copy.languages} links={languages} />
           </MobileMenu>
