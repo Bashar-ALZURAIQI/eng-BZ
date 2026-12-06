@@ -3243,7 +3243,12 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      allow_any_operation: {
+        Args: {
+          operations: string[];
+        };
+        Returns: boolean;
+      };
     };
     Enums: {
       [_ in never]: never;

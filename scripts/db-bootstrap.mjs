@@ -61,6 +61,19 @@ create table storage.objects (
 
 alter table storage.objects enable row level security;
 
+-- Simulate the managed Storage service's operation context. This setting
+-- belongs to the PGlite test session and is never used by the application.
+create function storage.allow_any_operation(operations text[])
+returns boolean
+language sql
+stable
+as $$
+  select coalesce(
+    current_setting('eng_bz_test.storage_operation', true) = any (operations),
+    false
+  );
+$$;
+
 grant usage on schema storage to anon, authenticated;
 grant select on storage.buckets to anon, authenticated;
 grant select on storage.objects to anon, authenticated;

@@ -61,7 +61,15 @@ async function asActor(role, sub = "") {
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [
     sub,
   ]);
+  await asStorageOperation("");
   await db.exec(`set role ${role}`);
+}
+
+async function asStorageOperation(operation) {
+  await db.query(
+    "select set_config('eng_bz_test.storage_operation', $1, false)",
+    [operation],
+  );
 }
 
 async function asPostgres() {
@@ -104,6 +112,7 @@ async function addTranslation(itemId, locale, revision, title) {
 async function seedContent() {
   await asPostgres();
   await db.exec(`
+    insert into auth.users (id) values ('${ids.authUser}');
     insert into app.owner_account (id, auth_user_id, display_name, is_active)
     values
       ('${ids.account}', '${ids.authUser}', 'Repository Owner', true),
@@ -623,6 +632,26 @@ async function testSeoAndSiteSettings() {
   assert.deepEqual(restoredSeo.rows[0].config, seoBaseline);
 
   await asPostgres();
+  const deletedItem = await db.query(
+    "insert into app.content_item (kind, slug) values ('project', 'deleted-draft') returning id",
+  );
+  const deletedId = deletedItem.rows[0].id;
+  await db.query(
+    `insert into app.seo_redirect (source_path, target_path, content_item_id)
+     values ('/en/retired-draft', '/en/projects/deleted-draft', $1)`,
+    [deletedId],
+  );
+  await asActor("authenticated", ids.authUser);
+  await db.query("delete from app.content_item where id = $1", [deletedId]);
+  await asActor("anon");
+  assert.equal(
+    await count(
+      "select count(*) from public.public_seo_redirects where source_path = '/en/retired-draft'",
+    ),
+    0,
+    "deleting a draft cannot turn its redirect into a standalone public redirect",
+  );
+  await asPostgres();
   console.log(
     "SEO Studio versioning, privacy exclusion and site settings verified.",
   );
@@ -651,6 +680,7 @@ async function testPortraitAndShareLinks() {
   );
   const portraitObject =
     "select count(*) from storage.objects where name = 'public/portrait-derivative.webp'";
+  await asStorageOperation("object.get_authenticated");
   assert.equal(
     await count(portraitObject),
     0,
@@ -670,6 +700,7 @@ async function testPortraitAndShareLinks() {
   );
   assert.equal(livePortrait.rows.length, 1);
   assert.equal(livePortrait.rows[0].media_asset_id, ids.portraitDerivative);
+  await asStorageOperation("object.get_authenticated");
   assert.equal(
     await count(portraitObject),
     1,
@@ -700,6 +731,7 @@ async function testPortraitAndShareLinks() {
     0,
     "withdrawn portrait disappears immediately from public_portrait",
   );
+  await asStorageOperation("object.get_authenticated");
   assert.equal(
     await count(portraitObject),
     0,
@@ -961,6 +993,21 @@ async function testSecurityPosture() {
     /owner authorization required/i,
     "unrelated authenticated user cannot call restore_default_appearance",
   );
+  await asPostgres();
+  await db.query("insert into auth.users (id) values ($1)", [
+    ids.unrelatedAuthUser,
+  ]);
+  await db.query(
+    `insert into app.owner_account (auth_user_id, display_name, role)
+     values ($1, 'Fixture Editor', 'editor')`,
+    [ids.unrelatedAuthUser],
+  );
+  await asActor("authenticated", ids.unrelatedAuthUser);
+  assert.equal(
+    await count("select app.is_owner()::int"),
+    0,
+    "editors have no owner authority",
+  );
 
   // Storage isolation & media derivative withdrawal
   await asPostgres();
@@ -972,6 +1019,20 @@ async function testSecurityPosture() {
            ('eng-bz-shared-documents', 'shared/transcript.pdf')
   `);
   await asActor("anon");
+  for (const operation of [
+    "",
+    "object.list",
+    "object.sign",
+    "object.sign_many",
+  ]) {
+    await asStorageOperation(operation);
+    assert.equal(
+      await count("select count(*) from storage.objects"),
+      0,
+      `anonymous storage does not authorize ${operation || "unspecified operation"}`,
+    );
+  }
+  await asStorageOperation("object.get_authenticated");
   const objects = await db.query("select bucket_id, name from storage.objects");
   assert.equal(
     objects.rows.length,
@@ -981,6 +1042,7 @@ async function testSecurityPosture() {
   assert.equal(objects.rows[0].bucket_id, "eng-bz-public-media");
 
   await asActor("authenticated", ids.unrelatedAuthUser);
+  await asStorageOperation("object.get_authenticated");
   const unauthObjects = await db.query(
     "select bucket_id, name from storage.objects",
   );
@@ -998,6 +1060,7 @@ async function testSecurityPosture() {
     where id = '${ids.publicMedia}';
   `);
   await asActor("anon");
+  await asStorageOperation("object.get_authenticated");
   assert.equal(
     await count("select count(*) from storage.objects"),
     0,
@@ -1009,6 +1072,14 @@ async function testSecurityPosture() {
     ]),
     0,
     "withdrawing public derivative immediately removes it from public_media",
+  );
+  await asPostgres();
+  await db.query("delete from auth.users where id = $1", [ids.authUser]);
+  await asActor("authenticated", ids.authUser);
+  assert.equal(
+    await count("select app.is_owner()::int"),
+    0,
+    "stale claims for a deleted Auth user do not retain owner authority",
   );
 
   console.log(
