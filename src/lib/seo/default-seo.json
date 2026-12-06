@@ -1,0 +1,229 @@
+{
+  "schemaVersion": 1,
+  "baseline": "phase-04",
+  "indexingPolicy": {
+    "allowIndexing": false,
+    "environment": "development",
+    "verifiedDomain": null,
+    "searchConsoleVerified": false,
+    "bingVerified": false
+  },
+  "identity": {
+    "brand": "eng.BZ",
+    "canonicalNames": {
+      "en": "Bashar Alzuraiqi",
+      "ar": "بشار الزريقي",
+      "tr": "Bashar Alzuraiqi"
+    },
+    "roleLabel": {
+      "en": "Computer Engineering Student",
+      "ar": "طالب هندسة حاسوب",
+      "tr": "Bilgisayar Mühendisliği Öğrencisi"
+    },
+    "institution": {
+      "en": "Atatürk University",
+      "ar": "جامعة أتاتورك",
+      "tr": "Atatürk Üniversitesi"
+    },
+    "alternateSpellings": [
+      "Bashar Alzuraiqi",
+      "بشار الزريقي",
+      "eng.BZ",
+      "Bashar Alzuraiqi Computer Engineering",
+      "Bashar Alzuraiqi Atatürk University",
+      "Bashar Alzuraiqi Atatürk Üniversitesi",
+      "Bashar Alzuraiqi Bilgisayar Mühendisliği",
+      "بشار الزريقي هندسة الحاسوب",
+      "بشار الزريقي جامعة أتاتورك"
+    ],
+    "sameAs": [
+      "https://github.com/Bashar-ALZURAIQI",
+      "https://www.linkedin.com/in/bashar-alzuraiqi/"
+    ]
+  },
+  "siteDefaults": {
+    "titleTemplate": {
+      "en": "{title} | eng.BZ",
+      "ar": "{title} | eng.BZ",
+      "tr": "{title} | eng.BZ"
+    },
+    "defaultDescription": {
+      "en": "I study computer engineering and explore how software can solve practical problems.",
+      "ar": "أدرس هندسة الحاسوب وأستكشف كيف يمكن للبرمجيات أن تحلّ مشكلات عملية.",
+      "tr": "Bilgisayar mühendisliği okuyorum ve yazılımın günlük sorunlara nasıl çözüm sunabileceğini araştırıyorum."
+    },
+    "socialImage": "/social-preview",
+    "twitterCard": "summary_large_image"
+  },
+  "routes": [
+    {
+      "route": "home",
+      "path": "",
+      "indexable": false,
+      "sitemapEligible": true,
+      "socialImage": "/social-preview",
+      "translations": {
+        "en": {
+          "origin": "owner_manual",
+          "title": "Bashar Alzuraiqi",
+          "description": "Computer Engineering Student at Atatürk University. Engineering, research, software systems and verified work."
+        },
+        "ar": {
+          "origin": "owner_manual",
+          "title": "بشار الزريقي",
+          "description": "طالب هندسة حاسوب في جامعة أتاتورك. الهندسة، البحث العلمي، الأنظمة البرمجية والأعمال الموثقة."
+        },
+        "tr": {
+          "origin": "owner_manual",
+          "title": "Bashar Alzuraiqi",
+          "description": "Atatürk Üniversitesi Bilgisayar Mühendisliği Öğrencisi. Mühendislik, araştırma ve yazılım çalışmaları."
+        }
+      }
+    },
+    {
+      "route": "about",
+      "path": "/about",
+      "indexable": false,
+      "sitemapEligible": true,
+      "socialImage": "/social-preview",
+      "translations": {
+        "en": {
+          "origin": "owner_manual",
+          "title": "About",
+          "description": "Academic background, technical skills, languages and engineering focus of Bashar Alzuraiqi."
+        },
+        "ar": {
+          "origin": "owner_manual",
+          "title": "نبذة",
+          "description": "الخلفية الأكاديمية والمهارات التقنية واللغات والاهتمامات الهندسية لبشار الزريقي."
+        },
+        "tr": {
+          "origin": "owner_manual",
+          "title": "Hakkımda",
+          "description": "Bashar Alzuraiqi’nin akademik geçmişi, teknik becerileri, dilleri ve mühendislik odağı."
+        }
+      }
+    },
+    {
+      "route": "projects",
+      "path": "/projects",
+      "indexable": false,
+      "sitemapEligible": true,
+      "socialImage": "/social-preview",
+      "translations": {
+        "en": {
+          "origin": "owner_manual",
+          "title": "Projects",
+          "description": "Selected software engineering and computer engineering projects with verified evidence."
+        },
+        "ar": {
+          "origin": "owner_manual",
+          "title": "المشاريع",
+          "description": "مشاريع مختارة في هندسة البرمجيات وهندسة الحاسوب مع شواهد موثقة."
+        },
+        "tr": {
+          "origin": "owner_manual",
+          "title": "Projeler",
+          "description": "Doğrulanmış kanıtlarla seçilmiş yazılım ve bilgisayar mühendisliği projeleri."
+        }
+      }
+    },
+    {
+      "route": "research",
+      "path": "/research",
+      "indexable": false,
+      "sitemapEligible": true,
+      "socialImage": "/social-preview",
+      "translations": {
+        "en": {
+          "origin": "owner_manual",
+          "title": "Research",
+          "description": "Research interests, experiments, ongoing studies and technical publications."
+        },
+        "ar": {
+          "origin": "owner_manual",
+          "title": "البحث",
+          "description": "الاهتمامات البحثية والتجارب والدراسات الجارية والمنشورات التقنية."
+        },
+        "tr": {
+          "origin": "owner_manual",
+          "title": "Araştırma",
+          "description": "Araştırma ilgi alanları, deneyler, devam eden çalışmalar ve teknik yayınlar."
+        }
+      }
+    },
+    {
+      "route": "credentials",
+      "path": "/credentials",
+      "indexable": false,
+      "sitemapEligible": true,
+      "socialImage": "/social-preview",
+      "translations": {
+        "en": {
+          "origin": "owner_manual",
+          "title": "Credentials",
+          "description": "Verified certificates, academic honors, training records and achievements."
+        },
+        "ar": {
+          "origin": "owner_manual",
+          "title": "الشهادات",
+          "description": "الشهادات الموثقة والتكريمات الأكاديمية والتدريب والإنجازات."
+        },
+        "tr": {
+          "origin": "owner_manual",
+          "title": "Belgeler",
+          "description": "Doğrulanmış sertifikalar, akademik başarılar, eğitimler ve belgeler."
+        }
+      }
+    },
+    {
+      "route": "journey",
+      "path": "/journey",
+      "indexable": false,
+      "sitemapEligible": true,
+      "socialImage": "/social-preview",
+      "translations": {
+        "en": {
+          "origin": "owner_manual",
+          "title": "Journey",
+          "description": "Chronological academic, technical, leadership and community timeline."
+        },
+        "ar": {
+          "origin": "owner_manual",
+          "title": "المسيرة",
+          "description": "السجل الزمني للمحطات الأكاديمية والتقنية والقيادية والمجتمعية."
+        },
+        "tr": {
+          "origin": "owner_manual",
+          "title": "Yolculuk",
+          "description": "Akademik, teknik, liderlik ve topluluk kilometre taşlarının kronolojisi."
+        }
+      }
+    },
+    {
+      "route": "contact",
+      "path": "/contact",
+      "indexable": false,
+      "sitemapEligible": true,
+      "socialImage": "/social-preview",
+      "translations": {
+        "en": {
+          "origin": "owner_manual",
+          "title": "Contact",
+          "description": "Approved professional and academic contact channels for Bashar Alzuraiqi."
+        },
+        "ar": {
+          "origin": "owner_manual",
+          "title": "التواصل",
+          "description": "قنوات التواصل المهنية والأكاديمية المعتمدة لبشار الزريقي."
+        },
+        "tr": {
+          "origin": "owner_manual",
+          "title": "İletişim",
+          "description": "Bashar Alzuraiqi için onaylı profesyonel ve akademik iletişim kanalları."
+        }
+      }
+    }
+  ],
+  "redirects": []
+}

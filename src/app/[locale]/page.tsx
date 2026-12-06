@@ -18,6 +18,12 @@ import { isLocale } from "../../lib/locales";
 import { messages } from "../../lib/messages";
 import { defaultMotion } from "../../lib/motion";
 import { motionCopy } from "../../lib/motion-copy";
+import { defaultSeoConfig, resolveSiteOrigin } from "../../lib/seo/seo";
+import {
+  buildProfilePageJsonLd,
+  buildWebsiteJsonLd,
+  serializeJsonLd,
+} from "../../lib/seo/structured-data";
 import { localeHref, site } from "../../lib/site";
 
 export default async function Home({
@@ -40,9 +46,24 @@ export default async function Home({
   const credentials = contentRepository.listCredentials();
 
   const displayName = localize(profile.name, locale);
+  const siteOrigin = resolveSiteOrigin();
+  const websiteJsonLd = serializeJsonLd(
+    buildWebsiteJsonLd(siteOrigin, locale, defaultSeoConfig),
+  );
+  const profileJsonLd = serializeJsonLd(
+    buildProfilePageJsonLd(siteOrigin, locale, defaultSeoConfig),
+  );
 
   return (
     <Container as="main" id="main" tabIndex={-1} className="home">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: websiteJsonLd }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: profileJsonLd }}
+      />
       <section id="home" className="hero" aria-labelledby="intro">
         <EngineeringScene
           page="home"

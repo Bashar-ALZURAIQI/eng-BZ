@@ -96,6 +96,14 @@ try {
       ),
     );
     assert.match(html, /name="robots" content="noindex, nofollow"/);
+    assert.match(html, /hrefLang="x-default"|hreflang="x-default"/i);
+    assert.match(html, /type="application\/ld\+json"/);
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(response.headers.get("x-frame-options"), "DENY");
+    assert.equal(
+      response.headers.get("referrer-policy"),
+      "strict-origin-when-cross-origin",
+    );
     assert.match(html, new RegExp(`href="/${language}/projects"`));
     assert.match(html, new RegExp(`href="/${language}/contact"`));
     if (language === "en") {
@@ -228,6 +236,21 @@ try {
       404,
     );
   }
+  const robots = await fetch(base + "/robots.txt", {
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(robots.status, 200);
+  const robotsText = await robots.text();
+  assert.match(robotsText, /Disallow:\s*\//i);
+
+  const sitemap = await fetch(base + "/sitemap.xml", {
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(sitemap.status, 200);
+  const sitemapXml = await sitemap.text();
+  assert.match(sitemapXml, /<urlset/i);
+  assert.doesNotMatch(sitemapXml, /\/admin|\/design/i);
+
   const favicon = await fetch(base + "/brand/favicon.svg");
   assert.equal(favicon.status, 200);
   assert.match(favicon.headers.get("content-type"), /image\/svg\+xml/);
