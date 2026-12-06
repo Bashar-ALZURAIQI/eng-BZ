@@ -102,6 +102,9 @@ test("development preview exercises the real templates at five content densities
   await page.goto("/en/design-layout?page=home&count=75");
   await expect(page.locator(".expertise-group")).toHaveCount(3);
   await expect(page.locator(".research-preview li")).toHaveCount(4);
+  await expect(page.locator(".research-preview .research-index")).toHaveCount(
+    4,
+  );
   await expect(page.locator(".credential-list li")).toHaveCount(4);
   await expect(page.locator(".journey-preview li")).toHaveCount(3);
   await page.goto("/en/design-layout?page=journey&count=12");

@@ -90,8 +90,11 @@ export function HomeRecordPreviews({
             }
           />
           <ol className="research-preview">
-            {research.slice(0, 4).map((record) => (
+            {research.slice(0, 4).map((record, index) => (
               <li key={record.id}>
+                <span className="research-index" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
                 <div>
                   <h3>{localize(record.title, locale)}</h3>
                   <p>{localize(record.summary, locale)}</p>
