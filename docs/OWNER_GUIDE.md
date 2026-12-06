@@ -4,7 +4,7 @@ Start the local preview with `npm run dev` and visit `/en`, `/ar`, or `/tr`. The
 
 The pulse icon in the header opens motion preferences. System follows your device setting. Reduced and Off keep the layout static. Open `/en/design-motion`, `/ar/design-motion`, or `/tr/design-motion` to try themes, page presets, motion layers, intensity, speed, density, mobile behavior and static fallbacks. These controls apply to the preview. The published home stage uses the branded placeholder pending an approved portrait.
 
-For Phase 03.2 visual review, compare `/en`, `/ar` and `/tr` at desktop and mobile widths in dark and light themes. Check hero balance, name wrapping, Arabic line height, Turkish diacritics, navigation and the footer. Confirm final visual acceptance or report the page, locale, theme and viewport for each requested adjustment.
+For Phase 03.3 visual review, compare `/en`, `/ar` and `/tr` and their six internal pages at desktop and mobile widths in dark and light themes. Check hero balance, spacing between content groups, Arabic footer alignment, Turkish glyphs and compact navigation. Use `/[locale]/design-layout` in development to review how 0, 1, 3, 12 and 75 fictional records affect layout. Confirm visual acceptance or report the page, locale, theme and viewport for each requested adjustment.
 
 Prepare editorial versions in EN, AR, and TR. Keep incomplete variants as drafts, retain shared dates and links together, and approve the complete text of each language before publication. The future owner dashboard will provide an editor tab per language.
 

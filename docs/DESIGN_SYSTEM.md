@@ -55,3 +55,13 @@ The owner reviewed the Phase 03.1 concepts and approved a **MIX — Signature Hy
 - **Concept C, modern professional minimalism, governs clarity.** Compact navigation, restrained surfaces, honest empty states and straightforward internal-page composition keep the system usable.
 
 The approved direction and font families are recorded. The final visual decision belongs to the owner after review of the implemented public routes.
+
+## Phase 03.3 adaptive composition
+
+The public shell caps at 1,328 CSS px with a 1,200 px inner reading rail. Shared section gaps scale from 32 to 64 px and related content gaps from 16 to 24 px. Readable text widths, logical inline properties and fluid heading sizes keep hierarchy consistent across the seven site groups. The homepage name can reach 64 px on wider screens and internal H1 headings can reach 44 px. Arabic uses its own line height and shaping. The four approved typefaces remain self-hosted.
+
+The two-column homepage balances the short professional introduction with the existing technical portrait stage. The content side appears first at mobile widths. Arabic places the text at inline start and the portrait at inline end. The portrait backplane retains rings and ambient cyan, with mobile sizing and separate foreground position controls ready for an approved derivative.
+
+The sticky desktop header groups seven links, compact language codes, theme and motion controls. Accessible language names begin with the visible code and include the native name. Narrow widths have disclosures with visible focus. The footer aligns each localized wordmark and description as a unit, with the original vector kept in its own direction.
+
+Use sections for shared meaning and cards for record summaries. Let content determine the height. Home combines biography and education, then conditionally shows featured projects, skills, research, credentials and Journey. Dedicated routes group records by the page's purpose and show a short, useful state when empty. `/[locale]/design-layout` exercises the same templates on fictional records during development.

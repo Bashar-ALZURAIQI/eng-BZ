@@ -4,6 +4,21 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+Phase 03.3, professional UI/UX and adaptive content layout. The owner authorized the refinement after declining visual acceptance of the Phase 03.2 layout. The approved Signature Hybrid, four public font families and original branded portrait fallback serve the actual site.
+
+- The public site keeps Home, About, Projects, Research, Credentials, Journey and Contact in EN, AR and TR. The local preview starts at `/en`, `/ar` and `/tr`.
+- The final published application tip is `ed46878`; this documentation increment follows it on public `main`. Fast-forward pushes only, with local and remote parity verified after publication. The working tree is clean after that publication.
+- Compact shared spacing and the desktop sticky header fit the content. Mobile retains the primary and language disclosures, theme and motion controls. The RTL footer keeps the intact wordmark with its Arabic description.
+- The homepage shows identity, profile and contact with approved content. Featured projects, technical expertise, research, credentials and Journey appear as their reviewed records become available. Dedicated routes provide a compact empty state and a relevant next action.
+- Inspect actual populated templates at `/[locale]/design-layout` in development. Select Home, Projects, Research, Credentials or Journey and 0, 1, 3, 12 or 75 fictional records. The route returns 404 in production for every locale. Evidence lives in ignored `test-results/phase033-evidence`.
+- Application increments are `ee0a506`, `53caef9`, `d242ec0`, `88b5440` and `ed46878`. The [accessibility repair workflow](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47608909483) passed. See the [application workflow](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/47609342860) and [progress record](PROGRESS.md). This documentation increment closes the phase.
+- Final local Lighthouse mobile samples were 99, 99 and 98. A post-fix rerun on the exact current production build measured 100, 100 and 100 (median 100) mobile and 100 desktop. Desktop performance, accessibility and best practices were 100. The comparable Phase 03.2 reruns and raw reports are recorded with the layout and browser evidence.
+- Final review covered 252 route, width and theme combinations with zero overflow and 54 additional full-page width captures. It corrected one populated-density defect in the homepage research preview and added a regression assertion. All 60 requirement IDs are preserved. The final run passes 32 unit tests and 25 of 26 browser tests, with the opt-in motion recording skipped. Both HTTP smoke modes, lint, typecheck, formatting, build and the high-severity audit pass.
+- Keep public content in the reviewed projection. All EN/AR/TR versions must be owner-authored and reviewed at the publishing revision. Shared metadata remains canonical. The portrait stays branded until an approved derivative is available.
+- The owner reviews the actual pages in both themes and on desktop and mobile before accepting the design. Begin Phase 04 only after acceptance and explicit authorization. The [database readiness notes](docs/DATABASE.md#phase-04-readiness) prepare that work.
+
+## Archived Phase 03.2 handoff
+
 - Phase: 03.2 technical closure and Phase 03.3 preparation.
 - Active agent: Codex, resuming the existing OpenCode implementation.
 - Recovered and hash-verified 22 modified tracked files, two untracked tests and 438 evidence files outside Git. The access-restricted bundle verified the local tip `807d929`. Workspace hashes were stable during the copy.
