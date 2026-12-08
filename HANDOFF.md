@@ -4,7 +4,9 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
-Phase 04 local and hosted integration are complete. Owner review and explicit authorization are required for Phase 05.
+Phase 05 is authorized and in progress. Codex verified that `main` and `origin/main` started at `50e0aed` with 51 commits and a clean working tree. The owner accepted Phase 04. The [Phase 05 implementation plan](docs/OWNER_AUTH.md) records the threat model, boundaries and verification gates. Real identity provisioning requires secure owner interaction. Phase 06 awaits separate authorization.
+
+## Archived Phase 04 handoff
 
 - Closing agent: Codex. Recovered OpenCode and Antigravity work from `cc0bef5`, which matched public `origin/main` at 49 commits. Verified a restricted external recovery copy of all 13 unpublished files and both Git diffs. OpenCode's published local integration is in `1df3914`, and the hosting evaluation is in `a0ad222`.
 - Completed real local full-stack verification with Supabase CLI 3.5.0's experimental stack backend on the native Linux runtime inside an isolated container with no published ports. PostgreSQL 17.12 applied all 18 migrations. Every listener was `127.0.0.1`; a second container on the same Docker bridge received `ECONNREFUSED` for API 54321 and database 54322. The Docker stack runtime and legacy `supabase start` were rejected because their host proxies bind `0.0.0.0`.

@@ -1,5 +1,10 @@
 # Progress
 
+## Phase 05 — Owner authentication and privacy enforcement
+
+- The owner accepted Phase 04 and authorized Phase 05. Started from clean local and public `main` at `50e0aed` with 51 commits, 19 migrations and 67 requirement IDs.
+- Defined the [Phase 05 threat model, implementation sequence and acceptance gates](docs/OWNER_AUTH.md). Owner provisioning and recovery channel approval remain owner-assisted steps.
+
 ## Phase 00 — Foundation
 
 - Verified the empty local workspace and initialized Git on `main`.

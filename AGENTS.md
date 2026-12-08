@@ -4,7 +4,7 @@ Read this file, [PROGRESS.md](PROGRESS.md), and relevant requirement IDs before 
 
 The canonical repository is [Bashar-ALZURAIQI/eng-BZ](https://github.com/Bashar-ALZURAIQI/eng-BZ), public, with `main` as the default branch. Use small tested Conventional Commits in English. Review the complete staged diff, including metadata, and run the security checks in [SECURITY.md](SECURITY.md) before every commit and push. Push tested increments to the verified repository. Use fast-forward operations and preserve existing history. Keep `PROGRESS.md` and traceability evidence current. Report results to the owner in Arabic.
 
-Work only in the authorized phase. Phase 03.3 is visually accepted and closed. Phase 04 establishes the isolated Supabase, PostgreSQL and design-configuration foundation, including typed appearance contracts and local migrations. Phase 05 begins only after Phase 04 verification and explicit owner authorization. The owner enters editorial translations manually in English, Arabic, and Turkish. Publish only complete, reviewed language versions. For every Supabase operation, follow [the isolation gate](docs/SUPABASE_ISOLATION.md).
+Work only in the authorized phase. Phase 03.3 is visually accepted and closed. The owner accepted Phase 04 and authorized Phase 05 owner authentication, security, authorization and privacy enforcement. Phase 06 requires explicit owner authorization. The owner enters editorial translations manually in English, Arabic, and Turkish. Publish only complete, reviewed language versions. For every Supabase operation, follow [the isolation gate](docs/SUPABASE_ISOLATION.md).
 
 ## Agent handoff protocol
 
