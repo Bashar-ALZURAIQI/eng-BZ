@@ -104,6 +104,7 @@ export async function enrollFactor(
   const result = await client.auth.mfa.enroll({
     factorType: "totp",
     issuer: "eng.BZ",
+    friendlyName: `eng.BZ ${factors.data.totp.length === 0 ? "primary" : "backup"} ${crypto.randomUUID().slice(0, 8)}`,
   });
   if (result.error)
     return { message: result.error.status === 429 ? "limited" : "unavailable" };

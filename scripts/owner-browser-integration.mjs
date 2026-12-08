@@ -236,6 +236,30 @@ try {
   assert.deepEqual(await protectedStatus.json(), { status: "verified" });
   assert.match(protectedStatus.headers()["cache-control"], /private.*no-store/);
   assert.equal(await page.locator(".owner-enrollment-key").count(), 0);
+  stage = "separately verified backup authenticator";
+  const factorPanel = page
+    .locator("section")
+    .filter({
+      has: page.getByRole("heading", { name: ar.factor, exact: true }),
+    });
+  await factorPanel.getByLabel(ar.code).fill(await nextPrimaryCode());
+  await factorPanel
+    .getByRole("button", { name: ar.backup, exact: true })
+    .click();
+  const backupKey = factorPanel.locator(".owner-enrollment-key");
+  await expect(backupKey).toBeVisible();
+  const backupSecret = await backupKey.textContent();
+  assert.ok(
+    backupSecret && backupSecret !== secret,
+    "Backup has its own synthetic setup key",
+  );
+  await factorPanel.getByLabel(ar.code).fill(syntheticTotp(backupSecret));
+  await factorPanel
+    .getByRole("button", { name: ar.verify, exact: true })
+    .click();
+  await expect(
+    factorPanel.getByRole("button", { name: ar.remove, exact: true }),
+  ).toBeVisible();
   stage = "localized Security Center and accessibility";
   for (const [locale, copy] of Object.entries(ownerCopy)) {
     await page.setViewportSize({
@@ -267,11 +291,9 @@ try {
   stage = "password change with fresh TOTP and current password";
   await page.goto(`${browserOrigin}/en/owner/security`);
   const en = ownerCopy.en;
-  const passwordForm = page
-    .locator("section")
-    .filter({
-      has: page.getByRole("heading", { name: en.change, exact: true }),
-    });
+  const passwordForm = page.locator("section").filter({
+    has: page.getByRole("heading", { name: en.change, exact: true }),
+  });
   const replacement = randomBytes(32).toString("base64url");
   async function submitPassword(current) {
     await passwordForm
@@ -314,7 +336,7 @@ try {
   await screenshot(page, "en-mfa-challenge");
   assert.deepEqual(policyFailures, []);
   console.log(
-    "Real production-build browser Auth: anonymous, unrelated and forged-session denial; EN/AR/TR; HttpOnly Lax; AAL1 blocked; QR and TOTP AAL2; three localized axe scans; private API; wrong-current-password denial, valid password change and current-session logout.",
+    "Real production-build browser Auth: anonymous, unrelated and forged-session denial; EN/AR/TR; HttpOnly Lax; AAL1 blocked; independent primary/backup TOTP and AAL2; three localized axe scans; private API; wrong-current-password denial, valid password change and current-session logout.",
   );
 } catch (error) {
   // Playwright's detailed errors can contain enrollment DOM and form values.

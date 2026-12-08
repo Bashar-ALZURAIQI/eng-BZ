@@ -28,6 +28,7 @@ export async function reachSyntheticAal2(client, checked, beforeVerification) {
     await client.auth.mfa.enroll({
       factorType: "totp",
       issuer: "eng.BZ synthetic tests",
+      friendlyName: `Synthetic ${crypto.randomUUID()}`,
     }),
     "enroll synthetic factor",
   );
