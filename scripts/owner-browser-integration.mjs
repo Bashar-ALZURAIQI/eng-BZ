@@ -237,11 +237,9 @@ try {
   assert.match(protectedStatus.headers()["cache-control"], /private.*no-store/);
   assert.equal(await page.locator(".owner-enrollment-key").count(), 0);
   stage = "separately verified backup authenticator";
-  const factorPanel = page
-    .locator("section")
-    .filter({
-      has: page.getByRole("heading", { name: ar.factor, exact: true }),
-    });
+  const factorPanel = page.locator("section").filter({
+    has: page.getByRole("heading", { name: ar.factor, exact: true }),
+  });
   await factorPanel.getByLabel(ar.code).fill(await nextPrimaryCode());
   await factorPanel
     .getByRole("button", { name: ar.backup, exact: true })

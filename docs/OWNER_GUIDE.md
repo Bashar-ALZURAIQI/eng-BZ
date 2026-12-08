@@ -11,3 +11,13 @@ Prepare editorial versions in EN, AR, and TR. Keep incomplete variants as drafts
 Run the preview from the [README](../README.md). For subsequent phases, approve changes to brand assets, public content and release scope. Provide the original CV through a private channel and supply the actual portrait in Portrait Studio when available. Verify derivatives and visibility separately from original uploads. Keep direct contacts, unpublished records, organizational affiliations, private originals and credentials out of public Git.
 
 Use the planned draft, preview, approval, publication, and restore workflows to manage content and appearance. Review expired shares, audit entries and notification delivery periodically. Request a secure backup and conduct a restoration drill before release. Plan ownership and recovery for authentication, storage, domain and email provider accounts.
+
+## دخول المالك في المرحلة 05
+
+شغّل المعاينة من مجلد المشروع باستخدام `npm run dev -- --hostname 127.0.0.1`، ثم افتح [تسجيل الدخول بالعربية](http://127.0.0.1:3000/ar/owner/sign-in) أو [الإنجليزية](http://127.0.0.1:3000/en/owner/sign-in) أو [التركية](http://127.0.0.1:3000/tr/owner/sign-in). تظهر رسالة عدم التوفر عندما تكون مصادقة المالك غير مفعّلة في إعدادات التشغيل. تبقى معاينة الموقع العام متاحة.
+
+التسجيل العام معطّل في مشروع Supabase الشخصي المعتمد. عند التفعيل، تحقّق أولًا من قدرتك على دخول لوحة المشروع ومن وصول رسالة الاستعادة إلى قناتك المعتمدة. أنشئ الحساب من قسم Authentication في اللوحة باستخدام كلمة مرور فريدة محفوظة في مدير كلمات المرور. يضيف مشرف المشروع معرّف Auth الثابت إلى `app.owner_account` بدور `owner` وحالة نشطة، بعد مطابقة الهوية. تتطلب المعاينة المتصلة بالمشروع أصل HTTPS معتمدًا ومطابقًا لقيمة `ENG_BZ_AUTH_ORIGIN`. أبقِ بيانات الاعتماد ومفاتيح الإعداد خارج المحادثات والمستودع.
+
+سجّل الدخول، وأضف تطبيق مصادقة بمسح رمز QR أو بإدخال المفتاح يدويًا، ثم أدخل الرمز المؤقت. أضف تطبيقًا احتياطيًا على جهاز آخر تملكه. يعرض [مركز الأمان](http://127.0.0.1:3000/ar/owner/security) حالة جلستك وعوامل المصادقة ونشاط الأمان المتاح. يمكنك تسجيل الخروج من الجلسة الحالية، أو إلغاء الجلسات الأخرى أو جميعها، وتغيير كلمة المرور من المركز. تتطلب الإجراءات الحساسة رمزًا حديثًا من تطبيق المصادقة.
+
+عند فقدان جهاز، استخدم تطبيق المصادقة الاحتياطي. عند فقدان جميع الأجهزة، استخدم قناة الاتصال الآمنة التي تحققت منها مسبقًا مع مشرف المشروع لإثبات هويتك، وإلغاء الجلسات، واستعادة الوصول. تعتمد استعادة كلمة المرور على التحقق من وصول البريد. تشمل قيود الخطة المجانية إتاحة ميزات فحص كلمات المرور المسرّبة وحدود الإرسال. [خطوات التفعيل والاستعادة](OWNER_AUTH.md#account-setup-and-recovery).

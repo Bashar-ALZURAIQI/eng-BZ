@@ -13,6 +13,8 @@ Use cryptographically random share tokens and store hashes. Check expiry, revoca
 
 Enforce policy on the server and at database and storage boundaries. Private data must be excluded from HTML, RSC payloads, API responses, direct object access, metadata, public search and sitemap, AI retrieval, analytics, error output, logs, browser and PWA caches, and Git. Protected responses use no-store semantics and access is exercised with negative tests.
 
+An active owner with AAL2 and a live session is required for owner-only private records, publication and Storage operations. Shared cache bypass applies to owner routes and the status API. The owner sees the QR image and manual setup key only during a private enrollment response. These transient credentials belong in no screenshot, log, audit record, persistent browser store or shared cache. Public pages retain anonymous access and the existing derivative and publication rules. [Owner authentication](OWNER_AUTH.md).
+
 Original portrait uploads, transparent source variants and CV originals remain in private storage. Serve only derivatives approved for a given page or audience. Strip metadata where appropriate and never expose original paths in public configuration.
 
 ## Phase 04 policy evidence

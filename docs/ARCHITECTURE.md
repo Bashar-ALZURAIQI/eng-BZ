@@ -1,5 +1,7 @@
 # Architecture
 
+Phase 05 adds a server-only owner SSR client and a request-scoped authorization contract for pages, route handlers and mutations. Public anonymous reads and trusted operator provisioning have separate clients and credentials. AAL1 permits enrollment and verification. AAL2 with a live session gates owner content, publication and Storage in PostgreSQL. This boundary remains in force independently of Next.js proxy routing. [Owner authentication](OWNER_AUTH.md).
+
 Use one Next.js App Router application with TypeScript strict mode, React server components by default, and Tailwind CSS backed by shared theme tokens. Keep routes and rendering in `src/app`, components in `src/components`, and framework-light policy and presentation contracts in `src/lib`. Phase 00 renders English, Arabic and Turkish from typed dictionaries and approved public identity data.
 
 As application features arrive, put authorization, publication policy, validation, and persistence at server boundaries. Route handlers and server actions share the same policy decisions. Public routes read minimal, explicitly allowed projections. Admin writes resolve the verified owner and required session assurance before persistence. Design input schemas with Zod or an equivalent when write surfaces are implemented.

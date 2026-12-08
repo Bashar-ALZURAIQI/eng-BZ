@@ -8,4 +8,6 @@ Use Node.js 24 and npm. Run `npm ci`, enable the Git hooks with `git config --lo
 
 Run `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test`, `npm run build`, and `npm run test:smoke`. The browser suite runs with `npm run test:browser` after installing Chromium. See [testing](docs/TESTING.md) for the full workflow.
 
+Owner sign-in starts at `/en/owner/sign-in`, `/ar/owner/sign-in` or `/tr/owner/sign-in`. The ordinary local preview keeps owner authentication disabled. The isolated production-build Auth exercise and real owner activation steps are in the [owner authentication guide](docs/OWNER_AUTH.md).
+
 The canonical source is [Bashar-ALZURAIQI/eng-BZ](https://github.com/Bashar-ALZURAIQI/eng-BZ), public on `main`. See [SECURITY.md](SECURITY.md) before contributing. See [PROGRESS.md](PROGRESS.md), [ROADMAP.md](ROADMAP.md), and the [requirements index](docs/REQUIREMENTS.md) for project status.

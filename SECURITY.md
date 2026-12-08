@@ -7,3 +7,5 @@ After cloning, enable the repository hooks with `git config --local core.hooksPa
 If sensitive material enters Git, stop publication, revoke or rotate exposed credentials, and coordinate an audited removal with the owner. Deleting a file in a later commit leaves the prior objects in history. Every previously private repository needs a full review of all refs and history before visibility changes.
 
 Application security plans live in [docs/PRIVACY_MODEL.md](docs/PRIVACY_MODEL.md) and [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). Hosted isolation, Storage/CDN, signed-URL expiry, and Security Advisor evidence are recorded in [docs/SUPABASE_ISOLATION.md](docs/SUPABASE_ISOLATION.md) and [docs/PRIVACY_MODEL.md](docs/PRIVACY_MODEL.md). Report suspected sensitive disclosure privately to the owner.
+
+Phase 05 security boundaries, provider limits and the account recovery procedure are documented in [Owner authentication and security](docs/OWNER_AUTH.md). Keep screenshots and browser evidence outside Git. Redact enrollment QR images and manual setup keys before capture, including synthetic test factors.

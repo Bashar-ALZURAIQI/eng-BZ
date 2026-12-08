@@ -2,6 +2,8 @@
 
 The Phase 00 deliverable is the local preview and public GitHub source under `Bashar-ALZURAIQI/eng-BZ` on `main`. GitHub Actions verifies source quality. Preview pages use noindex until explicitly released.
 
+For Phase 14, verify a Node-compatible Next.js runtime for the owner proxy and server actions, an exact `ENG_BZ_AUTH_ORIGIN`, unmodified `Set-Cookie` headers, and shared-cache bypass for `/api/owner/*` and each localized `/owner` route. Keep `ENG_BZ_AUTH_LOCAL` off in every hosted runtime. Rehearse sign-in, refresh, TOTP, private responses, HSTS and ingress throttling on the selected provider before changing public DNS. Callback URLs require separate validation if any email-based recovery flow is added. [Owner runtime contract](OWNER_AUTH.md#runtime-and-sessions).
+
 Vercel is the proposed Phase 14 deployment candidate. No provider is selected in Phase 04. Keep production, preview and development configuration distinct, use environment-scoped server credentials, and verify isolation before each migration. The domain is configurable. `eng.basharalzuraiqi.com` is a proposal requiring owner approval and domain control verification.
 
 ## Phase 14 hosting evaluation
