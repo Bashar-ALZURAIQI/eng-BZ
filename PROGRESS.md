@@ -5,6 +5,7 @@
 - The owner accepted Phase 04 and authorized Phase 05. Started from clean local and public `main` at `50e0aed` with 51 commits, 19 migrations and 67 requirement IDs.
 - Defined the [Phase 05 threat model, implementation sequence and acceptance gates](docs/OWNER_AUTH.md). Owner provisioning and recovery channel approval remain owner-assisted steps.
 - Added migration `20261208100807` for live owner-session and assurance checks, protected allowlist and audit writes, and an assurance-gated security activity projection. PostgreSQL verification reapplied all 20 migrations. The isolated native runtime passed Auth, AAL1 and AAL2, RLS, publishing, Storage, signed links, revocation, activity and disabled-registration checks. Hosted migration preview identified this single new migration on the approved project.
+- Added localized owner sign-in, authenticator enrollment, recovery guidance, an authenticated workspace and Security Center. Chromium against the production build and native Supabase passed fictional sign-in, unrelated and invalid-session denials, AAL1 blocking, TOTP AAL2, wrong-current-password denial, valid password change and current-session sign-out. The authorized `/api/owner/session` returns a minimal status under private no-store semantics. Masked screenshots are retained locally.
 
 ## Phase 00 — Foundation
 

@@ -7,6 +7,7 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 Phase 05 is authorized and in progress. Codex verified that `main` and `origin/main` started at `50e0aed` with 51 commits and a clean working tree. The owner accepted Phase 04. The [Phase 05 implementation plan](docs/OWNER_AUTH.md) records the threat model, boundaries and verification gates. Real identity provisioning requires secure owner interaction. Phase 06 awaits separate authorization.
 
 - Published the documentation baseline in `9fc2584`. Phase 05's database increment passed all 20 migrations under `db:verify` and under the unlinked loopback-native PostgreSQL 17.12 service. Real local checks passed for AAL1 denial, TOTP AAL2, public RLS, private Storage, provider audit projection, other/global sign-out, signed URL expiry and disabled registration. `db push --dry-run` identified only migration `20261208100807` after verifying the dedicated hosted identity. The current work is production-build browser verification and the authorized hosted rehearsal.
+- Published `e9a3298` and `19e03e4`. The second increment moved Auth-table privilege elevation out of Data API schemas while retaining public invoker RPC guards. The authorized hosted exercise and cleanup passed on all 21 migrations with zero clean-state Security and Health findings. The localized production-build Chromium exercise passed, including correct and incorrect current-password handling. Owner-only provisioning remains pending.
 
 ## Archived Phase 04 handoff
 

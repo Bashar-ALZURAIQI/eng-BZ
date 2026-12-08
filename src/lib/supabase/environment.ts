@@ -31,9 +31,13 @@ function isPublicApiKey(value: string): boolean {
   }
 }
 
-const anonKey = z.string().min(20).max(8192).refine(isPublicApiKey, {
-  message: "A public anon/publishable key is required, never a secret key.",
-});
+export const supabasePublicKey = z
+  .string()
+  .min(20)
+  .max(8192)
+  .refine(isPublicApiKey, {
+    message: "A public anon/publishable key is required, never a secret key.",
+  });
 
 export const supabaseEnvironmentSchema = z
   .strictObject({
@@ -41,7 +45,7 @@ export const supabaseEnvironmentSchema = z
     SUPABASE_PROJECT_REF: z.string().regex(/^[a-z0-9]{20}$/, {
       message: "Must be the owner-verified project reference.",
     }),
-    SUPABASE_ANON_KEY: anonKey,
+    SUPABASE_ANON_KEY: supabasePublicKey,
   })
   .refine(
     ({ SUPABASE_URL, SUPABASE_PROJECT_REF }) =>

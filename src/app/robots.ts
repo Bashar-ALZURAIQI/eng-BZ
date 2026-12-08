@@ -22,6 +22,9 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/api/",
         "/admin/",
+        "/en/owner",
+        "/ar/owner",
+        "/tr/owner",
         "/en/design",
         "/ar/design",
         "/tr/design",

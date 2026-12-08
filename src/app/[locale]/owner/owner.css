@@ -1,0 +1,89 @@
+.owner-surface {
+  max-inline-size: 37rem;
+  min-block-size: 65vh;
+  padding-block: clamp(2rem, 6vw, 5rem);
+  overflow-wrap: anywhere;
+}
+
+.owner-surface--wide {
+  max-inline-size: 70rem;
+}
+
+.owner-surface header,
+.owner-panel,
+.owner-form,
+.owner-form label,
+.owner-activity {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.owner-surface header,
+.owner-surface > .owner-message {
+  margin-block-end: var(--space-6);
+}
+
+.owner-grid {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-5);
+}
+
+.owner-panel {
+  justify-items: stretch;
+  padding: clamp(1rem, 3.3vw, 2rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.owner-form input:not([type="hidden"]),
+.owner-form select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-page);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.owner-form .ui-button {
+  justify-self: start;
+}
+
+.owner-message:empty {
+  margin: 0;
+  block-size: 0;
+}
+
+.owner-message:not(:empty) {
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 2px solid var(--color-link);
+  color: var(--color-text);
+  background: var(--color-surface-alt);
+}
+
+.owner-enrollment-qr {
+  max-inline-size: 100%;
+  block-size: auto;
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  background: #fff;
+}
+
+.owner-enrollment-key {
+  display: block;
+  user-select: all;
+}
+
+.owner-activity li {
+  display: grid;
+  padding-block-end: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+}
