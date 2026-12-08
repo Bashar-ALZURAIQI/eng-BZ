@@ -26,7 +26,7 @@ Review WCAG 2.2 AA, Core Web Vitals, responsive mobile/tablet/desktop, rendering
 
 ## Phase 04 local database, SEO and theme tests
 
-`npm run db:verify` applies all 18 ordered migrations to PGlite, then runs positive and negative tests:
+`npm run db:verify` applies all 19 ordered migrations to PGlite, then runs positive and negative tests:
 
 - canonical items, organizations, articles, translations, revision-specific reviews and atomic three-locale publication;
 - immutable translations and approvals after publication or withdrawal, blocked direct publication pointer writes and rejected stale or non-manual revisions;
@@ -46,8 +46,12 @@ The committed `supabase/config.jsonc` and `supabase/supabase.lock` pin the local
 npx supabase@3.5.0 status --output-format json | npm run db:integration
 ```
 
-The suite refuses a linked project or a non-loopback URL, compares all 18 migration IDs, checks the catalog, and creates synthetic Auth users to exercise the real Data API and Storage services. It covers anonymous and unrelated-user denials, owner authorization, EN/AR/TR atomic publication and withdrawal, appearance/SEO draft-publish-restore, private originals, approved derivatives, blocked listing and signing, withdrawal, restricted-share expiry, revocation and redemption limits, and signed-URL lifetime. It locates the stack's bundled `psql` when `SUPABASE_HOME` is set, otherwise `PSQL` or `PATH`. Keep execution isolated and do not publish the Docker runtime's host proxy, which binds `0.0.0.0`; the native runtime binds `127.0.0.1`.
+The suite refuses a linked project or a non-loopback URL, compares every migration ID from the checkout, checks the catalog, and creates synthetic Auth users to exercise the real Data API and Storage services. It covers anonymous and unrelated-user denials, owner authorization, EN/AR/TR atomic publication and withdrawal, appearance/SEO draft-publish-restore, private originals, approved derivatives, blocked listing and signing, withdrawal, restricted-share expiry, revocation and redemption limits, and signed-URL lifetime. It locates the stack's bundled `psql` when `SUPABASE_HOME` is set, otherwise `PSQL` or `PATH`. Keep execution isolated and do not publish the Docker runtime's host proxy, which binds `0.0.0.0`; the native runtime binds `127.0.0.1`.
 
 The appearance, SEO and adapter unit suites reject injected CSS strings, low-contrast palettes, duplicate sections or overrides, unapproved portrait derivatives, non-production/unverified SEO indexing, misleading student role labels, script-escaping payloads, non-HTTPS URLs, secret/service-role keys and silent production fallback. HTTP smokes also verify `/robots.txt`, `/sitemap.xml`, `x-default` hreflang, JSON-LD and baseline security headers.
 
 `browser/phase04.spec.mjs` checks the compact icon theme control in EN, AR and TR at 320, 390, 768, 1024, 1440 and 1920 px. It verifies the absence of a `<select>`, localized accessible names, one checked option, persistence after reload, system color-scheme following, keyboard arrow selection, Escape close and focus return, zero horizontal overflow and targeted axe results.
+
+### Hosted integration verification
+
+`npm run db:hosted` (`scripts/db-hosted-integration.mjs`) executes against the verified personal project `eng-bz-platform` (`dmzpwdivmcpdujscsnow`) using the isolated `SUPABASE_HOME` profile YAML and direct Windows-safe CLI execution (no `shell: true`). By default it uses read-only queries and verifies all 19 hosted migrations, 57 RLS tables, 82 validated foreign keys, 31 `security_invoker` views, 5 private buckets, all `app` functions with `search_path = ''`, cleanup and advisors. With separate authorization for synthetic writes, `npm run db:hosted -- --exercise` exercises Auth/Data API/Storage isolation, atomic EN/AR/TR publication and withdrawal, appearance/SEO baseline restoration, CDN and signed-URL lifetime on withdrawal, Security/Health/Performance Advisors, application connectivity (`readSupabaseEnvironment`, project-reference guard, `createSupabasePublicReader`, `fetchPublishedAppearance`, `fetchPublishedSeo`), and FK-ordered cleanup back to zero synthetic records.

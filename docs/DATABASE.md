@@ -71,26 +71,27 @@ The local verification harness creates minimal stand-ins for `auth.uid()` and th
 
 ### Migration order
 
-| Order | Migration                                                | Purpose                                                                                          |
-| ----- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1     | `20261206090000_schemas_and_types.sql`                   | Schemas, roles, enums, updated-at trigger and visibility/locale helpers                          |
-| 2     | `20261206090100_owner_account.sql`                       | Trusted owner allowlist, `is_owner()` and `current_account_id()`                                 |
-| 3     | `20261206090200_media_and_documents.sql`                 | Media metadata, localized alt text, documents, share links and redemptions                       |
-| 4     | `20261206090300_content_lifecycle.sql`                   | Canonical items, revisions, reviews, versions, publication and profile data                      |
-| 5     | `20261206090400_domains.sql`                             | Typed domain extensions, technologies, metrics, evidence and kind guards                         |
-| 6     | `20261206090500_appearance.sql`                          | Appearance presets, revisions, sections, featured content, overrides and assets                  |
-| 7     | `20261206090600_operations.sql`                          | CV metadata, contact intake, audit events, backups, imports and AI provenance                    |
-| 8     | `20261206090700_publishing_functions.sql`                | Revision guards, atomic content publication, appearance publish/draft/restore                    |
-| 9     | `20261206090800_security.sql`                            | Deny-by-default grants, owner policies and public RLS projections                                |
-| 10    | `20261206090900_public_views.sql`                        | Filtered `security_invoker` views for content, profile, media and appearance                     |
-| 11    | `20261206091000_storage.sql`                             | Private buckets and object policies                                                              |
-| 12    | `20261206091100_default_appearance.sql`                  | Published Phase 03.3 baseline generated from the typed JSON contract                             |
-| 13    | `20261206091200_organizations_and_articles.sql`          | Normalized `organization` entity, FK links and `article` domain extension                        |
-| 14    | `20261206091300_site_settings_seo_and_portrait.sql`      | Site settings, SEO Studio revisions/redirects, Portrait Studio and share redeem                  |
-| 15    | `20261206091400_extended_security_and_views.sql`         | RLS, least-privilege grants and 15 additional `security_invoker` public views                    |
-| 16    | `20261206092259_publication_revision_guards.sql`         | Owner-checked publication writes, immutable editorial revisions and draft-only studio edits      |
-| 17    | `20261206092300_portrait_and_share_access.sql`           | Live portrait binding for public reads, original-file boundaries and restricted asset redemption |
-| 18    | `20261206092654_storage_owner_and_redirect_policies.sql` | Operation-scoped Storage reads, owner-only authority and redirect cleanup                        |
+| Order | Migration                                                | Purpose                                                                                                  |
+| ----- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 1     | `20261206090000_schemas_and_types.sql`                   | Schemas, roles, enums, updated-at trigger and visibility/locale helpers                                  |
+| 2     | `20261206090100_owner_account.sql`                       | Trusted owner allowlist, `is_owner()` and `current_account_id()`                                         |
+| 3     | `20261206090200_media_and_documents.sql`                 | Media metadata, localized alt text, documents, share links and redemptions                               |
+| 4     | `20261206090300_content_lifecycle.sql`                   | Canonical items, revisions, reviews, versions, publication and profile data                              |
+| 5     | `20261206090400_domains.sql`                             | Typed domain extensions, technologies, metrics, evidence and kind guards                                 |
+| 6     | `20261206090500_appearance.sql`                          | Appearance presets, revisions, sections, featured content, overrides and assets                          |
+| 7     | `20261206090600_operations.sql`                          | CV metadata, contact intake, audit events, backups, imports and AI provenance                            |
+| 8     | `20261206090700_publishing_functions.sql`                | Revision guards, atomic content publication, appearance publish/draft/restore                            |
+| 9     | `20261206090800_security.sql`                            | Deny-by-default grants, owner policies and public RLS projections                                        |
+| 10    | `20261206090900_public_views.sql`                        | Filtered `security_invoker` views for content, profile, media and appearance                             |
+| 11    | `20261206091000_storage.sql`                             | Private buckets and object policies                                                                      |
+| 12    | `20261206091100_default_appearance.sql`                  | Published Phase 03.3 baseline generated from the typed JSON contract                                     |
+| 13    | `20261206091200_organizations_and_articles.sql`          | Normalized `organization` entity, FK links and `article` domain extension                                |
+| 14    | `20261206091300_site_settings_seo_and_portrait.sql`      | Site settings, SEO Studio revisions/redirects, Portrait Studio and share redeem                          |
+| 15    | `20261206091400_extended_security_and_views.sql`         | RLS, least-privilege grants and 15 additional `security_invoker` public views                            |
+| 16    | `20261206092259_publication_revision_guards.sql`         | Owner-checked publication writes, immutable editorial revisions and draft-only studio edits              |
+| 17    | `20261206092300_portrait_and_share_access.sql`           | Live portrait binding for public reads, original-file boundaries and restricted asset redemption         |
+| 18    | `20261206092654_storage_owner_and_redirect_policies.sql` | Operation-scoped Storage reads, owner-only authority and redirect cleanup                                |
+| 19    | `20261208080000_function_search_path_hardening.sql`      | Pins `search_path = ''` on all remaining `app` helper and trigger functions (Security Advisor lint 0011) |
 
 ## Schema dictionary
 
@@ -145,9 +146,10 @@ Public views join the item, its publication revision and its translation. The tr
 ## Local verification
 
 ```text
-npm run db:verify       # PGlite: 18 migrations + lifecycle, appearance, SEO, portrait, share-link and negative RLS/storage tests
+npm run db:verify       # PGlite: 19 migrations + lifecycle, appearance, SEO, portrait, share-link and negative RLS/storage tests
 npm run db:types        # regenerate typed schema bindings
 npm run db:integration  # real local Auth, Data API, Storage, RLS and signed-URL suite; reads stack status JSON from stdin
+npm run db:hosted       # read-only hosted migration, catalog, cleanup and advisor verification
 npm test                # appearance, SEO, repository adapter and environment contracts
 ```
 
@@ -155,9 +157,9 @@ The integration suite is the real-service check. Start the isolated stack descri
 
 ## Remote gate
 
-The local migrations are not applied to any remote project. Before any remote operation the owner must verify the personal GitHub-linked Supabase account, organization, `eng-bz-platform` project and actual project reference against the [isolation gate](SUPABASE_ISOLATION.md). The Nation's Youth Union account and all of its resources remain excluded. Stop if scope is unclear.
+All 19 ordered migrations are applied to the verified personal project `eng-bz-platform` (`dmzpwdivmcpdujscsnow`, `eu-central-1`, Free plan) under organization `eng-BZ` (`amscqxuqtpzucemrgkzg`). The Nation's Youth Union account and all of its resources remain excluded.
 
-The real local Data API and Storage suite in `npm run db:integration` covers direct table access, storage object access, signed URLs, share expiry and revocation. After remote apply, repeat the same cases against the verified hosted project, including hosted CDN and cache behavior; those hosted results are not claimed here.
+The hosted synthetic exercise (`npm run db:hosted -- --exercise`) verified PostgreSQL `17.12` (`17.12.0.002`) schema, Auth, Data API, Storage, signed URLs, CDN withdrawal behavior, Security Advisor, Health Advisor, and application connectivity using synthetic records cleaned up in FK order.
 
 ## Backup and recovery
 
