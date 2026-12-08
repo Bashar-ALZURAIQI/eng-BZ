@@ -2564,6 +2564,18 @@ export type Database = {
         };
         Returns: boolean;
       };
+      owner_security_activity: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
+      };
+      owner_security_context: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: string;
+      };
       owner_session: {
         Args: {
           [_ in never]: never;

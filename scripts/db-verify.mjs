@@ -944,6 +944,13 @@ async function testSecurityPosture() {
     0,
     "anon cannot execute publishing functions",
   );
+  assert.equal(
+    await count(
+      "select count(*) from pg_proc where oid in ('public.owner_security_context()'::regprocedure, 'public.owner_security_activity()'::regprocedure) and prosecdef",
+    ),
+    0,
+    "Data API owner RPCs execute with invoker privileges",
+  );
 
   await asActor("authenticated", ids.authUser);
   assert.equal(

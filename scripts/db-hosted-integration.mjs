@@ -415,6 +415,20 @@ try {
 
     const anonymous = makeClient(anonKey);
     service = makeClient(serviceKey);
+    const authSettings = await fetch(
+      new URL("/auth/v1/settings", EXPECTED_ORIGIN),
+      {
+        headers: { apikey: anonKey },
+        redirect: "error",
+        cache: "no-store",
+      },
+    );
+    assert.ok(authSettings.ok, "Hosted Auth capability settings are readable");
+    const { disable_signup: registrationDisabled } = await authSettings.json();
+    assert.equal(typeof registrationDisabled, "boolean");
+    console.log(
+      `Hosted Auth registration disabled: ${registrationDisabled}. This exercise leaves provider settings unchanged.`,
+    );
 
     // Check all 31 Data API views anonymously and verify graphql_public exposes no content tables
     for (const view of catalog.views) {
@@ -1013,6 +1027,42 @@ try {
     );
 
     // 10. Security Advisor check while synthetic Auth users are present
+    const { session } = checked(
+      await owner.client.auth.getSession(),
+      "current hosted owner session",
+    );
+    const stale = createClient(EXPECTED_ORIGIN, anonKey, {
+      accessToken: async () => session.access_token,
+    });
+    assert.equal(
+      checked(
+        await stale.rpc("owner_security_context"),
+        "live hosted AAL2 RPC",
+      ),
+      "aal2",
+    );
+    checked(
+      await owner.client.auth.signOut({ scope: "local" }),
+      "revoke hosted current synthetic session",
+    );
+    assert.equal(
+      checked(
+        await stale.rpc("owner_security_context"),
+        "hosted revoked session denied",
+      ),
+      "denied",
+    );
+    assert.deepEqual(
+      checked(
+        await stale.rpc("owner_security_activity"),
+        "hosted revoked activity denied",
+      ),
+      [],
+    );
+    console.log(
+      "Hosted session revocation immediately denied privileged RPC access from the old token.",
+    );
+
     const secIssuesDuringRun = runSupabaseCli([
       "issues",
       `--remote=${EXPECTED_PROJECT_REF}`,
