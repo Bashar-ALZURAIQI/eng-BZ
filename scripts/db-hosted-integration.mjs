@@ -1,9 +1,9 @@
 /**
- * Hosted Phase 04 integration verification against the authorized Supabase project.
+ * Hosted integration verification against the authorized Supabase project.
  *
  * Uses the isolated personal profile under SUPABASE_HOME (never default
  * credentials, never the excluded Union account), resolves Supabase CLI 3.5.0
- * directly on Windows without shell invocation, verifies all 19 applied
+ * directly on Windows without shell invocation, verifies all applied
  * migrations and catalog invariants, exercises real hosted Auth, Data API,
  * Storage, RLS, CDN/signed-URL behavior, and Security Advisor using synthetic
  * records only, and removes every created synthetic resource in FK order.
@@ -22,6 +22,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
+import { postgresClaims, reachSyntheticAal2 } from "./synthetic-totp.mjs";
 import defaultAppearance from "../src/lib/design/default-appearance.json" with { type: "json" };
 import { fetchPublishedAppearance } from "../src/lib/design/repository.ts";
 import defaultSeo from "../src/lib/seo/default-seo.json" with { type: "json" };
@@ -80,11 +81,15 @@ function assertNoOverridingAuthEnv() {
 
 function resolveIsolatedProfile() {
   const localAppData = process.env.LOCALAPPDATA;
-  const supabaseHome =
-    process.env.SUPABASE_HOME ||
-    (localAppData ? join(localAppData, "eng-bz", "supabase") : "");
+  const expectedHome = localAppData
+    ? join(localAppData, "eng-bz", "supabase")
+    : "";
+  const supabaseHome = process.env.SUPABASE_HOME;
   assert.ok(
-    supabaseHome && existsSync(supabaseHome),
+    supabaseHome &&
+      expectedHome &&
+      supabaseHome.toLowerCase() === expectedHome.toLowerCase() &&
+      existsSync(supabaseHome),
     "Isolated SUPABASE_HOME directory is required.",
   );
   const profilePath = join(supabaseHome, "eng-bz.yaml");
@@ -317,7 +322,7 @@ try {
   assert.deepEqual(
     remoteMigrations,
     localMigrations,
-    "Hosted migration history must match all 19 local migrations.",
+    "Hosted migration history must match every local migration.",
   );
 
   // 2. Verify catalog invariants and zero pre-existing test artifacts (read-only)
@@ -505,6 +510,7 @@ try {
     const slug = `hosted-integration-${run}`;
     created.ownerAccountId = account;
     created.itemIds.push(item, privateItem);
+    let ownerClaims;
 
     const asOwnerSql = (label, statement, expectedError) =>
       runHostedSql(
@@ -512,7 +518,7 @@ try {
         `
       begin;
       set local role authenticated;
-      select set_config('request.jwt.claims', '{"sub":"${owner.id}","role":"authenticated"}', true);
+      select set_config('request.jwt.claims', '${postgresClaims(ownerClaims)}', true);
       ${statement}
       commit;
       `,
@@ -533,6 +539,65 @@ try {
     );
 
     // 5. Private-schema, privileged-function, and unauthorized write denials
+    assert.ok((await anonymous.rpc("owner_security_context")).error);
+    assert.equal(
+      checked(
+        await owner.client.rpc("owner_security_context"),
+        "owner AAL1 context",
+      ),
+      "aal1",
+    );
+    assert.equal(
+      checked(
+        await unrelated.client.rpc("owner_security_context"),
+        "unrelated Auth context",
+      ),
+      "denied",
+    );
+    checked(
+      await unrelated.client.auth.updateUser({ data: { role: "owner" } }),
+      "untrusted editable metadata fixture",
+    );
+    assert.equal(
+      checked(
+        await unrelated.client.rpc("owner_security_context"),
+        "context after editable metadata change",
+      ),
+      "denied",
+    );
+    assert.deepEqual(
+      checked(
+        await owner.client.rpc("owner_security_activity"),
+        "AAL1 security activity denial",
+      ),
+      [],
+    );
+    ownerClaims = checked(
+      await owner.client.auth.getClaims(),
+      "verify hosted password-session claims",
+    ).claims;
+    asOwnerSql(
+      "AAL1 publication denial",
+      `select app.publish_content_item('${item}', 1);`,
+      /owner authorization required/i,
+    );
+    assert.ok(
+      (
+        await owner.client.storage
+          .from("eng-bz-originals")
+          .upload(`${run}/denied.pdf`, "fictional", {
+            contentType: "application/pdf",
+          })
+      ).error,
+    );
+    ({ claims: ownerClaims } = await reachSyntheticAal2(owner.client, checked));
+    assert.equal(
+      checked(
+        await owner.client.rpc("owner_security_context"),
+        "owner AAL2 context",
+      ),
+      "aal2",
+    );
     const published = (client, id = item) =>
       client
         .from("public_content")

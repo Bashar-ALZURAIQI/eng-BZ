@@ -23,6 +23,7 @@ const ids = {
   account: "10000000-0000-4000-8000-000000000001",
   inactiveAccount: "10000000-0000-4000-8000-000000000002",
   authUser: "20000000-0000-4000-8000-000000000001",
+  authSession: "20000000-0000-4000-8000-000000000003",
   unrelatedAuthUser: "99999999-0000-4000-8000-000000000099",
   project: "30000000-0000-4000-8000-000000000001",
   education: "30000000-0000-4000-8000-000000000002",
@@ -56,10 +57,18 @@ async function applyMigrations() {
   console.log(`Applied ${migrations.length} migrations.`);
 }
 
-async function asActor(role, sub = "") {
+async function asActor(
+  role,
+  sub = "",
+  aal = "aal2",
+  session = ids.authSession,
+) {
   await db.exec("reset role");
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [
     sub,
+  ]);
+  await db.query("select set_config('request.jwt.claims', $1, false)", [
+    JSON.stringify({ role, sub, aal, session_id: session }),
   ]);
   await asStorageOperation("");
   await db.exec(`set role ${role}`);
@@ -74,7 +83,9 @@ async function asStorageOperation(operation) {
 
 async function asPostgres() {
   await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub', '', false)");
+  await db.query(
+    "select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false)",
+  );
 }
 
 async function expectError(work, pattern, label) {
@@ -113,6 +124,8 @@ async function seedContent() {
   await asPostgres();
   await db.exec(`
     insert into auth.users (id) values ('${ids.authUser}');
+    insert into auth.sessions (id, user_id, aal)
+    values ('${ids.authSession}', '${ids.authUser}', 'aal2');
     insert into app.owner_account (id, auth_user_id, display_name, is_active)
     values
       ('${ids.account}', '${ids.authUser}', 'Repository Owner', true),
@@ -938,9 +951,114 @@ async function testSecurityPosture() {
     1,
     "trusted allowlist grants ownership",
   );
+  await expectError(
+    () => db.exec("update app.owner_account set is_active = false"),
+    /permission denied/i,
+    "session cannot alter trusted assignments",
+  );
+  await expectError(
+    () =>
+      db.exec(
+        "insert into app.audit_event (action, entity_type) values ('login', 'auth')",
+      ),
+    /permission denied/i,
+    "session cannot fabricate a durable audit entry",
+  );
+
+  await asPostgres();
+  await db.query(
+    "insert into auth.audit_log_entries (payload, created_at) values ($1, now())",
+    [
+      JSON.stringify({
+        actor_id: ids.authUser,
+        action: "login",
+        actor_username: "example.invalid",
+      }),
+    ],
+  );
+  await asActor("authenticated", ids.authUser);
+  const activity = (
+    await db.query("select * from public.owner_security_activity()")
+  ).rows;
+  assert.deepEqual(Object.keys(activity[0]).sort(), ["action", "occurred_at"]);
+  assert.equal(activity[0].action, "login");
+
+  await asActor("authenticated", ids.authUser, "aal1");
+  assert.equal(
+    (await db.query("select public.owner_security_context() as state")).rows[0]
+      .state,
+    "aal1",
+  );
+  assert.equal(
+    await count("select count(*) from public.owner_security_activity()"),
+    0,
+  );
+  assert.equal(
+    await count("select count(*) from app.content_item where id = $1", [
+      ids.draftItem,
+    ]),
+    0,
+  );
+  await expectError(
+    () => db.query("select app.publish_content_item($1, 1)", [ids.draftItem]),
+    /owner authorization required/i,
+    "owner at AAL1 cannot publish",
+  );
+
+  for (const [description, alter, revert] of [
+    [
+      "downgraded session",
+      "update auth.sessions set aal = 'aal1'",
+      "update auth.sessions set aal = 'aal2'",
+    ],
+    [
+      "expired session",
+      "update auth.sessions set not_after = now() - interval '1 minute'",
+      "update auth.sessions set not_after = null",
+    ],
+    [
+      "banned identity",
+      "update auth.users set banned_until = now() + interval '1 minute'",
+      "update auth.users set banned_until = null",
+    ],
+    [
+      "soft-deleted identity",
+      "update auth.users set deleted_at = now()",
+      "update auth.users set deleted_at = null",
+    ],
+    [
+      "inactive owner",
+      `update app.owner_account set is_active = false where id = '${ids.account}'`,
+      `update app.owner_account set is_active = true where id = '${ids.account}'`,
+    ],
+  ]) {
+    await asPostgres();
+    await db.exec(alter);
+    await asActor("authenticated", ids.authUser);
+    assert.equal(await count("select app.is_owner()::int"), 0, description);
+    assert.equal(
+      await count("select count(*) from public.owner_security_activity()"),
+      0,
+      description,
+    );
+    await asPostgres();
+    await db.exec(revert);
+  }
+  for (const session of ["invalid", "20000000-0000-4000-8000-000000000004"]) {
+    await asActor("authenticated", ids.authUser, "aal2", session);
+    assert.equal(
+      (await db.query("select public.owner_security_context() as state"))
+        .rows[0].state,
+      "denied",
+    );
+  }
 
   // Unrelated authenticated user negative authorization checks
   await asActor("authenticated", ids.unrelatedAuthUser);
+  assert.equal(
+    await count("select count(*) from public.owner_security_activity()"),
+    0,
+  );
   assert.equal(
     await count("select app.is_owner()::int"),
     0,

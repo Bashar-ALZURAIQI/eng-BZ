@@ -5,9 +5,11 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { text } from "node:stream/consumers";
 import { createClient } from "@supabase/supabase-js";
+import { postgresClaims, reachSyntheticAal2 } from "./synthetic-totp.mjs";
 
 const status = JSON.parse(await text(process.stdin));
 assert.ok(!status.linked_project, "The local stack must remain unlinked");
+assert.equal(status.runtime, "native", "Use the isolated native stack");
 
 function loopbackUrl(value, protocol) {
   let url;
@@ -195,7 +197,7 @@ async function createActor(name) {
   assert.equal(signedIn.user.id, user.id);
   assert.equal(session.user.id, user.id);
   assert.match(user.id, /^[a-f0-9-]{36}$/);
-  return { id: user.id, client };
+  return { id: user.id, client, email, password };
 }
 
 const owner = await createActor("owner");
@@ -204,13 +206,14 @@ const item = randomUUID();
 const privateItem = randomUUID();
 const account = randomUUID();
 const slug = `integration-${run}`;
+let ownerClaims;
 const asOwner = (label, statement, expectedError) =>
   sql(
     label,
     `
   begin;
   set local role authenticated;
-  select set_config('request.jwt.claims', '{"sub":"${owner.id}","role":"authenticated"}', true);
+  select set_config('request.jwt.claims', '${postgresClaims(ownerClaims)}', true);
   ${statement}
   commit;
 `,
@@ -227,6 +230,49 @@ sql(
          ('${privateItem}', 'article', '${slug}-private', 'private');
   insert into app.project (content_item_id, category) values ('${item}', 'web_platform');
 `,
+);
+assert.ok((await anonymous.rpc("owner_security_context")).error);
+for (const [client, state] of [
+  [unrelated.client, "denied"],
+  [owner.client, "aal1"],
+]) {
+  assert.equal(
+    checked(await client.rpc("owner_security_context"), "owner context"),
+    state,
+  );
+  assert.deepEqual(
+    checked(
+      await client.rpc("owner_security_activity"),
+      "activity at low assurance",
+    ),
+    [],
+  );
+  assert.ok(
+    (
+      await client.storage
+        .from("eng-bz-originals")
+        .upload(`${run}/denied.pdf`, "fictional", {
+          contentType: "application/pdf",
+        })
+    ).error,
+  );
+}
+ownerClaims = checked(
+  await owner.client.auth.getClaims(),
+  "verify synthetic password-session claims",
+).claims;
+asOwner(
+  "AAL1 cannot publish",
+  `select app.publish_content_item('${item}', 1);`,
+  /owner authorization required/i,
+);
+({ claims: ownerClaims } = await reachSyntheticAal2(owner.client, checked));
+assert.equal(
+  checked(
+    await owner.client.rpc("owner_security_context"),
+    "owner AAL2 context",
+  ),
+  "aal2",
 );
 const published = (client, id = item) =>
   client
@@ -496,4 +542,93 @@ const expired = await fetch(signedUrl, {
 assert.ok(!expired.ok, "An expired signed URL is denied by the local gateway");
 console.log(
   "Restricted document, expiry, revocation, redemption limit and signed URL lifetime passed.",
+);
+
+const ownerAccess = checked(
+  await owner.client.auth.getSession(),
+  "local current session",
+).session.access_token;
+const replay = (accessToken) =>
+  createClient(origin.origin, anonKey, {
+    accessToken: async () => accessToken,
+  });
+const sessionActivity = checked(
+  await owner.client.rpc("owner_security_activity"),
+  "owner Auth audit projection",
+);
+assert.ok(sessionActivity.some(({ action }) => action === "login"));
+assert.deepEqual(Object.keys(sessionActivity[0]).sort(), [
+  "action",
+  "occurred_at",
+]);
+
+const anotherSession = makeClient(anonKey);
+const { email, password } = owner;
+const otherAccess = checked(
+  await anotherSession.auth.signInWithPassword({
+    email,
+    password,
+  }),
+  "second local session",
+).session.access_token;
+assert.equal(
+  checked(
+    await replay(otherAccess).rpc("owner_security_context"),
+    "second live session",
+  ),
+  "aal1",
+);
+checked(
+  await owner.client.auth.signOut({ scope: "others" }),
+  "revoke other sessions",
+);
+assert.equal(
+  checked(
+    await replay(otherAccess).rpc("owner_security_context"),
+    "replay of revoked session",
+  ),
+  "denied",
+);
+assert.equal(
+  checked(
+    await replay(ownerAccess).rpc("owner_security_context"),
+    "retained current session",
+  ),
+  "aal2",
+);
+
+checked(
+  await owner.client.auth.signOut({ scope: "global" }),
+  "revoke every session",
+);
+const replayed = replay(ownerAccess);
+assert.equal(
+  checked(
+    await replayed.rpc("owner_security_context"),
+    "replay after global sign-out",
+  ),
+  "denied",
+);
+assert.ok(
+  (await replayed.storage.from(privateBucket).download(originalPath)).error,
+  "revoked JWT cannot access private Storage",
+);
+assert.deepEqual(
+  checked(
+    await replayed.rpc("owner_security_activity"),
+    "audit after revocation",
+  ),
+  [],
+);
+console.log(
+  "Provider audit attribution, other/global session revocation and immediate live denial of stale JWTs passed.",
+);
+
+const disabledSignup = await anonymous.auth.signUp({
+  email: `signup-${run}@example.com`,
+  password: randomBytes(32).toString("base64url"),
+});
+assert.equal(disabledSignup.error?.code, "signup_disabled");
+console.log(
+  "Public registration is disabled in the isolated Auth configuration.",
 );

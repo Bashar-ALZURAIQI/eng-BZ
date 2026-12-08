@@ -2564,6 +2564,12 @@ export type Database = {
         };
         Returns: boolean;
       };
+      owner_session: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
+      };
       publish_appearance_revision: {
         Args: {
           p_revision_id: string;
@@ -3159,7 +3165,18 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      owner_security_activity: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
+      };
+      owner_security_context: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: string;
+      };
     };
     Enums: {
       [_ in never]: never;

@@ -1,5 +1,5 @@
 {
-  // Local-only Supabase configuration for the Phase 04 schema and integration suite.
+  // Local-only Supabase configuration for the schema and integration suite.
   // The stack backend is required for the native runtime's loopback-only listeners.
   // The Docker runtime binds its host proxy to 0.0.0.0 by design, so do not use it
   // on a shared network. Windows verification runs the native runtime inside an
@@ -32,9 +32,12 @@
   },
   "auth": {
     "enabled": true,
+    "enable_signup": false,
+    "minimum_password_length": 14,
     "site_url": "http://127.0.0.1:3000",
     "additional_redirect_urls": ["http://127.0.0.1:3000"],
     "email": { "enabled": true, "enable_confirmations": false },
+    "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } },
   },
   "edge_runtime": { "enabled": false },
   "analytics": { "enabled": false },
