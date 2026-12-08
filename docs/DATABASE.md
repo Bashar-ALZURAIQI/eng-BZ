@@ -145,16 +145,19 @@ Public views join the item, its publication revision and its translation. The tr
 ## Local verification
 
 ```text
-npm run db:verify   # 18 migrations + lifecycle, appearance, SEO, portrait, share-link and negative RLS/storage tests
-npm run db:types    # regenerate typed schema bindings
-npm test            # appearance, SEO, repository adapter and environment contracts
+npm run db:verify       # PGlite: 18 migrations + lifecycle, appearance, SEO, portrait, share-link and negative RLS/storage tests
+npm run db:types        # regenerate typed schema bindings
+npm run db:integration  # real local Auth, Data API, Storage, RLS and signed-URL suite; reads stack status JSON from stdin
+npm test                # appearance, SEO, repository adapter and environment contracts
 ```
+
+The integration suite is the real-service check. Start the isolated stack described in [TESTING.md](TESTING.md#local-full-stack-integration), then pipe the status JSON into the command. It rejects a linked project or non-loopback endpoint and uses synthetic records only.
 
 ## Remote gate
 
 The local migrations are not applied to any remote project. Before any remote operation the owner must verify the personal GitHub-linked Supabase account, organization, `eng-bz-platform` project and actual project reference against the [isolation gate](SUPABASE_ISOLATION.md). The Nation's Youth Union account and all of its resources remain excluded. Stop if scope is unclear.
 
-After remote apply, repeat the policy tests against the real Data API, including direct table access, storage object access, signed URLs, share expiry and revocation. Those tests require the verified project and are not claimed here.
+The real local Data API and Storage suite in `npm run db:integration` covers direct table access, storage object access, signed URLs, share expiry and revocation. After remote apply, repeat the same cases against the verified hosted project, including hosted CDN and cache behavior; those hosted results are not claimed here.
 
 ## Backup and recovery
 

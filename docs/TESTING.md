@@ -36,7 +36,17 @@ Review WCAG 2.2 AA, Core Web Vitals, responsive mobile/tablet/desktop, rendering
 - deny-by-default grants and negative cases for unrelated users, reserved editors and deleted owner Auth users;
 - `security_invoker` on all 31 public views and RLS on all 57 `app` tables. Private bucket checks include portrait object withdrawal, read-only public Storage operations and blocked redemption for withdrawn assets.
 
-`npm run db:types` regenerates `src/lib/supabase/database.types.ts` from the migrated schema. CI runs both commands and fails on generated-type drift. The harness supplies local stand-ins for Auth users and Storage operation context. Real Data API, Storage signing, CDN behavior and advisor checks follow the [full-stack handoff](SUPABASE_ISOLATION.md#full-stack-verification-handoff).
+`npm run db:types` regenerates `src/lib/supabase/database.types.ts` from the migrated schema. CI runs both commands and fails on generated-type drift. The PGlite harness supplies local stand-ins for Auth users and Storage operation context. Real local Data API, Storage signing, RLS and restricted-share behavior are covered by `npm run db:integration`; hosted CDN behavior and Security Advisor checks follow the [hosted verification gate](SUPABASE_ISOLATION.md#hosted-verification-gate).
+
+### Local full-stack integration
+
+The committed `supabase/config.jsonc` and `supabase/supabase.lock` pin the local services. Start the stack with `npx supabase@3.5.0 start --runtime native`, then run:
+
+```text
+npx supabase@3.5.0 status --output-format json | npm run db:integration
+```
+
+The suite refuses a linked project or a non-loopback URL, compares all 18 migration IDs, checks the catalog, and creates synthetic Auth users to exercise the real Data API and Storage services. It covers anonymous and unrelated-user denials, owner authorization, EN/AR/TR atomic publication and withdrawal, appearance/SEO draft-publish-restore, private originals, approved derivatives, blocked listing and signing, withdrawal, restricted-share expiry, revocation and redemption limits, and signed-URL lifetime. It locates the stack's bundled `psql` when `SUPABASE_HOME` is set, otherwise `PSQL` or `PATH`. Keep execution isolated and do not publish the Docker runtime's host proxy, which binds `0.0.0.0`; the native runtime binds `127.0.0.1`.
 
 The appearance, SEO and adapter unit suites reject injected CSS strings, low-contrast palettes, duplicate sections or overrides, unapproved portrait derivatives, non-production/unverified SEO indexing, misleading student role labels, script-escaping payloads, non-HTTPS URLs, secret/service-role keys and silent production fallback. HTTP smokes also verify `/robots.txt`, `/sitemap.xml`, `x-default` hreflang, JSON-LD and baseline security headers.
 

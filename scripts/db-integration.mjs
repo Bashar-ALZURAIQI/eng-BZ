@@ -1,0 +1,499 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { text } from "node:stream/consumers";
+import { createClient } from "@supabase/supabase-js";
+
+const status = JSON.parse(await text(process.stdin));
+assert.ok(!status.linked_project, "The local stack must remain unlinked");
+
+function loopbackUrl(value, protocol) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("An isolated Supabase loopback URL is required");
+  }
+  assert.ok(
+    url.protocol === protocol && url.hostname === "127.0.0.1" && url.port,
+    "An isolated Supabase loopback URL is required",
+  );
+  return url;
+}
+const env = status.env;
+const origin = loopbackUrl(env.API_URL, "http:");
+const database = loopbackUrl(env.DB_URL, "postgresql:");
+assert.ok(
+  origin.href === origin.origin + "/" &&
+    database.username === "postgres" &&
+    database.pathname === "/postgres",
+  "The integration suite requires the default isolated services",
+);
+
+function resolvePsql() {
+  const candidates = [];
+  if (process.env.PSQL) candidates.push(process.env.PSQL);
+  const cache = process.env.SUPABASE_HOME
+    ? join(
+        process.env.SUPABASE_HOME,
+        "cache",
+        "stack",
+        "slim-services",
+        "postgres",
+      )
+    : undefined;
+  if (cache && existsSync(cache)) {
+    const bundled = readdirSync(cache, { recursive: true }).find((entry) =>
+      /(^|[\\/])bin[\\/]psql(\.exe)?$/.test(String(entry)),
+    );
+    if (bundled) candidates.push(join(cache, String(bundled)));
+  }
+  candidates.push("psql");
+  for (const candidate of candidates) {
+    try {
+      execFileSync(candidate, ["--version"], { stdio: "ignore" });
+      return candidate;
+    } catch {
+      // Try the next approved client.
+    }
+  }
+  throw new Error(
+    "A PostgreSQL client is required. Add psql to PATH or set PSQL.",
+  );
+}
+
+const psql = resolvePsql();
+
+function sql(label, statement, expectedError) {
+  try {
+    const output = execFileSync(
+      psql,
+      [
+        "-XAtq",
+        "-h",
+        database.hostname,
+        "-p",
+        database.port,
+        "-U",
+        "postgres",
+        "-d",
+        "postgres",
+        "-v",
+        "ON_ERROR_STOP=1",
+      ],
+      {
+        input: statement + "\n",
+        encoding: "utf8",
+        stdio: ["pipe", "pipe", "pipe"],
+        env: {
+          ...process.env,
+          PGCONNECT_TIMEOUT: "5",
+          PGPASSWORD: decodeURIComponent(database.password),
+        },
+      },
+    ).trim();
+    assert.equal(expectedError, undefined, label);
+    return output;
+  } catch (error) {
+    const diagnostic = String(error.stderr ?? "");
+    if (expectedError && expectedError.test(diagnostic)) return;
+    const reason = diagnostic
+      .split(/\r?\n/)
+      .find((line) => line.startsWith("ERROR:"));
+    throw new Error(
+      reason ? `${label}: ${reason}` : `${label}: SQL assertion failed`,
+    );
+  }
+}
+
+function checked(result, label) {
+  if (result.error)
+    throw new Error(
+      `${label}: ${result.error.code ?? result.error.statusCode ?? result.error.name}`,
+    );
+  return result.data;
+}
+
+const makeClient = (key) =>
+  createClient(origin.origin, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+const anonKey = env.ANON_KEY ?? env.PUBLISHABLE_KEY;
+const serviceKey = env.SERVICE_ROLE_KEY ?? env.SECRET_KEY;
+assert.ok(
+  anonKey && serviceKey,
+  "The isolated stack must provide local API keys",
+);
+const anonymous = makeClient(anonKey);
+const service = makeClient(serviceKey);
+const migrations = readdirSync(
+  new URL("../supabase/migrations/", import.meta.url),
+)
+  .filter((file) => file.endsWith(".sql"))
+  .map((file) => file.split("_")[0])
+  .sort();
+assert.deepEqual(
+  sql(
+    "migration history",
+    "select version from supabase_migrations.schema_migrations order by version;",
+  ).split("\n"),
+  migrations,
+);
+const catalog = JSON.parse(
+  sql(
+    "catalog",
+    `
+  select json_build_object(
+    'version', current_setting('server_version'),
+    'tables', (select count(*) from pg_tables where schemaname = 'app'),
+    'rls', (select count(*) from pg_tables where schemaname = 'app' and rowsecurity),
+    'foreignKeys', (select count(*) from pg_constraint where connamespace = 'app'::regnamespace and contype = 'f'),
+    'invalidForeignKeys', (select count(*) from pg_constraint where connamespace = 'app'::regnamespace and contype = 'f' and not convalidated),
+    'views', (select array_agg(relname order by relname) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'v' and reloptions @> array['security_invoker=true']),
+    'buckets', (select count(*) from storage.buckets where id like 'eng-bz-%' and not public)
+  );
+`,
+  ),
+);
+assert.equal(catalog.tables, 57);
+assert.equal(catalog.rls, catalog.tables);
+assert.ok(catalog.foreignKeys > 0);
+assert.equal(catalog.invalidForeignKeys, 0);
+assert.equal(catalog.buckets, 5);
+assert.equal(catalog.views.length, 31);
+for (const view of catalog.views) {
+  checked(await anonymous.from(view).select("*").limit(1), view);
+}
+console.log(
+  `PostgreSQL ${catalog.version}. Applied ${migrations.length} migrations. Verified ${catalog.rls} RLS tables, ${catalog.foreignKeys} validated foreign keys, ${catalog.views.length} Data API views and ${catalog.buckets} private buckets.`,
+);
+
+const run = randomUUID();
+async function createActor(name) {
+  const email = `${name}-${run}@example.com`;
+  const password = randomBytes(32).toString("base64url");
+  const { user } = checked(
+    await service.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    }),
+    "create synthetic Auth user",
+  );
+  const client = makeClient(anonKey);
+  const session = checked(
+    await client.auth.signInWithPassword({ email, password }),
+    "Auth password sign-in",
+  );
+  const signedIn = checked(await client.auth.getUser(), "Auth current user");
+  assert.equal(signedIn.user.id, user.id);
+  assert.equal(session.user.id, user.id);
+  assert.match(user.id, /^[a-f0-9-]{36}$/);
+  return { id: user.id, client };
+}
+
+const owner = await createActor("owner");
+const unrelated = await createActor("unrelated");
+const item = randomUUID();
+const privateItem = randomUUID();
+const account = randomUUID();
+const slug = `integration-${run}`;
+const asOwner = (label, statement, expectedError) =>
+  sql(
+    label,
+    `
+  begin;
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"${owner.id}","role":"authenticated"}', true);
+  ${statement}
+  commit;
+`,
+    expectedError,
+  );
+
+sql(
+  "install synthetic allowlist and draft records",
+  `
+  insert into app.owner_account (id, auth_user_id, display_name)
+  values ('${account}', '${owner.id}', 'Synthetic owner');
+  insert into app.content_item (id, kind, slug, visibility)
+  values ('${item}', 'project', '${slug}', 'public_view_only'),
+         ('${privateItem}', 'article', '${slug}-private', 'private');
+  insert into app.project (content_item_id, category) values ('${item}', 'web_platform');
+`,
+);
+const published = (client, id = item) =>
+  client
+    .from("public_content")
+    .select("locale,title")
+    .eq("item_id", id)
+    .order("locale");
+for (const reader of [anonymous, unrelated.client, owner.client]) {
+  assert.deepEqual(checked(await published(reader), "draft projection"), []);
+  assert.ok(
+    (await reader.schema("app").from("content_item").select("id")).error,
+    "app is outside the Data API",
+  );
+  assert.ok(
+    (
+      await reader.rpc("publish_content_item", {
+        p_item_id: item,
+        p_revision: 1,
+      })
+    ).error,
+    "publisher is outside the public RPC surface",
+  );
+}
+for (const locale of ["en", "ar", "tr"]) {
+  asOwner(
+    "record and approve exact owner-manual locale",
+    `
+    with translated as (
+      insert into app.content_translation (content_item_id, locale, revision, title, complete)
+      values ('${item}', '${locale}', 1, 'Synthetic ${locale}', true) returning id
+    )
+    insert into app.translation_review (content_translation_id, revision, decision, reviewer_account_id)
+    select id, 1, 'approved', '${account}' from translated;
+  `,
+  );
+  if (locale !== "tr") {
+    asOwner(
+      "reject partial locale publication",
+      `select app.publish_content_item('${item}', 1);`,
+      /incomplete or unreviewed/,
+    );
+  }
+}
+asOwner(
+  "publish three locales",
+  `select app.publish_content_item('${item}', 1);`,
+);
+for (const reader of [anonymous, unrelated.client, owner.client]) {
+  const rows = checked(await published(reader), "published translations");
+  assert.deepEqual(
+    rows.map(({ locale }) => locale),
+    ["en", "ar", "tr"],
+  );
+  assert.ok(rows.every(({ locale, title }) => title === `Synthetic ${locale}`));
+  assert.deepEqual(
+    checked(await published(reader, privateItem), "private record"),
+    [],
+  );
+}
+asOwner(
+  "withdraw published item",
+  `select app.unpublish_content_item('${item}');`,
+);
+assert.deepEqual(checked(await published(anonymous), "withdrawn item"), []);
+for (const [studio, create, publish, restore] of [
+  [
+    "appearance",
+    "app.create_appearance_draft((select id from app.appearance_preset limit 1))",
+    "publish_appearance_revision",
+    "restore_default_appearance",
+  ],
+  [
+    "seo",
+    "app.create_seo_draft()",
+    "publish_seo_revision",
+    "restore_default_seo",
+  ],
+]) {
+  const before = checked(
+    await anonymous
+      .from(`public_${studio}`)
+      .select("revision_id,config")
+      .single(),
+    `${studio} baseline`,
+  );
+  const draft = asOwner(`${studio} draft`, `select ${create};`)
+    .split("\n")
+    .at(-1);
+  assert.match(draft, /^[a-f0-9-]{36}$/);
+  const draftView = checked(
+    await unrelated.client
+      .from(`public_${studio}`)
+      .select("revision_id")
+      .eq("revision_id", draft),
+    `${studio} draft isolation`,
+  );
+  assert.deepEqual(draftView, []);
+  asOwner(`publish ${studio}`, `select app.${publish}('${draft}');`);
+  const live = checked(
+    await anonymous.from(`public_${studio}`).select("revision_id").single(),
+    `${studio} publication`,
+  );
+  assert.equal(live.revision_id, draft);
+  asOwner(`restore ${studio}`, `select app.${restore}();`);
+  const restored = checked(
+    await anonymous.from(`public_${studio}`).select("config").single(),
+    `${studio} restoration`,
+  );
+  assert.deepEqual(restored.config, before.config);
+}
+console.log(
+  "Auth sign-in, Data API isolation, manual publication and withdrawal, and studio lifecycle passed.",
+);
+
+const image = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aQ8sAAAAASUVORK5CYII=",
+  "base64",
+);
+const checksum = createHash("sha256").update(image).digest("hex");
+const original = randomUUID();
+const derivative = randomUUID();
+const portrait = randomUUID();
+const originalPath = `${run}/original.png`;
+const derivativePath = `${run}/derivative.png`;
+const privateBucket = "eng-bz-portraits";
+const publicBucket = "eng-bz-public-media";
+for (const [bucket, path] of [
+  [privateBucket, originalPath],
+  [publicBucket, derivativePath],
+]) {
+  checked(
+    await owner.client.storage.from(bucket).upload(path, image, {
+      contentType: "image/png",
+      cacheControl: "0",
+    }),
+    "owner uploads synthetic image",
+  );
+}
+sql(
+  "record synthetic portrait metadata",
+  `
+  insert into app.media_asset (id, kind, status, bucket, object_path, mime_type, byte_size, checksum_sha256, visibility, is_original, approved_at, approved_by)
+  values ('${original}', 'portrait', 'approved', '${privateBucket}', '${originalPath}', 'image/png', ${image.length}, '${checksum}', 'private', true, now(), '${account}'),
+         ('${derivative}', 'portrait', 'approved', '${publicBucket}', '${derivativePath}', 'image/png', ${image.length}, '${checksum}', 'public_view_only', false, now(), '${account}');
+  insert into app.portrait_revision (id, revision, original_media_asset_id, derivative_media_asset_id, created_by)
+  select '${portrait}', coalesce(max(revision), 0) + 1, '${original}', '${derivative}', '${account}' from app.portrait_revision;
+`,
+);
+for (const reader of [anonymous, unrelated.client]) {
+  assert.ok(
+    (await reader.storage.from(privateBucket).download(originalPath)).error,
+    "private original denied",
+  );
+  assert.ok(
+    (await reader.storage.from(publicBucket).download(derivativePath)).error,
+    "draft portrait denied",
+  );
+}
+asOwner(
+  "publish derivative fixture",
+  `update app.portrait_revision set status = 'published', published_at = now() where id = '${portrait}';`,
+);
+for (const reader of [anonymous, unrelated.client]) {
+  const bucket = reader.storage.from(publicBucket);
+  const blob = checked(
+    await bucket.download(derivativePath),
+    "published derivative download",
+  );
+  assert.deepEqual(Buffer.from(await blob.arrayBuffer()), image);
+  assert.deepEqual(
+    checked(await bucket.list(run), "listing returns no public object names"),
+    [],
+  );
+  assert.ok(
+    (await bucket.createSignedUrl(derivativePath, 60)).error,
+    "visitor cannot sign derivative URLs",
+  );
+}
+asOwner(
+  "withdraw portrait fixture",
+  `update app.portrait_revision set status = 'withdrawn', withdrawn_at = now() where id = '${portrait}';`,
+);
+assert.ok(
+  (await anonymous.storage.from(publicBucket).download(derivativePath)).error,
+  "withdrawn object denied",
+);
+checked(
+  await owner.client.storage.from(privateBucket).download(originalPath),
+  "owner can read private original",
+);
+console.log(
+  "Storage upload, private originals, public derivative access, listing/signing denial and withdrawal passed.",
+);
+
+const sharedBucket = "eng-bz-shared-documents";
+const sharedPath = `${run}/synthetic.pdf`;
+const pdf = Buffer.from(
+  "%PDF-1.4\n% Synthetic upload for Storage verification\n%%EOF\n",
+);
+const pdfHash = createHash("sha256").update(pdf).digest("hex");
+const shareMedia = randomUUID();
+const document = randomUUID();
+const grants = Array.from({ length: 3 }, () =>
+  createHash("sha256").update(randomBytes(32)).digest("hex"),
+);
+checked(
+  await owner.client.storage.from(sharedBucket).upload(sharedPath, pdf, {
+    contentType: "application/pdf",
+    cacheControl: "0",
+  }),
+  "owner uploads synthetic restricted document",
+);
+sql(
+  "record restricted share fixtures",
+  `
+  insert into app.media_asset (id, kind, status, bucket, object_path, mime_type, byte_size, checksum_sha256, visibility, approved_at, approved_by)
+  values ('${shareMedia}', 'document', 'approved', '${sharedBucket}', '${sharedPath}', 'application/pdf', ${pdf.length}, '${pdfHash}', 'restricted', now(), '${account}');
+  insert into app.document (id, media_asset_id, kind, title, visibility)
+  values ('${document}', '${shareMedia}', 'fixture', 'Synthetic restricted document', 'restricted');
+  insert into app.share_link (document_id, token_hash, expires_at, max_redemptions, revoked_at, created_by)
+  values ('${document}', '${grants[0]}', now() + interval '1 hour', 1, null, '${account}'),
+         ('${document}', '${grants[1]}', now() - interval '1 hour', 1, null, '${account}'),
+         ('${document}', '${grants[2]}', now() + interval '1 hour', 1, now(), '${account}');
+`,
+);
+for (const reader of [anonymous, unrelated.client]) {
+  assert.ok(
+    (await reader.storage.from(sharedBucket).download(sharedPath)).error,
+    "restricted bytes denied",
+  );
+  assert.ok(
+    (await reader.storage.from(sharedBucket).createSignedUrl(sharedPath, 60))
+      .error,
+    "restricted signing denied",
+  );
+}
+const redeem = (index, expectedError) =>
+  sql(
+    "redeem restricted share",
+    `
+  set role service_role;
+  select document_id from app.redeem_share_link('${grants[index]}');
+`,
+    expectedError,
+  );
+assert.equal(redeem(0), document);
+redeem(0, /redemption limit reached/);
+redeem(1, /has expired/);
+redeem(2, /has been revoked/);
+const signed = checked(
+  await service.storage.from(sharedBucket).createSignedUrl(sharedPath, 3),
+  "verified scoped server signs restricted object",
+);
+const signedUrl = new URL(signed.signedUrl);
+assert.ok(
+  signedUrl.origin === origin.origin,
+  "Signed URL remains on the local gateway",
+);
+const download = await fetch(signedUrl, { redirect: "error" });
+assert.ok(download.ok, "A current signed URL returns the test document");
+assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdf);
+await new Promise((resolve) => setTimeout(resolve, 4_000));
+const expired = await fetch(signedUrl, {
+  redirect: "error",
+  cache: "no-store",
+});
+assert.ok(!expired.ok, "An expired signed URL is denied by the local gateway");
+console.log(
+  "Restricted document, expiry, revocation, redemption limit and signed URL lifetime passed.",
+);

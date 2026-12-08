@@ -1,0 +1,42 @@
+{
+  // Local-only Supabase configuration for the Phase 04 schema and integration suite.
+  // The stack backend is required for the native runtime's loopback-only listeners.
+  // The Docker runtime binds its host proxy to 0.0.0.0 by design, so do not use it
+  // on a shared network. Windows verification runs the native runtime inside an
+  // isolated Linux container with no published ports.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "eng-bz-local",
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000,
+    "auto_expose_new_tables": false,
+    "tls": { "enabled": false },
+  },
+  "db": {
+    "port": 54322,
+    "major_version": 17,
+    "pooler": { "enabled": false },
+    "migrations": { "enabled": true },
+    "seed": { "enabled": true, "sql_paths": [] },
+  },
+  "realtime": { "enabled": false },
+  "studio": { "enabled": false },
+  "local_smtp": { "enabled": false },
+  "storage": {
+    "enabled": true,
+    "file_size_limit": "50MiB",
+    "s3_protocol": { "enabled": true },
+  },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:3000",
+    "additional_redirect_urls": ["http://127.0.0.1:3000"],
+    "email": { "enabled": true, "enable_confirmations": false },
+  },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  "experimental": { "stack": true },
+}

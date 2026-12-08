@@ -20,7 +20,8 @@
     "security:staged": "node scripts/public-repo-check.mjs staged",
     "security:history": "node scripts/public-repo-check.mjs history",
     "db:verify": "node scripts/db-verify.mjs",
-    "db:types": "node scripts/generate-db-types.mjs"
+    "db:types": "node scripts/generate-db-types.mjs",
+    "db:integration": "node scripts/db-integration.mjs"
   },
   "dependencies": {
     "@fontsource-variable/alexandria": "5.3.0",
