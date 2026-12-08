@@ -1,0 +1,1154 @@
+/**
+ * Hosted Phase 04 integration verification against the authorized Supabase project.
+ *
+ * Uses the isolated personal profile under SUPABASE_HOME (never default
+ * credentials, never the excluded Union account), resolves Supabase CLI 3.5.0
+ * directly on Windows without shell invocation, verifies all 19 applied
+ * migrations and catalog invariants, exercises real hosted Auth, Data API,
+ * Storage, RLS, CDN/signed-URL behavior, and Security Advisor using synthetic
+ * records only, and removes every created synthetic resource in FK order.
+ */
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { createClient } from "@supabase/supabase-js";
+import defaultAppearance from "../src/lib/design/default-appearance.json" with { type: "json" };
+import { fetchPublishedAppearance } from "../src/lib/design/repository.ts";
+import defaultSeo from "../src/lib/seo/default-seo.json" with { type: "json" };
+import { fetchPublishedSeo } from "../src/lib/seo/repository.ts";
+import {
+  createSupabasePublicReader,
+  readContentProvider,
+} from "../src/lib/supabase/content-adapter.ts";
+import {
+  readSupabaseEnvironment,
+  requireSupabaseEnvironment,
+} from "../src/lib/supabase/environment.ts";
+
+const EXPECTED_ORG_ID = "amscqxuqtpzucemrgkzg";
+const EXPECTED_ORG_NAME = "eng-BZ";
+const EXPECTED_PROJECT_REF = "dmzpwdivmcpdujscsnow";
+const EXPECTED_PROJECT_NAME = "eng-bz-platform";
+const EXPECTED_REGION = "eu-central-1";
+const EXPECTED_ORIGIN = `https://${EXPECTED_PROJECT_REF}.supabase.co`;
+const EXPECTED_CLI_VERSION = "3.5.0";
+const EXPECTED_USERNAME = "Bashar-ALZURAIQI";
+const arguments_ = process.argv.slice(2);
+assert.ok(
+  arguments_.length === 0 ||
+    (arguments_.length === 1 && arguments_[0] === "--exercise"),
+  "Usage: npm run db:hosted [-- --exercise]",
+);
+const exercise = arguments_[0] === "--exercise";
+
+const APPEARANCE_BASELINE_ID = "00000000-0000-4000-8000-000000000002";
+const SEO_BASELINE_ID = "00000000-0000-4000-8000-000000000101";
+
+function redactSecrets(text) {
+  return String(text)
+    .replace(/\beyJ[\w-]+\.eyJ[\w-]+\.[\w-]+\b/g, "[REDACTED_JWT]")
+    .replace(/\bsb_secret_[\w-]+\b/g, "[REDACTED_SECRET_KEY]")
+    .replace(/\bsb_publishable_[\w-]+\b/g, "[REDACTED_PUBLISHABLE_KEY]")
+    .replace(/\bsbp_[\w-]+\b/g, "[REDACTED_TOKEN]");
+}
+
+function assertNoOverridingAuthEnv() {
+  const forbidden = [
+    "SUPABASE_ACCESS_TOKEN",
+    "SUPABASE_PROFILE",
+    "SUPABASE_DB_PASSWORD",
+    "SUPABASE_SERVICE_ROLE_KEY",
+  ];
+  for (const name of forbidden) {
+    if (process.env[name]) {
+      throw new Error(
+        `Refusing to run while overriding auth variable ${name} is set.`,
+      );
+    }
+  }
+}
+
+function resolveIsolatedProfile() {
+  const localAppData = process.env.LOCALAPPDATA;
+  const supabaseHome =
+    process.env.SUPABASE_HOME ||
+    (localAppData ? join(localAppData, "eng-bz", "supabase") : "");
+  assert.ok(
+    supabaseHome && existsSync(supabaseHome),
+    "Isolated SUPABASE_HOME directory is required.",
+  );
+  const profilePath = join(supabaseHome, "eng-bz.yaml");
+  assert.ok(
+    existsSync(profilePath),
+    `Explicit profile file not found at ${profilePath}.`,
+  );
+  return { supabaseHome, profilePath };
+}
+
+function resolveSupabaseInvocation() {
+  const binaryName = process.platform === "win32" ? "supabase.exe" : "supabase";
+  const npxCache = process.env.LOCALAPPDATA
+    ? join(process.env.LOCALAPPDATA, "npm-cache", "_npx")
+    : "";
+
+  if (npxCache && existsSync(npxCache)) {
+    for (const hashDir of readdirSync(npxCache)) {
+      const pkgFile = join(
+        npxCache,
+        hashDir,
+        "node_modules",
+        "supabase",
+        "package.json",
+      );
+      if (!existsSync(pkgFile)) continue;
+      try {
+        const pkg = JSON.parse(readFileSync(pkgFile, "utf8"));
+        if (pkg.version !== EXPECTED_CLI_VERSION) continue;
+        const binDir = join(npxCache, hashDir, "node_modules", "@supabase");
+        if (existsSync(binDir)) {
+          for (const archPkg of readdirSync(binDir)) {
+            const candidate = join(binDir, archPkg, "bin", binaryName);
+            if (existsSync(candidate)) {
+              const versionOut = execFileSync(candidate, ["--version"], {
+                encoding: "utf8",
+                shell: false,
+              }).trim();
+              if (versionOut.includes(EXPECTED_CLI_VERSION)) {
+                return { command: candidate, prefixArgs: [] };
+              }
+            }
+          }
+        }
+      } catch {
+        // Continue checking remaining cache entries.
+      }
+    }
+  }
+
+  const npxCli = join(
+    dirname(process.execPath),
+    "node_modules",
+    "npm",
+    "bin",
+    "npx-cli.js",
+  );
+  if (existsSync(npxCli)) {
+    return {
+      command: process.execPath,
+      prefixArgs: [npxCli, `supabase@${EXPECTED_CLI_VERSION}`],
+    };
+  }
+
+  const fallback = process.platform === "win32" ? "supabase.exe" : "supabase";
+  const versionOut = execFileSync(fallback, ["--version"], {
+    encoding: "utf8",
+    shell: false,
+  }).trim();
+  assert.ok(
+    versionOut.includes(EXPECTED_CLI_VERSION),
+    `Supabase CLI ${EXPECTED_CLI_VERSION} is required.`,
+  );
+  return { command: fallback, prefixArgs: [] };
+}
+
+assertNoOverridingAuthEnv();
+const { supabaseHome, profilePath } = resolveIsolatedProfile();
+const cli = resolveSupabaseInvocation();
+
+function runSupabaseCli(args, { parseJson = true } = {}) {
+  const fullArgs = [...cli.prefixArgs, ...args, "--profile", profilePath];
+  try {
+    const stdout = execFileSync(cli.command, fullArgs, {
+      encoding: "utf8",
+      shell: false,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        SUPABASE_HOME: supabaseHome,
+      },
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    if (!parseJson) return stdout.trim();
+    const jsonStart = stdout.indexOf("{");
+    assert.ok(jsonStart >= 0, "Expected JSON output from Supabase CLI.");
+    return JSON.parse(stdout.slice(jsonStart));
+  } catch (error) {
+    const detail = redactSecrets(
+      `${error.stderr ?? ""}\n${error.stdout ?? ""}\n${error.message ?? ""}`,
+    );
+    throw new Error(
+      `Supabase CLI failed (${args.slice(0, 2).join(" ")}): ${detail}`,
+    );
+  }
+}
+
+const sqlScratchDir = mkdtempSync(join(tmpdir(), "eng-bz-hosted-sql-"));
+let sqlCounter = 0;
+
+function runHostedSql(
+  label,
+  statement,
+  { readOnly = false, expectedError } = {},
+) {
+  sqlCounter += 1;
+  const sqlFile = join(sqlScratchDir, `q-${sqlCounter}.sql`);
+  writeFileSync(sqlFile, `${statement.trim()}\n`, { mode: 0o600 });
+  const args = [
+    "db",
+    "query",
+    `--remote=${EXPECTED_PROJECT_REF}`,
+    "--output-format",
+    "json",
+    "--file",
+    sqlFile,
+    readOnly ? "--read-only" : "--yes",
+  ];
+  try {
+    const result = runSupabaseCli(args, { parseJson: true });
+    assert.equal(
+      expectedError,
+      undefined,
+      `${label}: expected error did not occur`,
+    );
+    return result.rows ?? [];
+  } catch (error) {
+    if (expectedError && expectedError.test(error.message)) {
+      return null;
+    }
+    throw new Error(`${label}: ${redactSecrets(error.message)}`);
+  } finally {
+    rmSync(sqlFile, { force: true });
+  }
+}
+
+function checked(result, label) {
+  if (result.error) {
+    throw new Error(
+      `${label}: ${result.error.code ?? result.error.statusCode ?? result.error.name ?? result.error.message}`,
+    );
+  }
+  return result.data;
+}
+
+function makeClient(key) {
+  return createClient(EXPECTED_ORIGIN, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
+const created = {
+  authUserIds: [],
+  ownerAccountId: null,
+  itemIds: [],
+  mediaAssetIds: [],
+  portraitRevisionIds: [],
+  documentIds: [],
+  appearanceRevisionIds: [],
+  seoRevisionIds: [],
+  storageObjects: [],
+};
+
+let service = null;
+let exitCode = 0;
+let catalogVerified = false;
+
+try {
+  // 1. Read-only identity, org, project, and migration gate
+  const identity = runSupabaseCli(["whoami", "--output-format", "json"]);
+  assert.ok(
+    identity.username === EXPECTED_USERNAME,
+    "The authenticated Supabase profile must be the approved personal account.",
+  );
+  const orgs = runSupabaseCli(["orgs", "list", "--output-format", "json"]);
+  assert.ok(
+    Array.isArray(orgs.organizations) &&
+      orgs.organizations.length === 1 &&
+      orgs.organizations[0].id === EXPECTED_ORG_ID &&
+      orgs.organizations[0].name === EXPECTED_ORG_NAME,
+    "The isolated profile must have access only to the approved organization.",
+  );
+
+  const projects = runSupabaseCli([
+    "projects",
+    "list",
+    "--output-format",
+    "json",
+  ]);
+  const targetProject = (projects.projects ?? []).find(
+    (p) => p.ref === EXPECTED_PROJECT_REF,
+  );
+  assert.ok(targetProject, "Authorized project eng-bz-platform not found.");
+  assert.equal(targetProject.organization_id, EXPECTED_ORG_ID);
+  assert.equal(targetProject.name, EXPECTED_PROJECT_NAME);
+  assert.equal(targetProject.region, EXPECTED_REGION);
+  assert.equal(targetProject.status, "ACTIVE_HEALTHY");
+
+  const migList = runSupabaseCli([
+    "migration",
+    "list",
+    `--remote=${EXPECTED_PROJECT_REF}`,
+    "--output-format",
+    "json",
+  ]);
+  const localMigrations = readdirSync(
+    new URL("../supabase/migrations/", import.meta.url),
+  )
+    .filter((f) => f.endsWith(".sql"))
+    .map((f) => f.split("_")[0])
+    .sort();
+  const remoteMigrations = (migList.migrations ?? [])
+    .map((m) => m.remote)
+    .filter(Boolean)
+    .sort();
+  assert.deepEqual(
+    remoteMigrations,
+    localMigrations,
+    "Hosted migration history must match all 19 local migrations.",
+  );
+
+  // 2. Verify catalog invariants and zero pre-existing test artifacts (read-only)
+  const [catalogRow] = runHostedSql(
+    "catalog inspection",
+    `
+    select json_build_object(
+      'version', current_setting('server_version'),
+      'tables', (select count(*) from pg_tables where schemaname = 'app'),
+      'rls', (select count(*) from pg_tables where schemaname = 'app' and rowsecurity),
+      'foreignKeys', (select count(*) from pg_constraint where connamespace = 'app'::regnamespace and contype = 'f'),
+      'invalidForeignKeys', (select count(*) from pg_constraint where connamespace = 'app'::regnamespace and contype = 'f' and not convalidated),
+      'views', (select array_agg(relname order by relname) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'v' and reloptions @> array['security_invoker=true']),
+      'publicTables', (select count(*) from pg_tables where schemaname = 'public'),
+      'buckets', (select count(*) from storage.buckets where id like 'eng-bz-%' and not public),
+      'unpinnedFunctions', (
+        select coalesce(array_agg(p.proname order by p.proname), '{}')
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'app'
+          and not exists (
+            select 1 from unnest(coalesce(p.proconfig, '{}')) cfg where cfg like 'search_path=%'
+          )
+      ),
+      'authUsers', (select count(*) from auth.users),
+      'ownerAccounts', (select count(*) from app.owner_account),
+      'contentItems', (select count(*) from app.content_item),
+      'storageObjects', (select count(*) from storage.objects where bucket_id like 'eng-bz-%')
+    ) as report;
+    `,
+    { readOnly: true },
+  );
+  const catalog = catalogRow.report;
+  assert.equal(catalog.tables, 57);
+  assert.equal(catalog.rls, 57);
+  assert.equal(catalog.foreignKeys, 82);
+  assert.equal(catalog.invalidForeignKeys, 0);
+  assert.equal(catalog.views.length, 31);
+  assert.equal(catalog.publicTables, 0);
+  assert.equal(catalog.buckets, 5);
+  assert.deepEqual(catalog.unpinnedFunctions, []);
+  assert.equal(
+    catalog.authUsers,
+    0,
+    "Expected clean auth.users before hosted suite",
+  );
+  assert.equal(
+    catalog.ownerAccounts,
+    0,
+    "Expected clean app.owner_account before hosted suite",
+  );
+  assert.equal(
+    catalog.contentItems,
+    0,
+    "Expected clean app.content_item before hosted suite",
+  );
+  assert.equal(
+    catalog.storageObjects,
+    0,
+    "Expected clean storage.objects before hosted suite",
+  );
+  catalogVerified = true;
+
+  console.log(
+    `Verified hosted identity (${EXPECTED_ORG_NAME} / ${EXPECTED_PROJECT_NAME} / ${EXPECTED_PROJECT_REF}), PostgreSQL ${catalog.version} (${targetProject.database?.version}), ${remoteMigrations.length} migrations, ${catalog.rls} RLS tables, ${catalog.foreignKeys} validated FKs, ${catalog.views.length} security-invoker views, ${catalog.buckets} private buckets.`,
+  );
+
+  if (exercise) {
+    // 3. Retrieve project API keys in memory only (never written or logged)
+    const keysPayload = runSupabaseCli([
+      "projects",
+      "api-keys",
+      `--remote=${EXPECTED_PROJECT_REF}`,
+      "--reveal",
+      "--output-format",
+      "json",
+    ]);
+    const keys = keysPayload.keys ?? [];
+    const anonKey =
+      keys.find((k) => k.type === "publishable")?.api_key ??
+      keys.find((k) => k.type === "legacy" && k.name === "anon")?.api_key;
+    const serviceKey =
+      keys.find((k) => k.type === "secret")?.api_key ??
+      keys.find((k) => k.type === "legacy" && k.name === "service_role")
+        ?.api_key;
+    assert.ok(
+      anonKey && serviceKey,
+      "Hosted API keys must be available in memory.",
+    );
+
+    const anonymous = makeClient(anonKey);
+    service = makeClient(serviceKey);
+
+    // Check all 31 Data API views anonymously and verify graphql_public exposes no content tables
+    for (const view of catalog.views) {
+      checked(
+        await anonymous.from(view).select("*").limit(1),
+        `anon view ${view}`,
+      );
+    }
+    const graphqlTableProbe = await anonymous
+      .schema("graphql_public")
+      .from("public_content")
+      .select("*");
+    assert.ok(
+      graphqlTableProbe.error,
+      "graphql_public must not expose content views",
+    );
+
+    // 3b. Application connectivity & typed contract verification against hosted project
+    const validEnv = readSupabaseEnvironment({
+      SUPABASE_URL: EXPECTED_ORIGIN,
+      SUPABASE_PROJECT_REF: EXPECTED_PROJECT_REF,
+      SUPABASE_ANON_KEY: anonKey,
+    });
+    assert.equal(validEnv.configured, true, "Hosted public env must validate");
+    assert.throws(
+      () =>
+        requireSupabaseEnvironment({
+          SUPABASE_URL: EXPECTED_ORIGIN,
+          SUPABASE_PROJECT_REF: "wrongprojectref00000",
+          SUPABASE_ANON_KEY: anonKey,
+        }),
+      /SUPABASE_URL|configured/i,
+      "Mismatched project reference must fail closed",
+    );
+    assert.equal(
+      readContentProvider({ ENG_BZ_CONTENT_PROVIDER: "supabase" }),
+      "supabase",
+    );
+    const appReader = createSupabasePublicReader(anonymous);
+    assert.deepEqual(await appReader.listPublishedProjects(), []);
+    assert.deepEqual(await appReader.listPublishedEducation(), []);
+    assert.deepEqual(await appReader.listPublishedResearch(), []);
+    assert.deepEqual(await appReader.listPublishedCredentials(), []);
+    assert.deepEqual(await appReader.listPublishedJourney(), []);
+    assert.deepEqual(await appReader.listSitemapEntries(), []);
+
+    const hostedAppearance = await fetchPublishedAppearance(anonymous);
+    assert.equal(hostedAppearance.revisionId, APPEARANCE_BASELINE_ID);
+    assert.deepEqual(hostedAppearance.config, defaultAppearance);
+
+    const hostedSeo = await fetchPublishedSeo(anonymous);
+    assert.equal(hostedSeo.revisionId, SEO_BASELINE_ID);
+    assert.equal(hostedSeo.config.indexingPolicy.allowIndexing, false);
+    assert.deepEqual(hostedSeo.config, defaultSeo);
+    console.log(
+      "Application connectivity, project-reference guard, empty public projections, Appearance baseline, and non-indexable SEO contract verified against hosted database.",
+    );
+
+    // 4. Create synthetic Auth identities and allowlist
+    const run = randomUUID();
+    async function createActor(name) {
+      const email = `${name}-${run}@example.com`;
+      const password = randomBytes(32).toString("base64url");
+      const { user } = checked(
+        await service.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+        }),
+        `create synthetic Auth user (${name})`,
+      );
+      created.authUserIds.push(user.id);
+      const client = makeClient(anonKey);
+      const session = checked(
+        await client.auth.signInWithPassword({ email, password }),
+        `sign in synthetic user (${name})`,
+      );
+      const signedIn = checked(
+        await client.auth.getUser(),
+        `getUser (${name})`,
+      );
+      assert.equal(signedIn.user.id, user.id);
+      assert.equal(session.user.id, user.id);
+      return { id: user.id, client };
+    }
+
+    const owner = await createActor("owner");
+    const unrelated = await createActor("unrelated");
+
+    const account = randomUUID();
+    const item = randomUUID();
+    const privateItem = randomUUID();
+    const slug = `hosted-integration-${run}`;
+    created.ownerAccountId = account;
+    created.itemIds.push(item, privateItem);
+
+    const asOwnerSql = (label, statement, expectedError) =>
+      runHostedSql(
+        label,
+        `
+      begin;
+      set local role authenticated;
+      select set_config('request.jwt.claims', '{"sub":"${owner.id}","role":"authenticated"}', true);
+      ${statement}
+      commit;
+      `,
+        { expectedError },
+      );
+
+    runHostedSql(
+      "seed synthetic owner and draft items",
+      `
+    insert into app.owner_account (id, auth_user_id, display_name)
+    values ('${account}', '${owner.id}', 'Synthetic Hosted Owner');
+    insert into app.content_item (id, kind, slug, visibility)
+    values ('${item}', 'project', '${slug}', 'public_view_only'),
+           ('${privateItem}', 'article', '${slug}-private', 'private');
+    insert into app.project (content_item_id, category)
+    values ('${item}', 'web_platform');
+    `,
+    );
+
+    // 5. Private-schema, privileged-function, and unauthorized write denials
+    const published = (client, id = item) =>
+      client
+        .from("public_content")
+        .select("locale,title")
+        .eq("item_id", id)
+        .order("locale");
+
+    for (const reader of [anonymous, unrelated.client, owner.client]) {
+      assert.deepEqual(checked(await published(reader), "draft hidden"), []);
+      assert.ok(
+        (await reader.schema("app").from("content_item").select("id")).error,
+        "app schema must remain unexposed",
+      );
+      assert.ok(
+        (
+          await reader.rpc("publish_content_item", {
+            p_item_id: item,
+            p_revision: 1,
+          })
+        ).error,
+        "publish_content_item must remain excluded from public RPC",
+      );
+      assert.ok(
+        (
+          await reader.rpc("redeem_share_link", {
+            p_token_hash: "0".repeat(64),
+          })
+        ).error,
+        "redeem_share_link must remain excluded from public RPC",
+      );
+    }
+
+    // Unauthorized Data API writes denied for anonymous and unrelated authenticated users
+    for (const [label, reader] of [
+      ["anon", anonymous],
+      ["unrelated", unrelated.client],
+    ]) {
+      const viewInsert = await reader.from("public_content").insert({
+        item_id: item,
+        locale: "en",
+        title: "Unauthorized",
+      });
+      assert.ok(viewInsert.error, `${label} cannot write to public_content`);
+      const appWrite = await reader
+        .schema("app")
+        .from("content_item")
+        .insert({ kind: "project", slug: `bad-${run}` });
+      assert.ok(appWrite.error, `${label} cannot write to app.content_item`);
+    }
+
+    // Unrelated authenticated user cannot invoke owner-only SQL functions
+    runHostedSql(
+      "unrelated cannot publish content",
+      `
+    begin;
+    set local role authenticated;
+    select set_config('request.jwt.claims', '{"sub":"${unrelated.id}","role":"authenticated"}', true);
+    select app.publish_content_item('${item}', 1);
+    commit;
+    `,
+      { expectedError: /owner authorization required/ },
+    );
+
+    // 6. Atomic EN/AR/TR publication and withdrawal
+    for (const locale of ["en", "ar", "tr"]) {
+      asOwnerSql(
+        `add and approve ${locale}`,
+        `
+      with translated as (
+        insert into app.content_translation (content_item_id, locale, revision, title, complete)
+        values ('${item}', '${locale}', 1, 'Hosted Synthetic ${locale}', true)
+        returning id
+      )
+      insert into app.translation_review (content_translation_id, revision, decision, reviewer_account_id)
+      select id, 1, 'approved', '${account}' from translated;
+      `,
+      );
+      if (locale !== "tr") {
+        asOwnerSql(
+          `reject partial publication after ${locale}`,
+          `select app.publish_content_item('${item}', 1);`,
+          /incomplete or unreviewed/,
+        );
+      }
+    }
+    asOwnerSql(
+      "publish complete EN/AR/TR item",
+      `select app.publish_content_item('${item}', 1);`,
+    );
+
+    for (const reader of [anonymous, unrelated.client, owner.client]) {
+      const rows = checked(await published(reader), "published projection");
+      assert.deepEqual(
+        rows.map((r) => r.locale),
+        ["en", "ar", "tr"],
+      );
+      assert.ok(rows.every((r) => r.title === `Hosted Synthetic ${r.locale}`));
+      assert.deepEqual(
+        checked(await published(reader, privateItem), "private item hidden"),
+        [],
+      );
+    }
+
+    asOwnerSql(
+      "withdraw published item",
+      `select app.unpublish_content_item('${item}');`,
+    );
+    assert.deepEqual(
+      checked(await published(anonymous), "withdrawn item hidden"),
+      [],
+    );
+
+    // 7. Appearance and SEO draft, publish, and baseline restoration
+    for (const [studio, createExpr, publishFn, restoreFn, trackList] of [
+      [
+        "appearance",
+        "app.create_appearance_draft((select id from app.appearance_preset limit 1))",
+        "publish_appearance_revision",
+        "restore_default_appearance",
+        created.appearanceRevisionIds,
+      ],
+      [
+        "seo",
+        "app.create_seo_draft()",
+        "publish_seo_revision",
+        "restore_default_seo",
+        created.seoRevisionIds,
+      ],
+    ]) {
+      const before = checked(
+        await anonymous
+          .from(`public_${studio}`)
+          .select("revision_id,config")
+          .single(),
+        `${studio} baseline`,
+      );
+      const [draftRow] = asOwnerSql(
+        `${studio} create draft`,
+        `select ${createExpr} as draft_id;`,
+      );
+      const draftId = draftRow.draft_id;
+      assert.match(draftId, /^[a-f0-9-]{36}$/);
+      trackList.push(draftId);
+
+      const draftIsolation = checked(
+        await unrelated.client
+          .from(`public_${studio}`)
+          .select("revision_id")
+          .eq("revision_id", draftId),
+        `${studio} draft isolated from unrelated`,
+      );
+      assert.deepEqual(draftIsolation, []);
+
+      asOwnerSql(
+        `${studio} publish draft`,
+        `select app.${publishFn}('${draftId}');`,
+      );
+      const live = checked(
+        await anonymous.from(`public_${studio}`).select("revision_id").single(),
+        `${studio} live updated`,
+      );
+      assert.equal(live.revision_id, draftId);
+
+      const [restoreRow] = asOwnerSql(
+        `${studio} restore baseline`,
+        `select app.${restoreFn}() as restored_id;`,
+      );
+      if (restoreRow?.restored_id) {
+        trackList.push(restoreRow.restored_id);
+      }
+      const restored = checked(
+        await anonymous.from(`public_${studio}`).select("config").single(),
+        `${studio} baseline restored`,
+      );
+      assert.deepEqual(restored.config, before.config);
+    }
+
+    console.log(
+      "Hosted Auth, Data API isolation, atomic EN/AR/TR publication/withdrawal, and Appearance/SEO lifecycle passed.",
+    );
+
+    // 8. Storage: private original, approved derivative, listing/signing denials, withdrawal & CDN checks
+    const image = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aQ8sAAAAASUVORK5CYII=",
+      "base64",
+    );
+    const checksum = createHash("sha256").update(image).digest("hex");
+    const original = randomUUID();
+    const derivative = randomUUID();
+    const portrait = randomUUID();
+    const originalPath = `${run}/original.png`;
+    const derivativePath = `${run}/derivative.png`;
+    const privateBucket = "eng-bz-portraits";
+    const publicBucket = "eng-bz-public-media";
+
+    created.mediaAssetIds.push(original, derivative);
+    created.portraitRevisionIds.push(portrait);
+
+    for (const [bucket, path] of [
+      [privateBucket, originalPath],
+      [publicBucket, derivativePath],
+    ]) {
+      checked(
+        await owner.client.storage.from(bucket).upload(path, image, {
+          contentType: "image/png",
+          cacheControl: "0",
+        }),
+        `upload synthetic portrait asset (${bucket})`,
+      );
+      created.storageObjects.push({ bucket, path });
+    }
+
+    runHostedSql(
+      "record synthetic portrait metadata",
+      `
+    insert into app.media_asset (id, kind, status, bucket, object_path, mime_type, byte_size, checksum_sha256, visibility, is_original, approved_at, approved_by)
+    values ('${original}', 'portrait', 'approved', '${privateBucket}', '${originalPath}', 'image/png', ${image.length}, '${checksum}', 'private', true, now(), '${account}'),
+           ('${derivative}', 'portrait', 'approved', '${publicBucket}', '${derivativePath}', 'image/png', ${image.length}, '${checksum}', 'public_view_only', false, now(), '${account}');
+    insert into app.portrait_revision (id, revision, original_media_asset_id, derivative_media_asset_id, created_by)
+    select '${portrait}', coalesce(max(revision), 0) + 1, '${original}', '${derivative}', '${account}'
+    from app.portrait_revision;
+    `,
+    );
+
+    for (const reader of [anonymous, unrelated.client]) {
+      assert.ok(
+        (await reader.storage.from(privateBucket).download(originalPath)).error,
+        "private portrait original must be denied",
+      );
+      assert.ok(
+        (await reader.storage.from(publicBucket).download(derivativePath))
+          .error,
+        "draft portrait derivative must be denied",
+      );
+    }
+
+    asOwnerSql(
+      "publish portrait derivative",
+      `update app.portrait_revision set status = 'published', published_at = now() where id = '${portrait}';`,
+    );
+
+    for (const reader of [anonymous, unrelated.client]) {
+      const bucket = reader.storage.from(publicBucket);
+      const blob = checked(
+        await bucket.download(derivativePath),
+        "published derivative download",
+      );
+      assert.deepEqual(Buffer.from(await blob.arrayBuffer()), image);
+      assert.deepEqual(
+        checked(await bucket.list(run), "public bucket listing denied"),
+        [],
+      );
+      assert.ok(
+        (await bucket.createSignedUrl(derivativePath, 60)).error,
+        "visitor cannot sign derivative URLs",
+      );
+    }
+
+    // Probe hosted authenticated-endpoint response & short-lived signed URL before withdrawal
+    const preWithdrawSigned = checked(
+      await service.storage
+        .from(publicBucket)
+        .createSignedUrl(derivativePath, 10),
+      "issue short signed URL before portrait withdrawal",
+    );
+    const preWithdrawAuthFetch = await fetch(
+      `${EXPECTED_ORIGIN}/storage/v1/object/authenticated/${publicBucket}/${derivativePath}`,
+      {
+        headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+        cache: "no-store",
+      },
+    );
+    assert.ok(preWithdrawAuthFetch.ok);
+    const cdnHeaderSummary = {
+      cacheControl: preWithdrawAuthFetch.headers.get("cache-control"),
+      cfCacheStatus: preWithdrawAuthFetch.headers.get("cf-cache-status"),
+    };
+
+    asOwnerSql(
+      "withdraw portrait derivative",
+      `update app.portrait_revision set status = 'withdrawn', withdrawn_at = now() where id = '${portrait}';`,
+    );
+
+    // Fresh anonymous Storage download and direct authenticated endpoint are immediately denied
+    assert.ok(
+      (await anonymous.storage.from(publicBucket).download(derivativePath))
+        .error,
+      "withdrawn derivative download must be denied immediately",
+    );
+    const postWithdrawDirect = await fetch(
+      `${EXPECTED_ORIGIN}/storage/v1/object/authenticated/${publicBucket}/${derivativePath}?cb=${Date.now()}`,
+      {
+        headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+        cache: "no-store",
+      },
+    );
+    assert.ok(
+      !postWithdrawDirect.ok,
+      `withdrawn derivative direct object URL must fail (got ${postWithdrawDirect.status})`,
+    );
+
+    // Observe whether an already-issued signed URL remains usable until its TTL
+    const signedAfterWithdraw = await fetch(preWithdrawSigned.signedUrl, {
+      redirect: "error",
+      cache: "no-store",
+    });
+    console.log(
+      `Hosted Storage withdrawal & CDN probe: direct authenticated endpoint denied (${postWithdrawDirect.status}); pre-issued 10s signed URL status after withdrawal = ${signedAfterWithdraw.status}; headers = ${JSON.stringify(cdnHeaderSummary)}.`,
+    );
+
+    checked(
+      await owner.client.storage.from(privateBucket).download(originalPath),
+      "owner can still read private original",
+    );
+
+    // 9. Restricted share-link expiry, revocation, redemption limits, and signed-URL expiry
+    const sharedBucket = "eng-bz-shared-documents";
+    const sharedPath = `${run}/synthetic.pdf`;
+    const pdf = Buffer.from(
+      "%PDF-1.4\n% Synthetic upload for hosted Storage verification\n%%EOF\n",
+    );
+    const pdfHash = createHash("sha256").update(pdf).digest("hex");
+    const shareMedia = randomUUID();
+    const document = randomUUID();
+    const grants = Array.from({ length: 3 }, () =>
+      createHash("sha256").update(randomBytes(32)).digest("hex"),
+    );
+
+    created.mediaAssetIds.push(shareMedia);
+    created.documentIds.push(document);
+
+    checked(
+      await owner.client.storage.from(sharedBucket).upload(sharedPath, pdf, {
+        contentType: "application/pdf",
+        cacheControl: "0",
+      }),
+      "upload synthetic restricted document",
+    );
+    created.storageObjects.push({ bucket: sharedBucket, path: sharedPath });
+
+    runHostedSql(
+      "record restricted share fixtures",
+      `
+    insert into app.media_asset (id, kind, status, bucket, object_path, mime_type, byte_size, checksum_sha256, visibility, approved_at, approved_by)
+    values ('${shareMedia}', 'document', 'approved', '${sharedBucket}', '${sharedPath}', 'application/pdf', ${pdf.length}, '${pdfHash}', 'restricted', now(), '${account}');
+    insert into app.document (id, media_asset_id, kind, title, visibility)
+    values ('${document}', '${shareMedia}', 'fixture', 'Synthetic hosted document', 'restricted');
+    insert into app.share_link (document_id, token_hash, expires_at, max_redemptions, revoked_at, created_by)
+    values ('${document}', '${grants[0]}', now() + interval '1 hour', 1, null, '${account}'),
+           ('${document}', '${grants[1]}', now() - interval '1 hour', 1, null, '${account}'),
+           ('${document}', '${grants[2]}', now() + interval '1 hour', 1, now(), '${account}');
+    `,
+    );
+
+    for (const reader of [anonymous, unrelated.client]) {
+      assert.ok(
+        (await reader.storage.from(sharedBucket).download(sharedPath)).error,
+        "restricted bytes denied",
+      );
+      assert.ok(
+        (
+          await reader.storage
+            .from(sharedBucket)
+            .createSignedUrl(sharedPath, 60)
+        ).error,
+        "restricted signing denied",
+      );
+    }
+
+    const redeem = (index, expectedError) =>
+      runHostedSql(
+        `redeem share link ${index}`,
+        `
+      begin;
+      set local role service_role;
+      select document_id from app.redeem_share_link('${grants[index]}');
+      commit;
+      `,
+        { expectedError },
+      );
+
+    const [redeemOk] = redeem(0);
+    assert.equal(redeemOk.document_id, document);
+    redeem(0, /redemption limit reached/);
+    redeem(1, /has expired/);
+    redeem(2, /has been revoked/);
+
+    const signed = checked(
+      await service.storage.from(sharedBucket).createSignedUrl(sharedPath, 4),
+      "scoped server signs restricted object",
+    );
+    const signedUrl = new URL(signed.signedUrl);
+    assert.equal(signedUrl.origin, EXPECTED_ORIGIN);
+    const download = await fetch(signedUrl, {
+      redirect: "error",
+      cache: "no-store",
+    });
+    assert.ok(download.ok, "active signed URL returns restricted document");
+    assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdf);
+
+    await new Promise((resolve) => setTimeout(resolve, 6_000));
+    const expired = await fetch(signedUrl, {
+      redirect: "error",
+      cache: "no-store",
+    });
+    assert.ok(
+      !expired.ok,
+      `expired signed URL must be denied by hosted gateway (got ${expired.status})`,
+    );
+
+    console.log(
+      `Restricted document, expiry, revocation, redemption limit, and 4s signed-URL expiry (${expired.status}) passed.`,
+    );
+
+    // 10. Security Advisor check while synthetic Auth users are present
+    const secIssuesDuringRun = runSupabaseCli([
+      "issues",
+      `--remote=${EXPECTED_PROJECT_REF}`,
+      "--type",
+      "security",
+      "--output-format",
+      "json",
+    ]);
+    const duringList = secIssuesDuringRun.issues ?? [];
+    const unexpectedDuring = duringList.filter(
+      (issue) => issue.id !== "auth_leaked_password_protection",
+    );
+    assert.equal(
+      unexpectedDuring.length,
+      0,
+      `Unexpected Security Advisor issues: ${JSON.stringify(unexpectedDuring)}`,
+    );
+    if (duringList.some((i) => i.id === "auth_leaked_password_protection")) {
+      console.log(
+        "Hosted Security Advisor (active-users state): 0 DB/RLS/function/storage issues; 1 Free-plan Auth warning (auth_leaked_password_protection).",
+      );
+    } else {
+      console.log("Hosted Security Advisor (active-users state): 0 issues.");
+    }
+  }
+} catch (error) {
+  exitCode = 1;
+  console.error(redactSecrets(error.stack ?? error.message));
+} finally {
+  // 11. Precise FK-ordered cleanup of synthetic resources only
+  try {
+    if (catalogVerified) {
+      if (service && created.storageObjects.length > 0) {
+        for (const { bucket, path } of created.storageObjects) {
+          await service.storage.from(bucket).remove([path]);
+        }
+      }
+
+      const cleanupStatements = [];
+
+      if (created.documentIds.length > 0) {
+        const docList = created.documentIds.map((id) => `'${id}'`).join(", ");
+        cleanupStatements.push(
+          `delete from app.share_link where document_id in (${docList});`,
+          `delete from app.document where id in (${docList});`,
+        );
+      }
+
+      if (created.portraitRevisionIds.length > 0) {
+        const prList = created.portraitRevisionIds
+          .map((id) => `'${id}'`)
+          .join(", ");
+        cleanupStatements.push(
+          `delete from app.portrait_revision where id in (${prList});`,
+        );
+      }
+
+      if (created.itemIds.length > 0) {
+        const itemList = created.itemIds.map((id) => `'${id}'`).join(", ");
+        // Remove immutable content_version snapshots before content_item cascades translations/reviews.
+        cleanupStatements.push(
+          `delete from app.content_publication where content_item_id in (${itemList});`,
+          `delete from app.content_version where content_item_id in (${itemList});`,
+          `delete from app.content_item where id in (${itemList});`,
+        );
+      }
+
+      if (created.mediaAssetIds.length > 0) {
+        const mediaList = created.mediaAssetIds
+          .map((id) => `'${id}'`)
+          .join(", ");
+        cleanupStatements.push(
+          `delete from app.media_asset where id in (${mediaList});`,
+        );
+      }
+
+      if (created.appearanceRevisionIds.length > 0) {
+        const revList = created.appearanceRevisionIds
+          .map((id) => `'${id}'`)
+          .reverse()
+          .join(", ");
+        cleanupStatements.push(
+          `update app.appearance_revision set status = 'published' where id = '${APPEARANCE_BASELINE_ID}';`,
+          `update app.appearance_publication set revision_id = '${APPEARANCE_BASELINE_ID}', published_by = null where id = 1;`,
+          `delete from app.appearance_revision where id in (${revList}) and id <> '${APPEARANCE_BASELINE_ID}';`,
+        );
+      }
+
+      if (created.seoRevisionIds.length > 0) {
+        const revList = created.seoRevisionIds
+          .map((id) => `'${id}'`)
+          .reverse()
+          .join(", ");
+        cleanupStatements.push(
+          `update app.seo_revision set status = 'published' where id = '${SEO_BASELINE_ID}';`,
+          `update app.seo_publication set revision_id = '${SEO_BASELINE_ID}', published_by = null where id = 1;`,
+          `delete from app.seo_revision where id in (${revList}) and id <> '${SEO_BASELINE_ID}';`,
+        );
+      }
+
+      if (created.ownerAccountId) {
+        cleanupStatements.push(
+          `delete from app.audit_event where actor_account_id = '${created.ownerAccountId}';`,
+          `delete from app.owner_account where id = '${created.ownerAccountId}';`,
+        );
+      }
+
+      if (cleanupStatements.length > 0) {
+        runHostedSql(
+          "cleanup synthetic database rows",
+          cleanupStatements.join("\n"),
+        );
+      }
+
+      if (service) {
+        for (const uid of created.authUserIds) {
+          await service.auth.admin.deleteUser(uid);
+        }
+      }
+
+      const [postCleanup] = runHostedSql(
+        "verify synthetic cleanup",
+        `
+      select json_build_object(
+        'authUsers', (select count(*) from auth.users),
+        'ownerAccounts', (select count(*) from app.owner_account),
+        'contentItems', (select count(*) from app.content_item),
+        'mediaAssets', (select count(*) from app.media_asset),
+        'portraitRevisions', (select count(*) from app.portrait_revision),
+        'documents', (select count(*) from app.document),
+        'shareLinks', (select count(*) from app.share_link),
+        'auditEvents', (select count(*) from app.audit_event),
+        'appearanceRevisions', (select count(*) from app.appearance_revision),
+        'seoRevisions', (select count(*) from app.seo_revision),
+        'storageObjects', (select count(*) from storage.objects where bucket_id like 'eng-bz-%')
+      ) as counts;
+      `,
+        { readOnly: true },
+      );
+      const counts = postCleanup.counts;
+      assert.equal(counts.authUsers, 0);
+      assert.equal(counts.ownerAccounts, 0);
+      assert.equal(counts.contentItems, 0);
+      assert.equal(counts.mediaAssets, 0);
+      assert.equal(counts.portraitRevisions, 0);
+      assert.equal(counts.documents, 0);
+      assert.equal(counts.shareLinks, 0);
+      assert.equal(counts.auditEvents, 0);
+      assert.equal(counts.appearanceRevisions, 1);
+      assert.equal(counts.seoRevisions, 1);
+      assert.equal(counts.storageObjects, 0);
+      console.log("Synthetic hosted test cleanup verified clean.");
+
+      // Re-run Security, Health, and Performance Advisors in clean state
+      const postSec = runSupabaseCli([
+        "issues",
+        `--remote=${EXPECTED_PROJECT_REF}`,
+        "--type",
+        "security",
+        "--output-format",
+        "json",
+      ]);
+      assert.equal(
+        (postSec.issues ?? []).length,
+        0,
+        `Clean-state Security Advisor reported issues: ${JSON.stringify(postSec.issues ?? [])}`,
+      );
+      const postHealth = runSupabaseCli([
+        "issues",
+        `--remote=${EXPECTED_PROJECT_REF}`,
+        "--type",
+        "health",
+        "--output-format",
+        "json",
+      ]);
+      assert.equal(
+        (postHealth.issues ?? []).length,
+        0,
+        `Health Advisor reported issues: ${JSON.stringify(postHealth.issues ?? [])}`,
+      );
+      const postPerf = runSupabaseCli([
+        "issues",
+        `--remote=${EXPECTED_PROJECT_REF}`,
+        "--type",
+        "performance",
+        "--output-format",
+        "json",
+      ]);
+      const perfWarnings = (postPerf.issues ?? []).filter(
+        (i) => i.severity !== "info",
+      );
+      console.log(
+        `Clean-state Advisors: Security=0, Health=0, Performance warnings=${perfWarnings.length} (${perfWarnings.map((w) => w.id).join(", ") || "none"}).`,
+      );
+    }
+  } catch (cleanupError) {
+    exitCode = 1;
+    console.error("Cleanup error:", redactSecrets(cleanupError.message));
+  } finally {
+    rmSync(sqlScratchDir, { recursive: true, force: true });
+  }
+}
+
+process.exitCode = exitCode;
