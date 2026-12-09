@@ -2,13 +2,18 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import type { PortraitConfig } from "../lib/design/appearance";
 import type { Locale } from "../lib/locales";
+import type { MotionPreset } from "../lib/motion";
 
 export function PublishedPortrait({
   config,
   locale,
+  ownerPreview = false,
+  motion,
 }: {
   config: PortraitConfig;
   locale: Locale;
+  ownerPreview?: boolean;
+  motion: MotionPreset;
 }) {
   if (config.appearance !== "derivative" || !config.mediaId || !config.altText)
     return null;
@@ -30,11 +35,20 @@ export function PublishedPortrait({
     }),
   );
   const { x, y, width, height } = config.crop;
+  const rings = config.effects.rings && motion.layers.portraitRings;
+  const particles = config.effects.particles && motion.layers.particles;
+  const binary = config.effects.binary && motion.layers.binary;
+  const parallax = config.effects.parallax && motion.layers.parallax;
   return (
     <div
       className="published-portrait"
       data-portrait-background={config.backgroundTreatment}
+      data-portrait-background-removed={config.backgroundRemoved}
       data-portrait-entrance={config.effects.entrance}
+      data-portrait-rings={rings}
+      data-portrait-binary={binary}
+      data-portrait-particles={particles}
+      data-portrait-parallax={parallax}
       style={
         {
           ...style,
@@ -43,12 +57,27 @@ export function PublishedPortrait({
       }
     >
       <Image
-        src={`/api/media/${config.mediaId}`}
+        src={`/api/${ownerPreview ? "owner/assets" : "media"}/${config.mediaId}`}
         alt={config.altText[locale]}
         width={900}
         height={900}
         unoptimized
       />
+      {rings ? (
+        <span className="published-portrait-rings" aria-hidden="true" />
+      ) : null}
+      {particles ? (
+        <span className="published-portrait-particles" aria-hidden="true" />
+      ) : null}
+      {binary ? (
+        <span
+          className="published-portrait-binary"
+          aria-hidden="true"
+          dir="ltr"
+        >
+          0100 · 0101 · 0110
+        </span>
+      ) : null}
     </div>
   );
 }

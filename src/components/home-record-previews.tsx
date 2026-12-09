@@ -3,12 +3,14 @@ import { copy as contentCopy } from "../lib/content/copy";
 import { formatYearRange, localize } from "../lib/content/localize";
 import type {
   PublicCredential,
+  PublicEducation,
   PublicJourney,
   PublicProject,
   PublicResearch,
   PublicSkillGroup,
 } from "../lib/content/types";
 import type { Locale } from "../lib/locales";
+import { selectFeaturedRecords } from "../lib/content/featured";
 import { localeHref } from "../lib/site";
 import { SectionIntro } from "./page-header";
 import { FeaturedProjects } from "./portfolio-records";
@@ -22,6 +24,8 @@ export function HomeRecordPreviews({
   credentials,
   journey,
   projectCovers,
+  education = [],
+  featured,
 }: {
   locale: Locale;
   projects: readonly PublicProject[];
@@ -30,14 +34,61 @@ export function HomeRecordPreviews({
   credentials: readonly PublicCredential[];
   journey: readonly PublicJourney[];
   projectCovers?: ComponentProps<typeof FeaturedProjects>["covers"];
+  education?: readonly PublicEducation[];
+  featured?: {
+    projects: readonly string[];
+    research: readonly string[];
+    credentials: readonly string[];
+  };
 }) {
   const copy = contentCopy[locale];
   const groups = skills.filter(({ skills }) => skills.length > 0);
+  const featuredProjects = selectFeaturedRecords(projects, featured?.projects);
+  const featuredResearch = selectFeaturedRecords(research, featured?.research);
+  const featuredCredentials = selectFeaturedRecords(
+    credentials,
+    featured?.credentials,
+  );
   return (
     <>
+      {education.length > 0 ? (
+        <section
+          className="home-section"
+          id="education"
+          aria-labelledby="education-title"
+        >
+          <SectionIntro
+            id="education-title"
+            title={copy.sections.education}
+            action={
+              <TextLink href={localeHref(locale, "/about")}>
+                {copy.common.viewAll}
+              </TextLink>
+            }
+          />
+          <ul className="education-preview">
+            {education.slice(0, 3).map((record) => {
+              const years = formatYearRange(
+                locale,
+                record,
+                copy.common.present,
+              );
+              return (
+                <li key={record.id}>
+                  <h3>{localize(record.programme, locale)}</h3>
+                  <p>{localize(record.institution, locale)}</p>
+                  <p>{localize(record.location, locale)}</p>
+                  {years ? <span>{years}</span> : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
       <FeaturedProjects
         locale={locale}
-        projects={projects.slice(0, 3)}
+        projects={featuredProjects.slice(0, 3)}
         covers={projectCovers}
       />
 
@@ -74,7 +125,7 @@ export function HomeRecordPreviews({
         </section>
       ) : null}
 
-      {research.length > 0 ? (
+      {featuredResearch.length > 0 ? (
         <section
           className="home-section"
           id="research"
@@ -90,7 +141,7 @@ export function HomeRecordPreviews({
             }
           />
           <ol className="research-preview">
-            {research.slice(0, 4).map((record, index) => (
+            {featuredResearch.slice(0, 4).map((record, index) => (
               <li key={record.id}>
                 <span className="research-index" aria-hidden="true">
                   {String(index + 1).padStart(2, "0")}
@@ -105,7 +156,7 @@ export function HomeRecordPreviews({
         </section>
       ) : null}
 
-      {credentials.length > 0 ? (
+      {featuredCredentials.length > 0 ? (
         <section
           className="home-section"
           id="credentials"
@@ -121,7 +172,7 @@ export function HomeRecordPreviews({
             }
           />
           <ul className="credential-list">
-            {credentials.slice(0, 4).map((credential) => (
+            {featuredCredentials.slice(0, 4).map((credential) => (
               <li key={credential.id}>
                 <span>{localize(credential.title, locale)}</span>
                 <span>{localize(credential.issuer, locale)}</span>

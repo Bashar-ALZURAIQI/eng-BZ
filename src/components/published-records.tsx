@@ -99,3 +99,37 @@ export async function PublishedFeatured({
     </section>
   );
 }
+
+export async function PublishedEducation({ locale }: { locale: Locale }) {
+  const records = (await loadPublishedRecords(locale, ["education"])).slice(
+    0,
+    3,
+  );
+  if (!records.length) return null;
+  const copy = contentCopy[locale];
+  return (
+    <section
+      className="home-section"
+      id="education"
+      aria-labelledby="education-title"
+    >
+      <SectionIntro
+        id="education-title"
+        title={copy.sections.education}
+        action={
+          <TextLink href={localeHref(locale, "/about")}>
+            {copy.common.viewAll}
+          </TextLink>
+        }
+      />
+      <ul className="education-preview">
+        {records.map((record) => (
+          <li key={record.item_id}>
+            <h3>{record.title}</h3>
+            <p>{record.summary}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

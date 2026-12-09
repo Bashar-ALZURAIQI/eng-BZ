@@ -31,6 +31,7 @@ export function PortraitStage({
   ],
   enabled = defaultMotion.enabled,
   simulateMobile = false,
+  monogram,
 }: {
   portrait?: PublicPortrait;
   presentation?: PortraitPresentation;
@@ -38,6 +39,7 @@ export function PortraitStage({
   motion?: MotionPreset;
   enabled?: boolean;
   simulateMobile?: boolean;
+  monogram?: string;
 }) {
   if (!isPortraitVisible(presentation, page)) return null;
   const { effects } = presentation;
@@ -103,7 +105,11 @@ export function PortraitStage({
         className={`portrait-foreground${placeholder ? " portrait-foreground--mark" : ""}`}
       >
         {placeholder ? (
-          <BrandLogo variant="monogram" priority />
+          <BrandLogo
+            variant="monogram"
+            assets={monogram ? { monogram } : undefined}
+            priority
+          />
         ) : (
           <Image
             src={portrait.src}
