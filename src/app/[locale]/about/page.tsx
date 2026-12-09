@@ -12,6 +12,12 @@ import {
 import { pageMetadata } from "../../../lib/content/metadata";
 import { contentRepository } from "../../../lib/content/repository";
 import { isLocale } from "../../../lib/locales";
+import {
+  loadPublishedAppearance,
+  publishedDataEnabled,
+} from "../../../lib/supabase/publication";
+import { PublishedRecords } from "../../../components/published-records";
+import { PublishedPortrait } from "../../../components/published-portrait";
 
 export async function generateMetadata({
   params,
@@ -33,6 +39,21 @@ export default async function AboutPage({
   if (!isLocale(locale)) notFound();
 
   const copy = contentCopy[locale];
+  if (publishedDataEnabled()) {
+    const portrait = (await loadPublishedAppearance())?.portrait;
+    return (
+      <Container as="main" id="main" tabIndex={-1} className="page">
+        <PageHeader title={copy.about.title} lead={copy.about.lead} />
+        {portrait?.pages.about && portrait.placement !== "hidden" && (
+          <PublishedPortrait config={portrait} locale={locale} />
+        )}
+        <PublishedRecords
+          locale={locale}
+          kinds={["profile", "education", "skill", "language", "gallery"]}
+        />
+      </Container>
+    );
+  }
   const profile = contentRepository.getProfile();
   const education = contentRepository.listEducation();
   const skills = contentRepository.listSkillGroups();

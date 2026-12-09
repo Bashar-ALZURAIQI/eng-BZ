@@ -5,6 +5,10 @@ import { createOwnerClient } from "./lib/owner/client";
 import { readOwnerEnvironment } from "./lib/owner/environment";
 import { hasOwnerCookie, privateCache } from "./lib/owner/policy";
 import { themeBootstrap } from "./lib/theme";
+import {
+  loadPublishedSeo,
+  publishedDataEnabled,
+} from "./lib/supabase/publication";
 
 const bootstraps = [themeBootstrap, motionBootstrap]
   .map(
@@ -14,6 +18,36 @@ const bootstraps = [themeBootstrap, motionBootstrap]
   .join(" ");
 
 export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const secured = /^\/(?:en|ar|tr)\/owner(?:\/|$)|^\/api\/owner(?:\/|$)/.test(
+    pathname,
+  );
+  if (!secured) {
+    if (
+      publishedDataEnabled() &&
+      (request.method === "GET" || request.method === "HEAD") &&
+      !/(?:^|\/)(?:admin|api|owner|design(?:-[a-z-]+)?)(?:\/|$)/.test(pathname)
+    ) {
+      const seo = await loadPublishedSeo();
+      const rule = seo?.redirects.find(
+        (redirect) => redirect.active && redirect.sourcePath === pathname,
+      );
+      if (
+        rule &&
+        /^\/(?:en|ar|tr)(?:\/|$)/.test(rule.targetPath) &&
+        !rule.targetPath.includes("//") &&
+        !/(?:^|\/)(?:admin|api|owner|design(?:-[a-z-]+)?)(?:\/|$)/.test(
+          rule.targetPath,
+        )
+      ) {
+        const target = request.nextUrl.clone();
+        target.pathname = rule.targetPath;
+        target.search = "";
+        return NextResponse.redirect(target, rule.statusCode);
+      }
+    }
+    return NextResponse.next();
+  }
   const nonce = randomBytes(18).toString("base64");
   const dev = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
   const policy = [
@@ -66,10 +100,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/en/owner/:path*",
-    "/ar/owner/:path*",
-    "/tr/owner/:path*",
-    "/api/owner/:path*",
-  ],
+  matcher: ["/en/:path*", "/ar/:path*", "/tr/:path*", "/api/owner/:path*"],
 };

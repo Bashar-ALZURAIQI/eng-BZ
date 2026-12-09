@@ -24,7 +24,7 @@
   max-inline-size: 28ch;
   font-family: var(--font-page-heading);
   font-size: var(--type-page);
-  font-weight: 600;
+  font-weight: var(--heading-weight, 600);
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-display);
   overflow-wrap: anywhere;

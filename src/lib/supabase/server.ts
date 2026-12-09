@@ -3,6 +3,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types.ts";
 import { requireSupabaseEnvironment } from "./environment.ts";
+import { readOwnerEnvironment } from "../owner/environment.ts";
 
 /**
  * Creates a read-only public client bound to the anonymous key and RLS.
@@ -10,7 +11,9 @@ import { requireSupabaseEnvironment } from "./environment.ts";
  * back to synthetic content or a privileged key.
  */
 export function createPublicSupabaseClient(): SupabaseClient<Database> {
-  const environment = requireSupabaseEnvironment();
+  const isolatedLocal =
+    process.env.ENG_BZ_AUTH_LOCAL === "true" ? readOwnerEnvironment() : null;
+  const environment = isolatedLocal ?? requireSupabaseEnvironment();
   return createClient<Database>(environment.url, environment.anonKey, {
     auth: {
       persistSession: false,
@@ -19,6 +22,8 @@ export function createPublicSupabaseClient(): SupabaseClient<Database> {
     },
     global: {
       headers: { "X-Client-Info": "eng-bz-foundation" },
+      fetch: (input, options) =>
+        fetch(input, { ...options, cache: "no-store", redirect: "error" }),
     },
   });
 }

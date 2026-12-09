@@ -7,6 +7,8 @@ import { copy as contentCopy } from "../../../lib/content/copy";
 import { pageMetadata } from "../../../lib/content/metadata";
 import { contentRepository } from "../../../lib/content/repository";
 import { isLocale } from "../../../lib/locales";
+import { publishedDataEnabled } from "../../../lib/supabase/publication";
+import { PublishedRecords } from "../../../components/published-records";
 
 type Route = { params: Promise<{ locale: string }> };
 
@@ -24,10 +26,17 @@ export default async function CredentialsPage({ params }: Route) {
   return (
     <Container as="main" id="main" tabIndex={-1} className="page">
       <PageHeader title={copy.title} lead={copy.lead} />
-      <CredentialListing
-        locale={locale}
-        credentials={contentRepository.listCredentials()}
-      />
+      {publishedDataEnabled() ? (
+        <PublishedRecords
+          locale={locale}
+          kinds={["credential", "achievement"]}
+        />
+      ) : (
+        <CredentialListing
+          locale={locale}
+          credentials={contentRepository.listCredentials()}
+        />
+      )}
     </Container>
   );
 }

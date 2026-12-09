@@ -7,6 +7,8 @@ import { copy as contentCopy } from "../../../lib/content/copy";
 import { pageMetadata } from "../../../lib/content/metadata";
 import { contentRepository } from "../../../lib/content/repository";
 import { isLocale } from "../../../lib/locales";
+import { publishedDataEnabled } from "../../../lib/supabase/publication";
+import { PublishedRecords } from "../../../components/published-records";
 
 type Route = { params: Promise<{ locale: string }> };
 
@@ -24,10 +26,23 @@ export default async function JourneyPage({ params }: Route) {
   return (
     <Container as="main" id="main" tabIndex={-1} className="page">
       <PageHeader title={copy.title} lead={copy.lead} />
-      <JourneyListing
-        locale={locale}
-        records={contentRepository.listJourney()}
-      />
+      {publishedDataEnabled() ? (
+        <PublishedRecords
+          locale={locale}
+          kinds={[
+            "journey",
+            "experience",
+            "leadership",
+            "volunteering",
+            "conference",
+          ]}
+        />
+      ) : (
+        <JourneyListing
+          locale={locale}
+          records={contentRepository.listJourney()}
+        />
+      )}
     </Container>
   );
 }

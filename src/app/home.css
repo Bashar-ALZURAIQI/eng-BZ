@@ -103,7 +103,7 @@
   color: var(--color-text);
   font-family: var(--font-heading);
   font-size: var(--type-display);
-  font-weight: 600;
+  font-weight: var(--heading-weight, 600);
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-display);
   text-wrap: balance;
@@ -219,7 +219,7 @@
 .section-intro h2 {
   font-family: var(--font-heading);
   font-size: var(--type-h2);
-  font-weight: 600;
+  font-weight: var(--heading-weight, 600);
   letter-spacing: var(--tracking-heading);
   line-height: var(--leading-heading);
 }

@@ -6,11 +6,68 @@
 @import "./pages.css";
 @import "./motion.css";
 
+.published-portrait {
+  overflow: hidden;
+  border-radius: var(--radius-panel, 1rem);
+  max-inline-size: 32rem;
+  margin-inline: auto;
+}
+.published-portrait[data-portrait-background="subtle-vignette"] {
+  background: radial-gradient(
+    ellipse,
+    var(--color-surface-alt),
+    transparent 70%
+  );
+}
+.published-portrait[data-portrait-background="removed-bg-blend"] {
+  background: var(--color-surface);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .published-portrait[data-portrait-entrance="fade"] {
+    animation: portrait-fade 520ms ease-out both;
+  }
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .published-portrait[data-portrait-entrance="reveal"] {
+    animation: portrait-reveal 620ms ease-out both;
+  }
+}
+.site-header.site-header--static {
+  position: relative;
+}
+.site-header.site-header--spacious {
+  padding-block: 1.1rem;
+}
+.site-footer.site-footer--flat {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+}
+.published-portrait img {
+  width: 100%;
+  object-fit: cover;
+  object-position: var(--portrait-desktop-focus);
+  transform: var(--portrait-desktop-position);
+  opacity: var(--portrait-desktop-opacity);
+  filter: drop-shadow(0 0 var(--portrait-desktop-glow) var(--color-link));
+  clip-path: var(--portrait-clip);
+}
+@media (max-width: 48rem) {
+  .published-portrait img {
+    object-position: var(--portrait-mobile-focus);
+    transform: var(--portrait-mobile-position);
+    opacity: var(--portrait-mobile-opacity);
+    filter: drop-shadow(0 0 var(--portrait-mobile-glow) var(--color-link));
+  }
+}
+
 body {
   min-block-size: 100vh;
   background: var(--color-page);
   color: var(--color-text);
   font-family: var(--font-body);
+  font-weight: var(--body-weight, 400);
   line-height: var(--leading-body);
   font-synthesis: none;
 }

@@ -24,14 +24,14 @@ import { contentRepository } from "../../../../lib/content/repository";
 import type { ProjectMaturity } from "../../../../lib/content/types";
 import { isLocale } from "../../../../lib/locales";
 import { localeHref } from "../../../../lib/site";
+import { isRichContent, isSafeRichLink } from "../../../../lib/content/rich";
+import {
+  loadPublishedProject,
+  publishedDataEnabled,
+} from "../../../../lib/supabase/publication";
+import { z } from "zod";
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return [...contentRepository.listProjects(), ...previewProjects()].map(
-    ({ slug }) => ({ slug }),
-  );
-}
+export const dynamic = "force-dynamic";
 
 function findProject(slug: string) {
   return (
@@ -53,6 +53,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isLocale(locale)) return {};
+  if (publishedDataEnabled()) {
+    const row = await loadPublishedProject(locale, slug);
+    return row?.title && row.summary
+      ? pageMetadata(row.title, row.summary, locale, `/projects/${slug}`)
+      : {};
+  }
   const project = findProject(slug);
   if (!project) return {};
   return pageMetadata(
@@ -70,6 +76,36 @@ export default async function ProjectDetailPage({
 }) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
+  if (publishedDataEnabled()) {
+    const row = await loadPublishedProject(locale, slug);
+    if (!row?.title || !row.summary) notFound();
+    const copy = contentCopy[locale];
+    const body = z.object({ blocks: z.unknown() }).safeParse(row.body);
+    return (
+      <Container as="main" id="main" tabIndex={-1} className="page">
+        <TextLink href={localeHref(locale, "/projects")}>
+          {copy.common.backToProjects}
+        </TextLink>
+        <PageHeader title={row.title} lead={row.summary}>
+          {isSafeRichLink(row.repository_url) && (
+            <ActionLink href={row.repository_url}>
+              {copy.common.viewRepository}
+            </ActionLink>
+          )}
+        </PageHeader>
+        {body.success && isRichContent(body.data.blocks) && (
+          <RichContent
+            blocks={body.data.blocks}
+            asset={(id) =>
+              z.uuid().safeParse(id).success
+                ? { src: `/api/media/${id}`, width: 800, height: 450 }
+                : undefined
+            }
+          />
+        )}
+      </Container>
+    );
+  }
   const project = findProject(slug);
   if (!project) notFound();
   const preview = previewProjects().some((item) => item.slug === slug);

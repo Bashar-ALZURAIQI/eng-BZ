@@ -7,14 +7,14 @@ import { RouteMotion } from "../../components/motion/route-motion";
 import { SiteFooter } from "../../components/site-footer";
 import { SiteHeader } from "../../components/site-header";
 import { pageMetadata } from "../../lib/content/metadata";
+import { appearanceMotion } from "../../lib/design/appearance-motion";
 import { isLocale, locales } from "../../lib/locales";
 import { messages } from "../../lib/messages";
 import { site } from "../../lib/site";
+import { loadPublishedAppearance } from "../../lib/supabase/publication";
 import "../globals.css";
 
 type Route = { params: Promise<{ locale: string }> };
-
-export const dynamicParams = false;
 
 export function generateStaticParams() {
   return Object.keys(locales).map((locale) => ({ locale }));
@@ -23,13 +23,14 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Route): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const metadata = await pageMetadata(
+    messages[locale].name,
+    messages[locale].summary,
+    locale,
+    "",
+  );
   return {
-    ...pageMetadata(
-      messages[locale].name,
-      messages[locale].summary,
-      locale,
-      "",
-    ),
+    ...metadata,
     metadataBase: new URL(
       process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
     ),
@@ -43,7 +44,8 @@ export async function generateMetadata({ params }: Route): Promise<Metadata> {
     },
     openGraph: {
       type: "website",
-      images: [
+      ...metadata.openGraph,
+      images: metadata.openGraph?.images ?? [
         {
           url: "/social-preview",
           width: 1200,
@@ -52,7 +54,10 @@ export async function generateMetadata({ params }: Route): Promise<Metadata> {
         },
       ],
     },
-    twitter: { card: "summary_large_image", images: ["/social-preview"] },
+    twitter: metadata.twitter ?? {
+      card: "summary_large_image",
+      images: ["/social-preview"],
+    },
   };
 }
 
@@ -62,17 +67,35 @@ export default async function LocaleLayout({
 }: Route & { children: ReactNode }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const appearance = await loadPublishedAppearance();
   return (
-    <DocumentShell locale={locale}>
+    <DocumentShell locale={locale} appearance={appearance}>
       <a className="skip-link" href="#main">
         {messages[locale].skip}
       </a>
       <ReviewChromeGate>
-        <SiteHeader locale={locale} copy={messages[locale]} />
+        <SiteHeader
+          locale={locale}
+          copy={messages[locale]}
+          visual={
+            appearance
+              ? { header: appearance.header, brand: appearance.brand }
+              : undefined
+          }
+        />
       </ReviewChromeGate>
-      <RouteMotion>{children}</RouteMotion>
+      <RouteMotion configuration={appearanceMotion(appearance)}>
+        {children}
+      </RouteMotion>
       <ReviewChromeGate>
-        <SiteFooter locale={locale} />
+        <SiteFooter
+          locale={locale}
+          visual={
+            appearance
+              ? { footer: appearance.footer, brand: appearance.brand }
+              : undefined
+          }
+        />
       </ReviewChromeGate>
     </DocumentShell>
   );

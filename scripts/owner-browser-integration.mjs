@@ -9,6 +9,7 @@ import { chromium, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { ownerCopy } from "../src/lib/owner/copy.ts";
 import { syntheticTotp } from "./synthetic-totp.mjs";
+import { exerciseAdminBrowser } from "./admin-browser-exercise.mjs";
 
 const status = JSON.parse(await text(process.stdin));
 assert.equal(status.runtime, "native");
@@ -27,7 +28,11 @@ const service = createClient(api.origin, serviceKey, {
 });
 const run = randomUUID();
 const browserOrigin = "http://127.0.0.1:3015";
-const evidence = "test-results/phase05-native";
+const adminMode = process.env.ENG_BZ_TEST_ADMIN === "true";
+const evidence = adminMode
+  ? "test-results/phase06-native"
+  : "test-results/phase05-native";
+const adminRecords = [];
 
 function sql(statement) {
   return execFileSync(
@@ -84,6 +89,7 @@ async function screenshot(page, name, mask = []) {
 let browser;
 let next;
 let stage = "local startup";
+let adminDiagnostic = false;
 try {
   if (process.env.ENG_BZ_AUTH_SCREENSHOTS === "true")
     await mkdir(evidence, { recursive: true });
@@ -92,6 +98,24 @@ try {
   sql(
     `insert into app.owner_account (auth_user_id, display_name) values ('${owner.id}', 'Fictional Browser Owner');`,
   );
+  const appEnvironment = {
+    ...process.env,
+    ENG_BZ_OWNER_AUTH_ENABLED: "true",
+    ENG_BZ_AUTH_LOCAL: "true",
+    ENG_BZ_AUTH_ORIGIN: browserOrigin,
+    ENG_BZ_LOCAL_SUPABASE_URL: api.origin,
+    ENG_BZ_LOCAL_SUPABASE_ANON_KEY: anonKey,
+    ENG_BZ_CONTENT_PROVIDER: adminMode ? "supabase" : "local",
+    NEXT_TELEMETRY_DISABLED: "1",
+  };
+  if (adminMode) {
+    stage = "build with isolated published data";
+    execFileSync(
+      process.execPath,
+      ["node_modules/next/dist/bin/next", "build"],
+      { env: appEnvironment, stdio: "ignore" },
+    );
+  }
   next = spawn(
     process.execPath,
     [
@@ -103,16 +127,7 @@ try {
       "3015",
     ],
     {
-      env: {
-        ...process.env,
-        ENG_BZ_OWNER_AUTH_ENABLED: "true",
-        ENG_BZ_AUTH_LOCAL: "true",
-        ENG_BZ_AUTH_ORIGIN: browserOrigin,
-        ENG_BZ_LOCAL_SUPABASE_URL: api.origin,
-        ENG_BZ_LOCAL_SUPABASE_ANON_KEY: anonKey,
-        ENG_BZ_CONTENT_PROVIDER: "local",
-        NEXT_TELEMETRY_DISABLED: "1",
-      },
+      env: appEnvironment,
       stdio: "ignore",
     },
   );
@@ -236,116 +251,142 @@ try {
   assert.deepEqual(await protectedStatus.json(), { status: "verified" });
   assert.match(protectedStatus.headers()["cache-control"], /private.*no-store/);
   assert.equal(await page.locator(".owner-enrollment-key").count(), 0);
-  stage = "separately verified backup authenticator";
-  const factorPanel = page.locator("section").filter({
-    has: page.getByRole("heading", { name: ar.factor, exact: true }),
-  });
-  await factorPanel.getByLabel(ar.code).fill(await nextPrimaryCode());
-  await factorPanel
-    .getByRole("button", { name: ar.backup, exact: true })
-    .click();
-  const backupKey = factorPanel.locator(".owner-enrollment-key");
-  await expect(backupKey).toBeVisible();
-  const backupSecret = await backupKey.textContent();
-  assert.ok(
-    backupSecret && backupSecret !== secret,
-    "Backup has its own synthetic setup key",
-  );
-  await factorPanel.getByLabel(ar.code).fill(syntheticTotp(backupSecret));
-  await factorPanel
-    .getByRole("button", { name: ar.verify, exact: true })
-    .click();
-  await expect(
-    factorPanel.getByRole("button", { name: ar.remove, exact: true }),
-  ).toBeVisible();
-  stage = "localized Security Center and accessibility";
-  for (const [locale, copy] of Object.entries(ownerCopy)) {
-    await page.setViewportSize({
-      width: locale === "en" ? 1440 : locale === "tr" ? 768 : 390,
-      height: 900,
+  if (adminMode) {
+    adminDiagnostic = true;
+    stage = "Phase 06 authenticated administration";
+    await exerciseAdminBrowser({
+      page,
+      context,
+      origin: browserOrigin,
+      screenshot,
+      records: adminRecords,
+      setStage: (value) => {
+        stage = value;
+      },
     });
-    await page.goto(`${browserOrigin}/${locale}/owner/security`);
-    await expect(
-      page.getByRole("heading", { name: copy.security, exact: true }),
-    ).toBeVisible();
-    const { violations } = await new AxeBuilder({ page })
-      .include("main")
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-      .analyze();
-    assert.deepEqual(
-      violations.map(({ id }) => id),
-      [],
-      `Security Center ${locale}`,
-    );
-    assert.ok(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <=
-          document.documentElement.clientWidth,
-      ),
-    );
-    await screenshot(page, `${locale}-security-center`);
   }
-  stage = "password change with fresh TOTP and current password";
-  await page.goto(`${browserOrigin}/en/owner/security`);
-  const en = ownerCopy.en;
-  const passwordForm = page.locator("section").filter({
-    has: page.getByRole("heading", { name: en.change, exact: true }),
-  });
-  const replacement = randomBytes(32).toString("base64url");
-  async function submitPassword(current) {
-    await passwordForm
-      .getByLabel(en.currentPassword, { exact: true })
-      .fill(current);
-    await passwordForm
-      .getByLabel(en.newPassword, { exact: true })
-      .fill(replacement);
-    await passwordForm
-      .getByLabel(en.confirmation, { exact: true })
-      .fill(replacement);
-    await passwordForm.getByLabel(en.code).fill(await nextPrimaryCode());
-    await passwordForm
-      .getByRole("button", { name: en.change, exact: true })
+  if (!adminMode) {
+    stage = "separately verified backup authenticator";
+    const factorPanel = page.locator("section").filter({
+      has: page.getByRole("heading", { name: ar.factor, exact: true }),
+    });
+    await factorPanel.getByLabel(ar.code).fill(await nextPrimaryCode());
+    await factorPanel
+      .getByRole("button", { name: ar.backup, exact: true })
       .click();
-  }
-  await submitPassword(randomBytes(32).toString("base64url"));
-  await expect(passwordForm.getByText(en.verifyFailed)).toBeVisible();
-  await submitPassword(owner.password);
-  await expect(page).toHaveURL(
-    `${browserOrigin}/en/owner/security?notice=changed`,
-  );
-  await expect(page.getByText(en.saved)).toBeVisible();
+    const backupKey = factorPanel.locator(".owner-enrollment-key");
+    await expect(backupKey).toBeVisible();
+    const backupSecret = await backupKey.textContent();
+    assert.ok(
+      backupSecret && backupSecret !== secret,
+      "Backup has its own synthetic setup key",
+    );
+    await factorPanel.getByLabel(ar.code).fill(syntheticTotp(backupSecret));
+    await factorPanel
+      .getByRole("button", { name: ar.verify, exact: true })
+      .click();
+    await expect(
+      factorPanel.getByRole("button", { name: ar.remove, exact: true }),
+    ).toBeVisible();
+    stage = "localized Security Center and accessibility";
+    for (const [locale, copy] of Object.entries(ownerCopy)) {
+      await page.setViewportSize({
+        width: locale === "en" ? 1440 : locale === "tr" ? 768 : 390,
+        height: 900,
+      });
+      await page.goto(`${browserOrigin}/${locale}/owner/security`);
+      await expect(
+        page.getByRole("heading", { name: copy.security, exact: true }),
+      ).toBeVisible();
+      const { violations } = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      assert.deepEqual(
+        violations.map(({ id }) => id),
+        [],
+        `Security Center ${locale}`,
+      );
+      assert.ok(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <=
+            document.documentElement.clientWidth,
+        ),
+      );
+      await screenshot(page, `${locale}-security-center`);
+    }
+    stage = "password change with fresh TOTP and current password";
+    await page.goto(`${browserOrigin}/en/owner/security`);
+    const en = ownerCopy.en;
+    const passwordForm = page.locator("section").filter({
+      has: page.getByRole("heading", { name: en.change, exact: true }),
+    });
+    const replacement = randomBytes(32).toString("base64url");
+    async function submitPassword(current) {
+      await passwordForm
+        .getByLabel(en.currentPassword, { exact: true })
+        .fill(current);
+      await passwordForm
+        .getByLabel(en.newPassword, { exact: true })
+        .fill(replacement);
+      await passwordForm
+        .getByLabel(en.confirmation, { exact: true })
+        .fill(replacement);
+      await passwordForm.getByLabel(en.code).fill(await nextPrimaryCode());
+      await passwordForm
+        .getByRole("button", { name: en.change, exact: true })
+        .click();
+    }
+    await submitPassword(randomBytes(32).toString("base64url"));
+    await expect(passwordForm.getByText(en.verifyFailed)).toBeVisible();
+    await submitPassword(owner.password);
+    await expect(page).toHaveURL(
+      `${browserOrigin}/en/owner/security?notice=changed`,
+    );
+    await expect(page.getByText(en.saved)).toBeVisible();
 
-  stage = "verified landing and current-session sign-out";
-  await page.goto(`${browserOrigin}/en/owner`);
-  await expect(
-    page.getByRole("heading", { name: ownerCopy.en.home, exact: true }),
-  ).toBeVisible();
-  await screenshot(page, "en-owner-workspace");
-  await page
-    .getByRole("button", { name: ownerCopy.en.signOut, exact: true })
-    .click();
-  await expect(page).toHaveURL(`${browserOrigin}/en/owner/sign-in`);
-  assert.equal((await context.request.get(sessionUrl)).status(), 401);
-  await page.goto(`${browserOrigin}/ar/owner/recovery`);
-  await screenshot(page, "ar-recovery");
-  await signIn("en", { email: owner.email, password: replacement });
-  await expect(page).toHaveURL(`${browserOrigin}/en/owner/mfa`);
-  await screenshot(page, "en-mfa-challenge");
-  assert.deepEqual(policyFailures, []);
-  console.log(
-    "Real production-build browser Auth: anonymous, unrelated and forged-session denial; EN/AR/TR; HttpOnly Lax; AAL1 blocked; independent primary/backup TOTP and AAL2; three localized axe scans; private API; wrong-current-password denial, valid password change and current-session logout.",
-  );
+    stage = "verified landing and current-session sign-out";
+    await page.goto(`${browserOrigin}/en/owner`);
+    await expect(
+      page.getByRole("heading", { name: ownerCopy.en.home, exact: true }),
+    ).toBeVisible();
+    await screenshot(page, "en-owner-workspace");
+    await page
+      .getByRole("button", { name: ownerCopy.en.signOut, exact: true })
+      .click();
+    await expect(page).toHaveURL(`${browserOrigin}/en/owner/sign-in`);
+    assert.equal((await context.request.get(sessionUrl)).status(), 401);
+    await page.goto(`${browserOrigin}/ar/owner/recovery`);
+    await screenshot(page, "ar-recovery");
+    await signIn("en", { email: owner.email, password: replacement });
+    await expect(page).toHaveURL(`${browserOrigin}/en/owner/mfa`);
+    await screenshot(page, "en-mfa-challenge");
+    assert.deepEqual(policyFailures, []);
+    console.log(
+      "Real production-build browser Auth: anonymous, unrelated and forged-session denial; EN/AR/TR; HttpOnly Lax; AAL1 blocked; independent primary/backup TOTP and AAL2; three localized axe scans; private API; wrong-current-password denial, valid password change and current-session logout.",
+    );
+  }
 } catch (error) {
   // Playwright's detailed errors can contain enrollment DOM and form values.
   // Keep only the stage and error category in verification output.
   console.error(
     `Synthetic owner browser verification failed during ${stage} (${error.name}).`,
   );
+  if (adminDiagnostic)
+    console.error(
+      String(error.message).split("\n").slice(0, 8).join("\n").slice(0, 900),
+    );
   process.exitCode = 1;
 } finally {
   if (browser) await browser.close();
   if (next) next.kill();
+  for (const id of adminRecords) {
+    assert.match(id, /^[a-f0-9-]{36}$/);
+    sql(
+      `begin; delete from app.content_publication where content_item_id='${id}'; delete from app.content_version where content_item_id='${id}'; delete from app.content_item where id='${id}'; delete from app.audit_event where entity_id='${id}'; commit;`,
+    );
+  }
   for (const id of created) {
     sql(`delete from app.owner_account where auth_user_id = '${id}';`);
     const removed = await service.auth.admin.deleteUser(id);

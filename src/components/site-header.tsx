@@ -9,13 +9,16 @@ import { BrandLogo } from "./brand-logo";
 import { MotionPreferenceControl } from "./motion/motion-preference";
 import { ThemeSelect } from "./theme-select";
 import { Container, MobileMenu, Navigation } from "./ui";
+import type { AppearanceConfig } from "../lib/design/appearance";
 
 export function SiteHeader({
   locale,
   copy,
+  visual,
 }: {
   locale: Locale;
   copy: Messages;
+  visual?: Pick<AppearanceConfig, "header" | "brand">;
 }) {
   const pathname = usePathname() ?? localeHref(locale, "");
   const home = localeHref(locale, "");
@@ -44,8 +47,11 @@ export function SiteHeader({
   }));
 
   return (
-    <Container as="header" className="site-header">
-      <BrandLogo href={home} priority />
+    <Container
+      as="header"
+      className={`site-header${visual?.header.sticky === false ? " site-header--static" : ""}${visual?.header.compact === false ? " site-header--spacious" : ""}`}
+    >
+      <BrandLogo href={home} assets={visual?.brand} priority />
       <div className="primary-nav">
         <Navigation label={copy.navigation} links={primary} />
         <MobileMenu label={copy.menu}>
@@ -65,7 +71,9 @@ export function SiteHeader({
           </MobileMenu>
         </div>
         <ThemeSelect label={copy.themeLabel} options={copy.themes} />
-        <MotionPreferenceControl copy={motionCopy[locale]} />
+        {visual?.header.showMotionControl !== false && (
+          <MotionPreferenceControl copy={motionCopy[locale]} />
+        )}
       </div>
     </Container>
   );

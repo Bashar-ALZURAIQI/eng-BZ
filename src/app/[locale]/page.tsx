@@ -16,7 +16,7 @@ import { localize, localizeList } from "../../lib/content/localize";
 import { contentRepository } from "../../lib/content/repository";
 import { isLocale } from "../../lib/locales";
 import { messages } from "../../lib/messages";
-import { defaultMotion } from "../../lib/motion";
+import { appearanceMotion } from "../../lib/design/appearance-motion";
 import { motionCopy } from "../../lib/motion-copy";
 import { defaultSeoConfig, resolveSiteOrigin } from "../../lib/seo/seo";
 import {
@@ -25,6 +25,13 @@ import {
   serializeJsonLd,
 } from "../../lib/seo/structured-data";
 import { localeHref, site } from "../../lib/site";
+import {
+  loadPublishedAppearance,
+  loadPublishedSeo,
+  publishedDataEnabled,
+} from "../../lib/supabase/publication";
+import { PublishedPortrait } from "../../components/published-portrait";
+import { PublishedFeatured } from "../../components/published-records";
 
 export default async function Home({
   params,
@@ -34,6 +41,10 @@ export default async function Home({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
+  const [appearance, seo] = await Promise.all([
+    loadPublishedAppearance(),
+    loadPublishedSeo(),
+  ]);
   const copy = contentCopy[locale];
   const labels = messages[locale];
   const profile = contentRepository.getProfile();
@@ -48,14 +59,37 @@ export default async function Home({
   const displayName = localize(profile.name, locale);
   const siteOrigin = resolveSiteOrigin();
   const websiteJsonLd = serializeJsonLd(
-    buildWebsiteJsonLd(siteOrigin, locale, defaultSeoConfig),
+    buildWebsiteJsonLd(siteOrigin, locale, seo ?? defaultSeoConfig),
   );
   const profileJsonLd = serializeJsonLd(
-    buildProfilePageJsonLd(siteOrigin, locale, defaultSeoConfig),
+    buildProfilePageJsonLd(siteOrigin, locale, seo ?? defaultSeoConfig),
   );
+  const { enabled: motionEnabled, presets } = appearanceMotion(appearance);
+  const motion = presets.home;
+  const portrait = appearance?.portrait;
+  const sectionIds = {
+    identity: "home",
+    about: "about",
+    education: "education",
+    projects: "projects",
+    expertise: "expertise",
+    research: "research",
+    credentials: "credentials",
+    journey: "journey",
+    contact: "contact",
+  };
+  const sectionRules = appearance
+    ? appearance.home.sections
+        .map(
+          ({ key, visible }, index) =>
+            `.home>#${sectionIds[key]}{${visible ? `order:${index};` : "display:none;"}}`,
+        )
+        .join("")
+    : "";
 
   return (
     <Container as="main" id="main" tabIndex={-1} className="home">
+      {sectionRules && <style>{`.home{display:grid}${sectionRules}`}</style>}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: websiteJsonLd }}
@@ -67,8 +101,8 @@ export default async function Home({
       <section id="home" className="hero" aria-labelledby="intro">
         <EngineeringScene
           page="home"
-          preset={defaultMotion.presets.home}
-          enabled={defaultMotion.enabled}
+          preset={motion}
+          enabled={motionEnabled}
           local
         />
         <div className="hero-copy">
@@ -106,19 +140,25 @@ export default async function Home({
             />
           </div>
         </div>
-        <div className="hero-visual">
-          <figure className="hero-portrait">
-            <PortraitPlaceholder />
-            <figcaption>{copy.hero.stage}</figcaption>
-            {defaultMotion.enabled &&
-            defaultMotion.presets.home.layers.intro ? (
-              <SignatureIntro
-                skip={motionCopy[locale].skip}
-                focusTarget="main"
-              />
-            ) : null}
-          </figure>
-        </div>
+        {(!portrait ||
+          (portrait.pages.home && portrait.placement !== "hidden")) && (
+          <div className="hero-visual">
+            <figure className="hero-portrait">
+              {portrait?.appearance === "derivative" ? (
+                <PublishedPortrait config={portrait} locale={locale} />
+              ) : (
+                <PortraitPlaceholder />
+              )}
+              <figcaption>{copy.hero.stage}</figcaption>
+              {motionEnabled && motion.layers.intro ? (
+                <SignatureIntro
+                  skip={motionCopy[locale].skip}
+                  focusTarget="main"
+                />
+              ) : null}
+            </figure>
+          </div>
+        )}
       </section>
 
       {profile.biography[locale] ? (
@@ -168,12 +208,21 @@ export default async function Home({
         </section>
       ) : null}
 
+      {publishedDataEnabled() &&
+        (["projects", "research", "credentials"] as const).map((group) => (
+          <PublishedFeatured
+            key={group}
+            group={group}
+            locale={locale}
+            ids={appearance?.featured[group] ?? []}
+          />
+        ))}
       <HomeRecordPreviews
         locale={locale}
-        projects={featured}
+        projects={publishedDataEnabled() ? [] : featured}
         skills={skills}
-        research={research}
-        credentials={credentials}
+        research={publishedDataEnabled() ? [] : research}
+        credentials={publishedDataEnabled() ? [] : credentials}
         journey={journey}
       />
 
