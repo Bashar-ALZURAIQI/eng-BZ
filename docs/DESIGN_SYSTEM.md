@@ -91,3 +91,34 @@ The contract covers:
 `src/lib/design/repository.ts` validates the published database row before rendering. Unknown schema versions and invalid configs throw; they never degrade to unvalidated values. `npm run db:verify` compares the seeded live revision with the JSON baseline, and unit tests reject injected CSS values, low contrast, duplicate sections, out-of-bounds portrait crops, and unapproved or unlabelled portrait derivatives.
 
 The compact theme control was reviewed in EN, AR and TR at 320, 390, 768, 1024, 1440 and 1920 px in both themes with targeted axe checks. It preserves the approved header height and exposes exactly one checked radio, localized labels and Escape focus return.
+
+## Phase 06.1 appearance consumers
+
+The versioned contract now reaches the public component tokens for semantic
+light/dark colors, locale typography and type scale, responsive widths and
+spacing, density, card/grid variants, radii, borders and named shadows. Header
+and footer options are consumed by their shared components; internal-page
+options control compact headings, localized breadcrumbs and the reading rail.
+Homepage visibility/order and selected featured records are consumed only by
+their matching public sections. `DocumentShell` applies route overrides by
+page, locale and theme specificity and emits only differences from global
+values, so an override cannot reset unrelated page settings.
+
+The recursive studio uses maintained EN/AR/TR labels and option names,
+bounded numeric controls, field/section reset and a localized unsaved-state
+indicator. The component sample uses the same validated token generator,
+motion scene and portrait stage. A saved Home/About draft can additionally be
+opened in the protected full-page preview, which reuses those public page
+components and shared site chrome. It requires the live owner/AAL2 gate and is
+private/no-store and noindex; it does not cover every public route or guarantee
+pixel-identical rendering across all viewports. Only the explicit published
+version reaches the configured public reader. The exact Phase 03.3 appearance
+JSON remains the recovery baseline; verify database seed parity with
+`npm run db:verify`.
+
+Route visibility is not an appearance feature: it cannot hide required routes,
+navigation, authentication or SEO obligations and is rejected as a
+configuration value. Portrait display is operational only on Home and About.
+Other audience consumers, private original upload/processing/delivery and
+dependency-safe permanent deletion remain future-phase work; see the
+[Phase 06.1 field matrix](PHASE_06_1_CONFIGURATION_RUNTIME_MATRIX.md).

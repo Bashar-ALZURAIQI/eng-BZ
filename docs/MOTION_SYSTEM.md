@@ -25,8 +25,22 @@ The portrait keeps the original monogram until the owner approves a derivative. 
 
 Phase 03.2 places the homepage engineering scene inside the hero. Its decoration stays behind the layout and shifts toward the portrait on narrow screens. Portrait placement, scene presets, visibility rules and reduced-motion behavior use the existing contracts. Internal pages retain quieter presets. The header wordmark and portrait monogram are loaded eagerly.
 
-## Future Appearance & Motion Studio
+## Versioned Motion Studio
 
 `src/lib/motion.ts` defines `MotionConfig`, `MotionPreset` and revisioned `MotionStudioSettings`. Validation clamps speed, intensity and density and recognizes only known layers, accents, mobile policies and fallbacks. Restoring the built-in defaults starts a new draft based on `defaultMotion`. The development preview at `/[locale]/design-motion` edits temporary state and renders the same scene and portrait components. Production responds with 404.
 
-After the isolated Supabase foundation and authorized dashboard are available, store a versioned validated configuration in a dedicated settings record. Protect drafts, revision history and writes with owner-only policies. Publish atomically against the expected revision, project only the sanitized published configuration to public rendering, and keep the audit record and previous version private. Feed the same published snapshot to both route and portrait rendering. Restore an earlier configuration as a new draft for review. Those persistence and administrative flows are planned for later phases.
+The Phase 06 appearance contract is versioned behind the existing owner/AAL2
+studio and shared appearance revision. `src/lib/design/appearance-motion.ts`
+maps approved intensity, duration, ambient illumination, engineering geometry,
+particle limits and effect selections to route presets. `+effect` and
+`!effect` entries explicitly enable or disable a named effect without changing
+the Phase 03.3 motion baseline. The studio draft preview renders the shared
+`EngineeringScene`; public routes consume only the published snapshot.
+
+OS reduced-motion preference remains authoritative even when the owner selects
+Full. Off/reduced states, visibility lifecycle suspension, data saver and
+responsive device budgets continue to suppress or limit decorative work.
+Mobile portrait parallax and particle effects remain disabled where specified.
+No Phase 06.1 database migration or hosted write is required. Authenticated
+owner publication was not exercised in this corrective phase; it still
+requires the separate secure owner operation.

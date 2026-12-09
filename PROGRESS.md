@@ -1,5 +1,33 @@
 # Progress
 
+## Phase 06.1 — Administrative completeness and runtime integration
+
+- The owner authorized this corrective phase on 2026-12-09. Scope is limited to finishing supported Phase 06 appearance, motion, portrait and page-override consumers, EN/AR/TR admin localization, focused verification and documentation. Phase 07 and real owner activation remain unauthorized.
+- Verified the active Copilot worktree, intended checkout and `origin/main` at `056ecca497bcd778549304d13944c9b0b95f6728`; the owner checkout is on `main`, and implementation remains on the isolated session branch.
+- Refreshed the restricted recovery snapshot after the authenticated harness and documentation updates: all 45 currently modified or untracked files were copied from this worktree and their SHA-256 hashes matched. Latest free space is C: 5.25 GiB and D: 20.8 GiB.
+- Established a separate publication checkout: the original owner checkout has its own Git common directory, a clean `main` at `056ecca497bcd778549304d13944c9b0b95f6728`, and a verified `origin/main` at the same SHA. The full-history scanner passes there across 620 entries; the Copilot checkpoint refs remain preserved in their original repository.
+- `origin` resolves to the expected public repository. The worktree initially linked dependencies outside its root, so Next dev failed resolution; that junction entry was preserved then removed without touching its target, and `npm ci --prefer-offline --no-audit --no-fund` installed 402 packages locally. Existing Playwright binaries were reused. Latest measured free space after verification: C: 5.28 GiB, D: 20.8 GiB. No browser download or Docker operation occurred.
+- Read the required governance, progress, roadmap, security, architecture, requirement, database, admin, privacy, authentication, localization, SEO, isolation, deployment, testing and owner-guide documents.
+- Implemented supported runtime consumers for appearance tokens, header/footer and internal-page settings, home-section order/visibility and featured records, approved brand assets, scoped overrides, motion and Home/About portrait presentation. The approved `default-appearance.json` baseline is unchanged.
+- Replaced active studio field/option fallbacks with maintained EN/AR/TR labels, localized enum choices, bounded controls and reset/unsaved-state affordances. Editorial translations remain manually authored.
+- The field-by-field audit and implementation record are in [the Phase 06.1 configuration-to-runtime matrix](docs/PHASE_06_1_CONFIGURATION_RUNTIME_MATRIX.md). All 67 requirement IDs are retained; no migration has been proposed or applied.
+- Added a protected saved-draft full-page preview for Home/About using the shared public components, header, motion, footer and layout. The route requires the existing owner/AAL2 gate and applies private no-store/noindex behavior. It is not a full preview of every public route or a claim of pixel-identical rendering at every viewport.
+- Extended the synthetic authenticated Chromium harness for localized studio fields, draft isolation, private Home/About and Arabic previews, publication, page/locale/theme overrides, reduced-motion enforcement, Home/About portrait placement, prior-revision restoration, Phase 03.3 baseline restoration, screenshots and synthetic revision cleanup. This exercise is implemented but has not run because the preserved native local Supabase service is unavailable.
+- Latest checks passed: lint, typecheck, formatting, 70 unit tests, production build, production and development HTTP smokes, 32 Chromium tests with one existing optional recording skipped, `db:types` without a generated diff, `db:verify`, `db:verify:admin`, and `npm audit --audit-level=high` (zero vulnerabilities). The browser suite includes anonymous denial of the draft preview route; it does not substitute for the authenticated lifecycle.
+- In the Copilot worktree only, `npm run security:history` fails on checkpoint commits `080887c600f01cb2b755fa636a58015dc471518d` and `bc048a58876ca7ba20b2d80a2535ad18ec29e89d`; both are preserved under `refs/copilot/checkpoints` and have unapproved author/committer metadata. The independent owner checkout contains no such refs and passed the unchanged all-ref scan. No checkpoint was rewritten, removed or transferred; the scanner and allowlist are unchanged.
+- No commit or push was made. The history security gate blocks publication. `npm run db:integration` and `npm run test:auth:local` were not run because the native Supabase service is unavailable; no hosted Supabase operation was performed.
+- [x] Implement supported appearance and internal-page consumers without changing the approved public baseline.
+- [x] Complete supported motion and portrait behavior while preserving reduced-motion authority, privacy and mobile budgets.
+- [x] Replace active studio field/option English fallbacks with maintained EN/AR/TR labels; preserve manually authored editorial content.
+- [x] Define unsupported route visibility, future-audience and deletion controls as phase dependencies, not completed features.
+- [x] Add focused runtime, localization and page-scope regressions; retain existing contrast and authorization assertions.
+- [x] Update the required project records and record the preview/lifecycle verification boundary.
+- [x] Resolve local dependency-root issue and complete applicable local quality gates.
+- [x] Establish the independent, verified publication checkout and confirm its full-history scan passes without changing the checkpoint repository or scanner policy.
+- [ ] Publish reviewed increments with staged/history scans and successful GitHub Actions.
+- [ ] Run the authenticated native AAL2 publish/restore exercise and verify synthetic cleanup when the isolated service is available.
+- No migration or hosted Supabase operation was performed. Owner activation, physical-device review and Lighthouse re-measurement remain incomplete. New before/after captures are conditional on the authenticated exercise and `ENG_BZ_AUTH_SCREENSHOTS=true`. Working tree remains modified and uncommitted.
+
 ## Phase 06 — Admin Command Center
 
 - The owner accepted Phase 05 technically and authorized Phase 06 development with synthetic identities. Started from clean `f4cd347` with `main` and `origin/main` aligned. [Phase 05 Quality](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48125966972).
