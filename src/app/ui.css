@@ -13,10 +13,8 @@
   font-size: var(--type-button);
   font-weight: 650;
   text-align: center;
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard);
+  /* The foreground and background must switch together when theme polarity changes. */
+  transition: border-color var(--duration-fast) var(--ease-standard);
 }
 .ui-button:hover {
   background: var(--color-action-hover);

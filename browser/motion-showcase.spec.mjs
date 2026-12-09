@@ -161,6 +161,92 @@ const audited = [
   "system-reduced",
 ];
 
+test("Arabic mobile text keeps contrast during and after entrance motion and a theme change", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => localStorage.setItem("eng-bz-theme", "dark"));
+  await page.goto("/ar");
+  const action = page.locator(".hero-actions .ui-button--primary");
+  await expect(action).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".motion-route-entry")).toHaveCount(1);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+  const entrance = await action.evaluate((button) => {
+    const line = document.querySelector(".motion-route-entry");
+    const arrival = line.getAnimations()[0];
+    arrival.pause();
+    arrival.currentTime = 100;
+    void getComputedStyle(button).color;
+    document.documentElement.dataset.theme = "light";
+    void getComputedStyle(button).color;
+    const transitions = button.getAnimations().filter((animation) => {
+      return ["color", "background-color"].includes(
+        animation.transitionProperty,
+      );
+    });
+    transitions.forEach((transition) => transition.pause());
+
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    function luminance(color) {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const rgb = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
+      const [r, g, b] = rgb.map((channel) => {
+        const value = channel / 255;
+        return value <= 0.04045
+          ? value / 12.92
+          : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+    const ratios = [];
+    for (const progress of [
+      0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1,
+    ]) {
+      for (const transition of transitions)
+        transition.currentTime =
+          transition.effect.getTiming().duration * progress;
+      const style = getComputedStyle(button);
+      const foreground = luminance(style.color);
+      const background = luminance(style.backgroundColor);
+      ratios.push(
+        (Math.max(foreground, background) + 0.05) /
+          (Math.min(foreground, background) + 0.05),
+      );
+    }
+    return { time: arrival.currentTime, minimumContrast: Math.min(...ratios) };
+  });
+  expect(entrance.time).toBe(100);
+  expect(entrance.minimumContrast).toBeGreaterThanOrEqual(4.5);
+
+  async function violations() {
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    return results.violations.map(({ id, nodes }) => ({
+      id,
+      targets: nodes.map(({ target }) => target),
+    }));
+  }
+  expect(await violations(), "during entrance and theme change").toEqual([]);
+  await page.evaluate(() => {
+    for (const selector of [
+      ".motion-route-entry",
+      ".hero-actions .ui-button--primary",
+    ])
+      document
+        .querySelector(selector)
+        .getAnimations()
+        .forEach((animation) => animation.finish());
+  });
+  expect(await violations(), "after entrance and theme change").toEqual([]);
+});
+
 test("active and static views pass targeted axe checks and capture visual evidence", async ({
   page,
 }) => {
