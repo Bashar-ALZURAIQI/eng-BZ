@@ -15,7 +15,15 @@ const config: NextConfig = {
   experimental: { agentUpgrade: false },
   poweredByHeader: false,
   async redirects() {
-    return [{ source: "/", destination: "/en", permanent: false }];
+    return [
+      { source: "/", destination: "/en", permanent: false },
+      { source: "/admin", destination: "/en/owner/admin", permanent: false },
+      {
+        source: "/:locale(en|ar|tr)/admin/:path*",
+        destination: "/:locale/owner/admin/:path*",
+        permanent: false,
+      },
+    ];
   },
   async headers() {
     return [

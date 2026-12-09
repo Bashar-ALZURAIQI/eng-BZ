@@ -227,7 +227,6 @@ try {
   }
   for (const path of [
     "/fr",
-    "/en/admin",
     "/en/projects/unknown-project",
     "/ar/projects/unknown-project",
   ]) {
@@ -236,6 +235,24 @@ try {
       404,
     );
   }
+  for (const [alias, target] of [
+    ["/en/admin", "/en/owner/admin"],
+    ["/ar/admin/content", "/ar/owner/admin/content"],
+    ["/tr/admin", "/tr/owner/admin"],
+  ]) {
+    const response = await fetch(base + alias, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000),
+    });
+    assert.equal(response.status, 307);
+    assert.equal(response.headers.get("location"), target);
+  }
+  const adminAlias = await fetch(base + "/en/admin", {
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(adminAlias.status, 200);
+  assert.match(adminAlias.headers.get("cache-control") ?? "", /no-store/);
+  assert.match(adminAlias.headers.get("x-robots-tag") ?? "", /noindex/);
   const robots = await fetch(base + "/robots.txt", {
     signal: AbortSignal.timeout(15000),
   });

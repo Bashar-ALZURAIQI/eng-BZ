@@ -50,6 +50,21 @@ const assetPath = z
   .regex(/^\/(?:[a-z0-9-]+\/)*[a-z0-9-]+(?:\.[a-z0-9]+)?$/);
 const hue = hexColor;
 
+function paletteContrast(palette: AppearancePalette) {
+  return [
+    [palette.text, palette.page, 4.5],
+    [palette.heading, palette.page, 4.5],
+    [palette.text, palette.card, 4.5],
+    [palette.muted, palette.page, 4.5],
+    [palette.muted, palette.card, 4.5],
+    [palette.link, palette.page, 4.5],
+    [palette.actionText, palette.action, 4.5],
+    [palette.accent, palette.page, 4.5],
+    [palette.focus, palette.page, 3],
+    [palette.border, palette.page, 3],
+  ] as const;
+}
+
 export const paletteSchema = z.strictObject({
   page: hue,
   surface: hue,
@@ -277,18 +292,9 @@ export const appearanceConfigSchema = z
     });
     for (const theme of ["light", "dark"] as const) {
       const palette = config.palettes[theme];
-      for (const [foreground, background, minimum] of [
-        [palette.text, palette.page, 4.5],
-        [palette.heading, palette.page, 4.5],
-        [palette.text, palette.card, 4.5],
-        [palette.muted, palette.page, 4.5],
-        [palette.muted, palette.card, 4.5],
-        [palette.link, palette.page, 4.5],
-        [palette.actionText, palette.action, 4.5],
-        [palette.accent, palette.page, 4.5],
-        [palette.focus, palette.page, 3],
-        [palette.border, palette.page, 3],
-      ] as const) {
+      for (const [foreground, background, minimum] of paletteContrast(
+        palette,
+      )) {
         const ratio = contrastRatio(foreground, background);
         if (ratio < minimum) {
           context.addIssue({
@@ -296,6 +302,26 @@ export const appearanceConfigSchema = z
             path: ["palettes", theme],
             message: `Contrast ${ratio.toFixed(2)} is below ${minimum} for ${foreground} on ${background}.`,
           });
+        }
+      }
+      for (const page of new Set(
+        config.pageOverrides.map(({ page }) => page),
+      )) {
+        for (const locale of Object.keys(locales) as Locale[]) {
+          const { palette } = pageAppearance(config, page, locale, theme);
+          if (
+            paletteContrast(palette).some(
+              ([text, background, min]) =>
+                contrastRatio(text, background) < min,
+            )
+          ) {
+            context.addIssue({
+              code: "custom",
+              path: ["pageOverrides", page, locale, theme],
+              message:
+                "The merged page palette must retain accessible contrast.",
+            });
+          }
         }
       }
     }
@@ -403,8 +429,11 @@ const shadowValues = {
 export function appearanceCssVariables(
   config: AppearanceConfig,
   theme: "light" | "dark" = "light",
+  page?: { key: (typeof appearancePages)[number]; locale: Locale },
 ): Readonly<Record<string, string>> {
-  const palette = config.palettes[theme];
+  const { palette, layout } = page
+    ? pageAppearance(config, page.key, page.locale, theme)
+    : { palette: config.palettes[theme], layout: config.layout };
   const variables: Record<string, string> = {
     "--color-page": palette.page,
     "--color-surface": palette.surface,
@@ -432,11 +461,11 @@ export function appearanceCssVariables(
     "--type-letter-spacing": config.typography.scale.letterSpacing,
     "--line-height-body": String(config.typography.scale.bodyLineHeight),
     "--line-height-heading": String(config.typography.scale.headingLineHeight),
-    "--container-page": config.layout.contentWidth,
-    "--container-reading": config.layout.readingWidth,
-    "--shell-gutter": config.layout.gutter,
-    "--layout-section-gap": config.layout.sectionSpacing,
-    "--layout-section-padding": config.layout.sectionPadding,
+    "--container-page": layout.contentWidth,
+    "--container-reading": layout.readingWidth,
+    "--shell-gutter": layout.gutter,
+    "--layout-section-gap": layout.sectionSpacing,
+    "--layout-section-padding": layout.sectionPadding,
     "--radius-control": config.shape.controlRadius,
     "--radius-panel": config.shape.panelRadius,
     "--border-width": config.shape.borderWidth,
