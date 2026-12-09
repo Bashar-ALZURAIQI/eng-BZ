@@ -157,7 +157,7 @@
   :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(
         [type="hidden"]
-      ),
+      ):not([type="range"]),
     select,
     textarea
   ) {
@@ -190,6 +190,22 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.65rem;
+}
+.admin-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+.admin-workspace input[type="range"] {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  accent-color: var(--color-link);
+}
+.admin-note {
+  color: var(--color-muted);
+  font-size: 0.9rem;
 }
 .admin-feedback {
   padding: 0.65rem;

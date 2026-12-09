@@ -12,6 +12,7 @@ export type Messages = {
   aboutText: string;
   skip: string;
   navigation: string;
+  breadcrumbs: string;
   languages: string;
   themeLabel: string;
   positioning: string;
@@ -33,6 +34,7 @@ export const messages = {
       "I’m interested in engineering, research, and building useful software.",
     skip: "Skip to content",
     navigation: "Primary navigation",
+    breadcrumbs: "Breadcrumbs",
     languages: "Languages",
     themeLabel: "Appearance",
     positioning: "Engineering · Research · Leadership · Innovation",
@@ -59,6 +61,7 @@ export const messages = {
     aboutText: "أهتم بالهندسة والبحث وتطوير برمجيات مفيدة.",
     skip: "انتقل إلى المحتوى",
     navigation: "التنقل الرئيسي",
+    breadcrumbs: "مسار التنقل",
     languages: "اللغات",
     themeLabel: "المظهر",
     positioning: "الهندسة · البحث · القيادة · الابتكار",
@@ -86,6 +89,7 @@ export const messages = {
       "Mühendislik, araştırma ve faydalı yazılımlar geliştirmekle ilgileniyorum.",
     skip: "İçeriğe geç",
     navigation: "Ana gezinme",
+    breadcrumbs: "İçerik yolu",
     languages: "Diller",
     themeLabel: "Görünüm",
     positioning: "Mühendislik · Araştırma · Liderlik · Yenilik",

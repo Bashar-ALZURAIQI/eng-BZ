@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
+import ts from "typescript";
 import { adminHref, modules, rowLabel } from "../src/lib/admin/labels.ts";
 import {
   domainFields,
@@ -107,6 +109,68 @@ test("studio validation retains the approved presets and excludes protected dest
   const changed = structuredClone(appearance);
   changed.brand.favicon = "/ar/owner";
   assert.equal(validateStudio("appearance", changed).success, false);
+});
+
+test("studio field dictionaries label every configuration key in all three locales", async () => {
+  const file = await readFile(
+    new URL("../src/components/admin/studio-fields.tsx", import.meta.url),
+    "utf8",
+  );
+  const source = ts.createSourceFile(
+    "studio-fields.tsx",
+    file,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  let dictionary;
+  const visit = (node) => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      node.name.getText(source) === "fieldLabels" &&
+      node.initializer &&
+      ts.isObjectLiteralExpression(node.initializer)
+    ) {
+      dictionary = node.initializer;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  assert.ok(dictionary, "studio field dictionary exists");
+
+  const translations = new Map(
+    dictionary.properties.map((entry) => {
+      assert.ok(ts.isPropertyAssignment(entry));
+      const key = entry.name.text;
+      assert.ok(ts.isArrayLiteralExpression(entry.initializer));
+      const values = entry.initializer.elements;
+      assert.equal(values.length, 3, `${key} has EN/AR/TR labels`);
+      for (const value of values) {
+        assert.ok(ts.isStringLiteral(value) && value.text.trim());
+      }
+      return [key, values];
+    }),
+  );
+
+  const keys = new Set();
+  const collectKeys = (value) => {
+    if (Array.isArray(value)) {
+      for (const child of value) collectKeys(child);
+    } else if (value && typeof value === "object") {
+      for (const [key, child] of Object.entries(value)) {
+        keys.add(key);
+        collectKeys(child);
+      }
+    }
+  };
+  collectKeys(appearance);
+  collectKeys(seo);
+  const missing = [...keys].filter((key) => !translations.has(key));
+  assert.deepEqual(
+    missing,
+    [],
+    "all configuration fields have localized labels",
+  );
 });
 
 test("published page appearance applies only to its locale and theme and validates merged contrast", () => {
