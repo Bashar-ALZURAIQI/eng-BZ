@@ -23,12 +23,11 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Route): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const metadata = await pageMetadata(
-    messages[locale].name,
-    messages[locale].summary,
-    locale,
-    "",
-  );
+  const [metadata, appearance] = await Promise.all([
+    pageMetadata(messages[locale].name, messages[locale].summary, locale, ""),
+    loadPublishedAppearance(),
+  ]);
+  const socialImage = appearance?.brand.socialImage ?? "/social-preview";
   return {
     ...metadata,
     metadataBase: new URL(
@@ -36,7 +35,11 @@ export async function generateMetadata({ params }: Route): Promise<Metadata> {
     ),
     icons: {
       icon: [
-        { url: "/brand/favicon.svg", type: "image/svg+xml", sizes: "any" },
+        {
+          url: appearance?.brand.favicon ?? "/brand/favicon.svg",
+          type: "image/svg+xml",
+          sizes: "any",
+        },
         { url: "/brand-icons/192", type: "image/png", sizes: "192x192" },
         { url: "/brand-icons/512", type: "image/png", sizes: "512x512" },
       ],
@@ -47,7 +50,7 @@ export async function generateMetadata({ params }: Route): Promise<Metadata> {
       ...metadata.openGraph,
       images: metadata.openGraph?.images ?? [
         {
-          url: "/social-preview",
+          url: socialImage,
           width: 1200,
           height: 630,
           alt: `${messages.en.name} · ${site.brand}`,
@@ -56,7 +59,7 @@ export async function generateMetadata({ params }: Route): Promise<Metadata> {
     },
     twitter: metadata.twitter ?? {
       card: "summary_large_image",
-      images: ["/social-preview"],
+      images: [socialImage],
     },
   };
 }
@@ -79,12 +82,22 @@ export default async function LocaleLayout({
           copy={messages[locale]}
           visual={
             appearance
-              ? { header: appearance.header, brand: appearance.brand }
+              ? {
+                  header: appearance.header,
+                  brand: appearance.brand,
+                  internalPages: appearance.internalPages,
+                }
               : undefined
           }
         />
       </ReviewChromeGate>
-      <RouteMotion configuration={appearanceMotion(appearance)}>
+      <RouteMotion
+        configuration={appearanceMotion(appearance)}
+        locale={locale}
+        copy={messages[locale]}
+        showBreadcrumbs={appearance?.internalPages.breadcrumbs}
+        readingRail={appearance?.internalPages.readingRail}
+      >
         {children}
       </RouteMotion>
       <ReviewChromeGate>

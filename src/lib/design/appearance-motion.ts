@@ -1,5 +1,6 @@
 import { defaultMotion, type MotionConfig } from "../motion.ts";
 import {
+  appearanceMotionEffects,
   defaultAppearanceConfig,
   type AppearanceConfig,
 } from "./appearance.ts";
@@ -10,10 +11,15 @@ export function appearanceMotion(
   if (!config) return defaultMotion;
   const { motion } = config;
   const baseline = defaultAppearanceConfig.motion;
-  const effect = (key: (typeof motion.effects)[number], fallback: boolean) =>
-    motion.effects.includes(key) === baseline.effects.includes(key)
-      ? fallback
-      : motion.effects.includes(key);
+  const effect = (
+    key: (typeof appearanceMotionEffects)[number],
+    fallback: boolean,
+  ) => {
+    if (motion.effects.includes(`+${key}`)) return true;
+    if (motion.effects.includes(`!${key}`)) return false;
+    const current = motion.effects.includes(key);
+    return current === baseline.effects.includes(key) ? fallback : current;
+  };
   const presets = Object.fromEntries(
     Object.entries(defaultMotion.presets).map(([page, preset]) => {
       const scene = preset.layers;

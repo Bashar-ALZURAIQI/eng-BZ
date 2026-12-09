@@ -29,42 +29,46 @@ export function DocumentShell({
     );
     const baseline = appearanceCssVariables(defaultAppearanceConfig, theme);
     const fonts = appearance.typography[locale];
-    const baselineFonts = defaultAppearanceConfig.typography[locale];
     const scale = appearance.typography.scale;
-    const baselineScale = defaultAppearanceConfig.typography.scale;
+    const inherited = page
+      ? appearanceCssVariables(appearance, theme)
+      : baseline;
+    const inheritedFonts = page
+      ? fonts
+      : defaultAppearanceConfig.typography[locale];
+    const inheritedScale = page
+      ? scale
+      : defaultAppearanceConfig.typography.scale;
     const mapped: Record<string, [string | number, string | number]> = {
       "--font-heading": [
         `"${fonts.heading}",sans-serif`,
-        `"${baselineFonts.heading}",sans-serif`,
+        `"${inheritedFonts.heading}",sans-serif`,
       ],
       "--font-body": [
         `"${fonts.body}",sans-serif`,
-        `"${baselineFonts.body}",sans-serif`,
+        `"${inheritedFonts.body}",sans-serif`,
       ],
-      "--leading-body": [scale.bodyLineHeight, baselineScale.bodyLineHeight],
+      "--leading-body": [scale.bodyLineHeight, inheritedScale.bodyLineHeight],
       "--leading-heading": [
         scale.headingLineHeight,
-        baselineScale.headingLineHeight,
+        inheritedScale.headingLineHeight,
       ],
-      "--type-page": [scale.headingSize, baselineScale.headingSize],
-      "--type-body": [scale.baseSize, baselineScale.baseSize],
-      "--body-weight": [scale.bodyWeight, baselineScale.bodyWeight],
-      "--heading-weight": [scale.headingWeight, baselineScale.headingWeight],
-      "--tracking-heading": [scale.letterSpacing, baselineScale.letterSpacing],
+      "--type-page": [scale.headingSize, inheritedScale.headingSize],
+      "--type-body": [scale.baseSize, inheritedScale.baseSize],
+      "--body-weight": [scale.bodyWeight, inheritedScale.bodyWeight],
+      "--heading-weight": [scale.headingWeight, inheritedScale.headingWeight],
+      "--tracking-heading": [scale.letterSpacing, inheritedScale.letterSpacing],
       "--color-action-hover": [
         variables["--color-action"],
-        baseline["--color-action"],
+        inherited["--color-action"],
       ],
     };
     return [
       ...Object.entries(variables).filter(
-        ([key, value]) => page || value !== baseline[key],
+        ([key, value]) => value !== inherited[key],
       ),
       ...Object.entries(mapped)
-        .filter(
-          ([key, [value, original]]) =>
-            value !== original || (page && key === "--color-action-hover"),
-        )
+        .filter(([, [value, original]]) => value !== original)
         .map(([key, [value]]) => [key, value]),
     ]
       .map(([key, value]) => `${key}:${value}`)

@@ -15,13 +15,20 @@ export function SiteHeader({
   locale,
   copy,
   visual,
+  pathnameOverride,
 }: {
   locale: Locale;
   copy: Messages;
-  visual?: Pick<AppearanceConfig, "header" | "brand">;
+  visual?: Pick<AppearanceConfig, "header" | "brand" | "internalPages">;
+  pathnameOverride?: string;
 }) {
-  const pathname = usePathname() ?? localeHref(locale, "");
+  const currentPathname = usePathname();
+  const pathname =
+    pathnameOverride ?? currentPathname ?? localeHref(locale, "");
   const home = localeHref(locale, "");
+  const isHome = pathname === home || pathname === `${home}/`;
+  const internalSpacious =
+    !isHome && visual?.internalPages.compactHeader === false;
 
   const primary = navigation.map(({ key, href }) => ({
     href: localeHref(locale, href),
@@ -49,7 +56,7 @@ export function SiteHeader({
   return (
     <Container
       as="header"
-      className={`site-header${visual?.header.sticky === false ? " site-header--static" : ""}${visual?.header.compact === false ? " site-header--spacious" : ""}`}
+      className={`site-header${visual?.header.sticky === false ? " site-header--static" : ""}${visual?.header.compact === false ? " site-header--spacious" : ""}${internalSpacious ? " site-header--internal-spacious" : ""}`}
     >
       <BrandLogo href={home} assets={visual?.brand} priority />
       <div className="primary-nav">

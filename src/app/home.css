@@ -100,7 +100,7 @@
 }
 .hero-title {
   margin-block: var(--space-3) var(--space-4);
-  color: var(--color-text);
+  color: var(--color-heading, var(--color-text));
   font-family: var(--font-heading);
   font-size: var(--type-display);
   font-weight: var(--heading-weight, 600);
@@ -110,7 +110,7 @@
   overflow-wrap: anywhere;
 }
 .hero-role {
-  color: var(--color-link);
+  color: var(--color-primary, var(--color-link));
   font-family: var(--font-heading);
   font-size: clamp(1.02rem, 1.4vw, 1.18rem);
   font-weight: 600;
@@ -208,6 +208,9 @@
 .home-section > .section-intro {
   margin-block-end: var(--layout-content-gap);
 }
+.home-section {
+  padding-block: var(--layout-section-padding, 0rem);
+}
 .section-intro {
   display: flex;
   flex-wrap: wrap;
@@ -217,6 +220,7 @@
 }
 
 .section-intro h2 {
+  color: var(--color-heading, var(--color-text));
   font-family: var(--font-heading);
   font-size: var(--type-h2);
   font-weight: var(--heading-weight, 600);
@@ -269,11 +273,47 @@
   font-size: var(--type-support);
 }
 
+/* Education ------------------------------------------------------------- */
+
+.education-preview {
+  display: grid;
+  grid-template-columns: var(
+    --layout-grid-template,
+    repeat(auto-fit, minmax(min(100%, 18rem), 1fr))
+  );
+  gap: var(--layout-content-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.education-preview li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--layout-card-padding, var(--layout-content-gap));
+  border-inline-start: var(--border-width, 1px) solid var(--color-link);
+  border-radius: var(--layout-card-radius, var(--radius-panel));
+  background: var(--color-card, var(--color-surface));
+}
+.education-preview h3 {
+  color: var(--color-heading, var(--color-text));
+  font-family: var(--font-heading);
+  font-size: var(--type-h4);
+}
+.education-preview p,
+.education-preview span {
+  color: var(--color-muted);
+  font-size: var(--type-support);
+}
+
 /* Projects -------------------------------------------------------------- */
 
 .project-feature-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: var(
+    --layout-grid-template,
+    repeat(auto-fit, minmax(min(100%, 18rem), 1fr))
+  );
   gap: var(--layout-content-gap);
 }
 .project-feature-list:has(> :only-child) {
@@ -284,10 +324,10 @@
   align-content: start;
   gap: var(--space-3);
   min-inline-size: 0;
-  padding: var(--layout-content-gap);
-  border: 1px solid var(--color-divider);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface);
+  padding: var(--layout-card-padding, var(--layout-content-gap));
+  border: var(--border-width, 1px) solid var(--color-divider);
+  border-radius: var(--layout-card-radius, var(--radius-panel));
+  background: var(--color-card, var(--color-surface));
 }
 .project-cover {
   inline-size: 100%;
@@ -344,7 +384,7 @@
 
 .expertise-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: var(--layout-grid-template, repeat(4, minmax(0, 1fr)));
   gap: var(--space-5);
 }
 .expertise-group {
@@ -352,7 +392,7 @@
   align-content: start;
   gap: var(--space-2);
   padding-block-start: var(--space-3);
-  border-block-start: 2px solid var(--color-link);
+  border-block-start: var(--border-width, 2px) solid var(--color-link);
 }
 .expertise-group h3 {
   font-family: var(--font-heading);
@@ -493,7 +533,7 @@
   padding: clamp(1.25rem, 3vw, 2rem);
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-panel);
-  background: var(--color-surface);
+  background: var(--color-card, var(--color-surface));
 }
 .contact-band h2 {
   margin-block: var(--space-2) var(--space-3);

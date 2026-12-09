@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   appearanceCssVariables,
+  appearancePortraitVisible,
   appearanceSchemaVersion,
   assertAppearancePublishable,
   assertPortraitDerivativePublishable,
@@ -62,6 +63,10 @@ test("semantic tokens reject arbitrary values that could inject CSS", () => {
   script.brand.wordmarkLight = "javascript:alert(1)";
   assert.equal(validateAppearanceConfig(script).success, false);
 
+  const privateRoute = cloneBaseline();
+  privateRoute.brand.wordmarkDark = "/api/owner/assets/private";
+  assert.equal(validateAppearanceConfig(privateRoute).success, false);
+
   const colour = cloneBaseline();
   colour.palettes.light.text = "red";
   assert.equal(validateAppearanceConfig(colour).success, false);
@@ -99,6 +104,27 @@ test("structural uniqueness rules hold for sections, overrides and portraits", (
     { page: "home", locale: "en", theme: "dark", visible: false },
   ];
   assert.equal(validateAppearanceConfig(duplicateOverride).success, false);
+
+  const hiddenIdentity = cloneBaseline();
+  hiddenIdentity.home.sections.find(({ key }) => key === "identity").visible =
+    false;
+  assert.equal(validateAppearanceConfig(hiddenIdentity).success, false);
+
+  const hiddenRoute = cloneBaseline();
+  hiddenRoute.pageOverrides = [
+    { page: "projects", locale: "all", theme: "all", visible: false },
+  ];
+  assert.equal(validateAppearanceConfig(hiddenRoute).success, false);
+
+  const duplicateFeaturedRecord = cloneBaseline();
+  duplicateFeaturedRecord.featured.projects = [
+    "40000000-0000-4000-8000-000000000001",
+    "40000000-0000-4000-8000-000000000001",
+  ];
+  assert.equal(
+    validateAppearanceConfig(duplicateFeaturedRecord).success,
+    false,
+  );
 
   const missingMedia = cloneBaseline();
   missingMedia.portrait = {
@@ -140,6 +166,13 @@ test("structural uniqueness rules hold for sections, overrides and portraits", (
     },
   };
   assert.equal(validateAppearanceConfig(approvedDerivative).success, true);
+
+  const missingBackgroundRemoval = cloneBaseline();
+  missingBackgroundRemoval.portrait.backgroundTreatment = "removed-bg-blend";
+  assert.equal(
+    validateAppearanceConfig(missingBackgroundRemoval).success,
+    false,
+  );
   assert.throws(
     () =>
       assertPortraitDerivativePublishable({
@@ -165,10 +198,39 @@ test("CSS custom properties are data-only and stay within the contract", () => {
     variables["--font-arabic-heading"],
     '"Cairo Variable", sans-serif',
   );
+  assert.equal(variables["--type-scale-factor"], "1");
+  assert.equal(variables["--layout-section-padding"], "0rem");
   for (const value of Object.values(variables)) {
     assert.ok(!value.includes(";"), "no declaration can be injected");
     assert.ok(!value.includes("{"), "no rule can be injected");
   }
+});
+
+test("appearance settings produce operational layout, color and type tokens", () => {
+  const config = cloneBaseline();
+  config.palettes.light.primary = "#005779";
+  config.palettes.light.heading = "#102a44";
+  config.typography.scale.ratio = 1.32;
+  config.layout.contentWidth = "90rem";
+  config.layout.density = "compact";
+  config.layout.gridVariant = "compact";
+  config.layout.cardVariant = "technical";
+  config.layout.sectionPadding = "1.25rem";
+  config.shape.borderWidth = "2px";
+  config.shape.shadow = "glow";
+
+  const variables = appearanceCssVariables(config, "light");
+  assert.equal(variables["--color-primary"], "#005779");
+  assert.equal(variables["--color-heading"], "#102a44");
+  assert.equal(variables["--container-page-content"], "90rem");
+  assert.equal(variables["--layout-content-gap"], "1rem");
+  assert.match(variables["--layout-grid-template"], /14rem/);
+  assert.equal(variables["--layout-card-padding"], "var(--space-3)");
+  assert.equal(variables["--layout-card-radius"], "0.2rem");
+  assert.equal(variables["--layout-section-padding"], "1.25rem");
+  assert.equal(variables["--border-width"], "2px");
+  assert.match(variables["--shadow-panel"], /0 0 2\.75rem/);
+  assert.ok(Number(variables["--type-scale-factor"]) > 1);
 });
 
 test("per-page overrides resolve by page, locale and theme", () => {
@@ -190,6 +252,64 @@ test("per-page overrides resolve by page, locale and theme", () => {
   const otherLocale = pageAppearance(config, "projects", "en", "dark");
   assert.equal(otherLocale.palette.accent, "#ecc86e");
   assert.equal(otherLocale.layout.density, "comfortable");
+});
+
+test("overlapping page overrides resolve deterministically by specificity", () => {
+  const config = cloneBaseline();
+  config.pageOverrides = [
+    {
+      page: "projects",
+      locale: "all",
+      theme: "dark",
+      palette: { accent: "#9b6b00" },
+    },
+    {
+      page: "projects",
+      locale: "ar",
+      theme: "all",
+      palette: { accent: "#7a5600" },
+    },
+    {
+      page: "projects",
+      locale: "ar",
+      theme: "dark",
+      palette: { accent: "#815900" },
+    },
+  ];
+
+  assert.equal(
+    pageAppearance(config, "projects", "ar", "dark").palette.accent,
+    "#815900",
+  );
+  assert.equal(
+    pageAppearance(config, "projects", "tr", "dark").palette.accent,
+    "#9b6b00",
+  );
+  assert.equal(
+    pageAppearance(config, "projects", "en", "dark").palette.accent,
+    "#9b6b00",
+  );
+});
+
+test("portrait placement selects only its supported public page consumers", () => {
+  const portrait = cloneBaseline().portrait;
+  assert.equal(appearancePortraitVisible(portrait, "home"), true);
+  assert.equal(appearancePortraitVisible(portrait, "about"), false);
+
+  portrait.placement = "about";
+  portrait.pages.about = true;
+  assert.equal(appearancePortraitVisible(portrait, "home"), false);
+  assert.equal(appearancePortraitVisible(portrait, "about"), true);
+
+  portrait.placement = "hidden";
+  assert.equal(appearancePortraitVisible(portrait, "about"), false);
+
+  portrait.placement = "hero";
+  portrait.pages.professional = true;
+  assert.equal(
+    validateAppearanceConfig({ ...cloneBaseline(), portrait }).success,
+    false,
+  );
 });
 
 test("the publishing gate rejects non-drafts, live revisions and invalid data", () => {

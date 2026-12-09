@@ -11,7 +11,11 @@ export function BrandLogo({
   href?: string;
   variant?: "wordmark" | "monogram";
   priority?: boolean;
-  assets?: { wordmarkDark: string; wordmarkLight: string; monogram: string };
+  assets?: Partial<{
+    wordmarkDark: string;
+    wordmarkLight: string;
+    monogram: string;
+  }>;
 }) {
   const compact = variant === "monogram";
   const image = (value: string | undefined, fallback: string) =>

@@ -209,3 +209,14 @@ test("restoring the approved appearance retains the original route motion preset
     false,
   );
 });
+
+test("motion effect overrides can force layers on or off without changing baseline", () => {
+  const config = structuredClone(appearance);
+  config.motion.effects.push("!circuits", "+code");
+  assert.equal(appearanceMotion(config).presets.home.layers.circuits, false);
+  assert.equal(appearanceMotion(config).presets.research.layers.code, true);
+  assert.equal(validateStudio("appearance", config).success, true);
+
+  config.motion.effects.push("+circuits");
+  assert.equal(validateStudio("appearance", config).success, false);
+});

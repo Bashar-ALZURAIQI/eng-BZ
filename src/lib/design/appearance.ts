@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { locales, type Locale } from "../locales.ts";
+import { socialImages } from "./brand-assets.ts";
 import defaultAppearanceJson from "./default-appearance.json" with { type: "json" };
 
 export const appearanceSchemaVersion = 1;
@@ -26,6 +27,19 @@ export const homeSectionKeys = [
   "contact",
 ] as const;
 
+export const appearanceMotionEffects = [
+  "stage",
+  "reveal",
+  "flow",
+  "grid",
+  "circuits",
+  "pulses",
+  "binary",
+  "code",
+  "particles",
+  "depth",
+] as const;
+
 export const appearancePages = [
   "home",
   "about",
@@ -45,21 +59,23 @@ const responsiveSpace = z
     /^(?:[0-9]{1,2}(?:\.[0-9]{1,3})?rem|clamp\([0-9]{1,2}(?:\.[0-9]{1,3})?rem, [0-9]{1,2}(?:\.[0-9]{1,3})?vw, [0-9]{1,2}(?:\.[0-9]{1,3})?rem\))$/,
   );
 const pixelValue = z.string().regex(/^[0-9]{1,2}px$/);
-const assetPath = z
-  .string()
-  .regex(/^\/(?:[a-z0-9-]+\/)*[a-z0-9-]+(?:\.[a-z0-9]+)?$/);
 const hue = hexColor;
 
 function paletteContrast(palette: AppearancePalette) {
   return [
     [palette.text, palette.page, 4.5],
     [palette.heading, palette.page, 4.5],
+    [palette.heading, palette.card, 4.5],
     [palette.text, palette.card, 4.5],
     [palette.muted, palette.page, 4.5],
     [palette.muted, palette.card, 4.5],
     [palette.link, palette.page, 4.5],
+    [palette.link, palette.card, 4.5],
+    [palette.primary, palette.page, 4.5],
+    [palette.text, palette.secondary, 4.5],
     [palette.actionText, palette.action, 4.5],
     [palette.accent, palette.page, 4.5],
+    [palette.accent, palette.card, 4.5],
     [palette.focus, palette.page, 3],
     [palette.border, palette.page, 3],
   ] as const;
@@ -229,11 +245,17 @@ export const appearanceConfigSchema = z
       credentials: z.array(z.uuid()).max(12),
     }),
     brand: z.strictObject({
-      wordmarkLight: assetPath,
-      wordmarkDark: assetPath,
-      monogram: assetPath,
-      favicon: assetPath,
-      socialImage: assetPath,
+      wordmarkLight: z.enum([
+        "/brand/wordmark-light.svg",
+        "/brand/wordmark-mono.svg",
+      ]),
+      wordmarkDark: z.enum([
+        "/brand/wordmark-dark.svg",
+        "/brand/wordmark-mono.svg",
+      ]),
+      monogram: z.enum(["/brand/monogram.svg", "/brand/wordmark-mono.svg"]),
+      favicon: z.literal("/brand/favicon.svg"),
+      socialImage: z.enum(socialImages),
     }),
     portrait: portraitConfigSchema,
     motion: z.strictObject({
@@ -249,20 +271,13 @@ export const appearanceConfigSchema = z
       }),
       effects: z
         .array(
-          z.enum([
-            "stage",
-            "reveal",
-            "flow",
-            "grid",
-            "circuits",
-            "pulses",
-            "binary",
-            "code",
-            "particles",
-            "depth",
-          ]),
+          z
+            .string()
+            .regex(
+              /^(?:[+!])?(?:stage|reveal|flow|grid|circuits|pulses|binary|code|particles|depth)$/,
+            ),
         )
-        .max(10),
+        .max(20),
     }),
     pageOverrides: z.array(pageOverrideSchema).max(42),
   })
@@ -278,6 +293,17 @@ export const appearanceConfigSchema = z
       }
       seenSections.add(section.key);
     });
+    if (
+      !config.home.sections.some(
+        ({ key, visible }) => key === "identity" && visible,
+      )
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["home", "sections"],
+        message: "The homepage identity section must remain visible.",
+      });
+    }
     const seenOverrides = new Set<string>();
     config.pageOverrides.forEach((override, index) => {
       const key = `${override.page}:${override.locale}:${override.theme}`;
@@ -289,6 +315,58 @@ export const appearanceConfigSchema = z
         });
       }
       seenOverrides.add(key);
+      if (override.visible === false) {
+        context.addIssue({
+          code: "custom",
+          path: ["pageOverrides", index, "visible"],
+          message:
+            "Public routes cannot be hidden by appearance configuration.",
+        });
+      }
+    });
+    if (
+      config.portrait.backgroundTreatment === "removed-bg-blend" &&
+      !config.portrait.backgroundRemoved
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["portrait", "backgroundRemoved"],
+        message:
+          "Removed-background blending requires an approved derivative with its background removed.",
+      });
+    }
+    for (const page of ["professional", "academic", "card", "cv"] as const) {
+      if (config.portrait.pages[page]) {
+        context.addIssue({
+          code: "custom",
+          path: ["portrait", "pages", page],
+          message:
+            "This portrait audience page is not implemented in Phase 06.1.",
+        });
+      }
+    }
+    for (const group of ["projects", "research", "credentials"] as const) {
+      if (
+        new Set(config.featured[group]).size !== config.featured[group].length
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["featured", group],
+          message: "Featured record identifiers must be unique.",
+        });
+      }
+    }
+    const seenEffects = new Set<string>();
+    config.motion.effects.forEach((value, index) => {
+      const effect = value.replace(/^[+!]/, "");
+      if (seenEffects.has(effect)) {
+        context.addIssue({
+          code: "custom",
+          path: ["motion", "effects", index],
+          message: "Each motion effect may have at most one explicit override.",
+        });
+      }
+      seenEffects.add(effect);
     });
     for (const theme of ["light", "dark"] as const) {
       const palette = config.palettes[theme];
@@ -364,6 +442,17 @@ export type AppearancePalette = z.infer<typeof paletteSchema>;
 export type PageOverride = z.infer<typeof pageOverrideSchema>;
 export type PortraitConfig = z.infer<typeof portraitConfigSchema>;
 
+export function appearancePortraitVisible(
+  portrait: PortraitConfig | null | undefined,
+  page: "home" | "about",
+) {
+  if (!portrait || portrait.placement === "hidden" || !portrait.pages[page])
+    return false;
+  return page === "home"
+    ? portrait.placement === "hero"
+    : portrait.placement === "about";
+}
+
 export const defaultAppearanceConfig: AppearanceConfig =
   appearanceConfigSchema.parse(defaultAppearanceJson);
 
@@ -418,7 +507,7 @@ export function contrastRatio(foreground: string, background: string): number {
 
 const shadowValues = {
   none: "none",
-  panel: "0 1rem 3rem rgb(0 0 0 / 18%)",
+  panel: "0 1rem 3rem light-dark(#203c4310, #00000030)",
   glow: "0 0 2.75rem rgb(0 217 255 / 18%)",
 } as const;
 
@@ -439,6 +528,9 @@ export function appearanceCssVariables(
     "--color-surface": palette.surface,
     "--color-surface-alt": palette.surfaceAlt,
     "--color-card": palette.card,
+    "--color-primary": palette.primary,
+    "--color-secondary": palette.secondary,
+    "--color-accent": palette.accent,
     "--color-heading": palette.heading,
     "--color-text": palette.text,
     "--color-muted": palette.muted,
@@ -452,20 +544,55 @@ export function appearanceCssVariables(
     "--color-gold-text": palette.accent,
     "--color-effect-primary": palette.effectPrimary,
     "--color-effect-secondary": palette.effectSecondary,
+    "--color-blueprint-line": palette.effectPrimary,
+    "--color-blueprint-grid": `color-mix(in srgb, ${palette.effectPrimary} 12%, transparent)`,
+    "--color-blueprint-highlight": `color-mix(in srgb, ${palette.effectPrimary} 18%, ${palette.surface})`,
     "--font-latin-heading": `"${config.typography.en.heading}", sans-serif`,
     "--font-latin-body": `"${config.typography.en.body}", sans-serif`,
     "--font-arabic-heading": `"${config.typography.ar.heading}", sans-serif`,
     "--font-arabic-body": `"${config.typography.ar.body}", sans-serif`,
     "--type-body-size": config.typography.scale.baseSize,
     "--type-heading-size": config.typography.scale.headingSize,
+    "--type-scale-factor": String(config.typography.scale.ratio / 1.2),
     "--type-letter-spacing": config.typography.scale.letterSpacing,
     "--line-height-body": String(config.typography.scale.bodyLineHeight),
     "--line-height-heading": String(config.typography.scale.headingLineHeight),
     "--container-page": layout.contentWidth,
+    "--container-page-content":
+      layout.contentWidth === defaultAppearanceConfig.layout.contentWidth
+        ? "75rem"
+        : layout.contentWidth,
     "--container-reading": layout.readingWidth,
     "--shell-gutter": layout.gutter,
     "--layout-section-gap": layout.sectionSpacing,
-    "--layout-section-padding": layout.sectionPadding,
+    "--layout-section-padding":
+      layout.sectionPadding === defaultAppearanceConfig.layout.sectionPadding
+        ? "0rem"
+        : layout.sectionPadding,
+    "--layout-content-gap":
+      layout.density === "compact"
+        ? "1rem"
+        : layout.density === "spacious"
+          ? "2rem"
+          : "clamp(1rem, 2vw, 1.5rem)",
+    "--layout-grid-template":
+      layout.gridVariant === "compact"
+        ? "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))"
+        : layout.gridVariant === "balanced"
+          ? "repeat(auto-fit, minmax(min(100%, 21rem), 1fr))"
+          : "repeat(auto-fit, minmax(min(100%, 18rem), 1fr))",
+    "--layout-card-padding":
+      layout.cardVariant === "compact"
+        ? "0.75rem"
+        : layout.cardVariant === "technical"
+          ? "var(--space-3)"
+          : "var(--layout-content-gap)",
+    "--layout-card-radius":
+      layout.cardVariant === "compact"
+        ? "var(--radius-control)"
+        : layout.cardVariant === "technical"
+          ? "0.2rem"
+          : "var(--radius-panel)",
     "--radius-control": config.shape.controlRadius,
     "--radius-panel": config.shape.panelRadius,
     "--border-width": config.shape.borderWidth,
@@ -485,12 +612,28 @@ export function pageAppearance(
   readonly palette: AppearancePalette;
   readonly layout: AppearanceConfig["layout"];
 } {
-  const overrides = config.pageOverrides.filter(
-    (override) =>
-      override.page === page &&
-      (override.locale === "all" || override.locale === locale) &&
-      (override.theme === "all" || override.theme === theme),
-  );
+  const overrides = config.pageOverrides
+    .map((override, index) => ({ override, index }))
+    .filter(
+      ({ override }) =>
+        override.page === page &&
+        (override.locale === "all" || override.locale === locale) &&
+        (override.theme === "all" || override.theme === theme),
+    )
+    .sort((left, right) => {
+      const leftLocale = Number(left.override.locale !== "all");
+      const rightLocale = Number(right.override.locale !== "all");
+      const leftSpecificity =
+        leftLocale + Number(left.override.theme !== "all");
+      const rightSpecificity =
+        rightLocale + Number(right.override.theme !== "all");
+      return (
+        leftSpecificity - rightSpecificity ||
+        leftLocale - rightLocale ||
+        left.index - right.index
+      );
+    })
+    .map(({ override }) => override);
   return overrides.reduce(
     (current, override) => ({
       palette: { ...current.palette, ...override.palette },

@@ -61,14 +61,20 @@
   --font-latin: var(--font-latin-body);
   --font-arabic: var(--font-arabic-body);
 
-  --type-display: clamp(3rem, 4.8vw, 4rem);
+  --type-scale-factor: 1;
+  --type-display: calc(clamp(3rem, 4.8vw, 4rem) * var(--type-scale-factor));
   --type-page: clamp(1.875rem, 3.2vw, 2.75rem);
-  --type-h1: var(--type-page);
-  --type-h2: clamp(1.4rem, 2.2vw, 2rem);
-  --type-h3: clamp(1.125rem, 1.6vw, 1.375rem);
-  --type-h4: 1.16rem;
-  --type-h5: 1.06rem;
-  --type-h6: 1rem;
+  --type-h1: calc(var(--type-page) * var(--type-scale-factor));
+  --type-h2-base: clamp(1.4rem, 2.2vw, 2rem);
+  --type-h2: calc(var(--type-h2-base) * var(--type-scale-factor));
+  --type-h3-base: clamp(1.125rem, 1.6vw, 1.375rem);
+  --type-h3: calc(var(--type-h3-base) * var(--type-scale-factor));
+  --type-h4-base: 1.16rem;
+  --type-h4: calc(var(--type-h4-base) * var(--type-scale-factor));
+  --type-h5-base: 1.06rem;
+  --type-h5: calc(var(--type-h5-base) * var(--type-scale-factor));
+  --type-h6-base: 1rem;
+  --type-h6: calc(var(--type-h6-base) * var(--type-scale-factor));
   --type-body: 1.04rem;
   --type-support: 0.95rem;
   --type-nav: 0.88rem;
@@ -122,9 +128,11 @@
   --font-heading: var(--font-arabic-heading);
   --font-body: var(--font-arabic-body);
   --font-metadata: var(--font-arabic-body);
-  --type-display: clamp(2.8rem, 4.5vw, 3.75rem);
+  --type-display: calc(
+    clamp(2.8rem, 4.5vw, 3.75rem) * var(--type-scale-factor)
+  );
   --type-page: clamp(1.875rem, 3vw, 2.625rem);
-  --type-h2: clamp(1.4rem, 2.1vw, 1.875rem);
+  --type-h2-base: clamp(1.4rem, 2.1vw, 1.875rem);
   --leading-display: 1.26;
   --leading-body: 1.8;
   --leading-heading: 1.32;

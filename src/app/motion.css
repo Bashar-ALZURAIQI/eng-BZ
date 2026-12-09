@@ -118,7 +118,9 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse at center, currentColor, transparent 68%);
-  opacity: calc(0.14 * var(--scene-intensity));
+  opacity: calc(
+    0.14 * var(--scene-intensity) * var(--motion-ambient-illumination, 1)
+  );
 }
 .motion-grid {
   position: absolute;
@@ -156,6 +158,13 @@
 }
 .motion-rings {
   transform-origin: 555px 183px;
+}
+.motion-rings circle:nth-of-type(even),
+.motion-neural > circle {
+  stroke: var(--color-effect-secondary, currentColor);
+}
+.motion-neural > circle {
+  fill: var(--color-effect-secondary, currentColor);
 }
 .motion-binary,
 .motion-code {
