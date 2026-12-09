@@ -109,11 +109,13 @@ Local verification passed lint, typecheck, 71 unit tests, `db:types`,
 modes, Chromium (32 passed; one opt-in motion recording skipped), and
 `npm audit --audit-level=high` (zero vulnerabilities). The final staged and
 full-history security scans passed against the isolated publication metadata.
-Six Phase 06.1 commits through `06337850ffc3418f66fd8a70619759cf0abaf30a`
-have successful Quality workflows, including run
-[48346129234](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48346129234).
-The final documentation-only closeout remains to be published and checked by
-CI.
+Six implementation increments through `06337850ffc3418f66fd8a70619759cf0abaf30a`
+and documentation closeout `d129ccac03af0461ffdc23140a71136ec995ea94` have
+successful Quality workflows, including
+[48346129234](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48346129234)
+and [48347759303](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48347759303).
+The isolated publication worktree matched `origin/main` and was clean after
+the closeout push.
 
 ## Preview and publication guarantees
 
