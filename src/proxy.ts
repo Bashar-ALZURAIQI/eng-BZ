@@ -19,9 +19,10 @@ const bootstraps = [themeBootstrap, motionBootstrap]
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const secured = /^\/(?:en|ar|tr)\/owner(?:\/|$)|^\/api\/owner(?:\/|$)/.test(
-    pathname,
-  );
+  const secured =
+    /^\/(?:en|ar|tr)\/owner(?:\/|$)|^\/api\/owner(?:\/|$)|^\/owner-preview(?:\/|$)/.test(
+      pathname,
+    );
   if (!secured) {
     if (
       publishedDataEnabled() &&
@@ -100,5 +101,11 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/en/:path*", "/ar/:path*", "/tr/:path*", "/api/owner/:path*"],
+  matcher: [
+    "/en/:path*",
+    "/ar/:path*",
+    "/tr/:path*",
+    "/api/owner/:path*",
+    "/owner-preview/:path*",
+  ],
 };

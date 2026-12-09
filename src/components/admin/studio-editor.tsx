@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { z } from "zod";
 import {
   appearanceCssVariables,
   appearancePages,
+  appearancePortraitVisible,
   defaultAppearanceConfig,
   pageAppearance,
   validateAppearanceConfig,
@@ -25,6 +25,7 @@ import { locales, type Locale } from "../../lib/locales";
 import { AdminForm, type AdminAction } from "./form";
 import { StudioSections, studioLabel } from "./studio-fields";
 import { EngineeringScene } from "../motion/engineering-scene";
+import { PortraitStage } from "../portrait-stage";
 
 const appearanceSections = [
   "palettes",
@@ -117,6 +118,20 @@ export function StudioEditor({
       ? media.find((item) => item.id === resolved.portrait.mediaId)
       : null;
   const placement = resolved?.portrait[mobile ? "mobile" : "desktop"];
+  const portraitPage = previewPage === "about" ? "about" : "home";
+  const portraitPresentation = resolved
+    ? {
+        ...resolved.portrait,
+        pages: {
+          home:
+            resolved.portrait.placement === "hero" &&
+            resolved.portrait.pages.home,
+          about:
+            resolved.portrait.placement === "about" &&
+            resolved.portrait.pages.about,
+        },
+      }
+    : null;
   const seoPage = seo?.success
     ? seo.data.routes.find((page) => page.route === previewRoute)
     : null;
@@ -148,6 +163,16 @@ export function StudioEditor({
           )}{" "}
           {data.live.revision}
         </p>
+        {dirty ? (
+          <p role="status">
+            {phrase(
+              locale,
+              "Unsaved changes",
+              "تغييرات غير محفوظة",
+              "Kaydedilmemiş değişiklikler",
+            )}
+          </p>
+        ) : null}
       </div>
       <div className="admin-studio-grid">
         <section className="admin-form">
@@ -205,7 +230,17 @@ export function StudioEditor({
                 <ul>
                   {valid.issues.slice(0, 8).map((issue, index) => (
                     <li key={index}>
-                      <bdi>{issue.path || "configuration"}</bdi>
+                      {issue.path
+                        ? issue.path
+                            .split(".")
+                            .map((part) => studioLabel(locale, part))
+                            .join(" · ")
+                        : phrase(
+                            locale,
+                            "Configuration",
+                            "الإعدادات",
+                            "Yapılandırma",
+                          )}
                     </li>
                   ))}
                 </ul>
@@ -222,6 +257,33 @@ export function StudioEditor({
               "Taslak önizlemesi",
             )}
           </h2>
+          {!dirty &&
+            studio !== "seo" &&
+            selected.status === "draft" &&
+            selected.id !== data.live.id && (
+              <div className="admin-inline">
+                {(["home", "about"] as const).map((page) => (
+                  <a
+                    className="ui-button ui-button--outline"
+                    href={`/owner-preview/${previewLocale}/${page}/${selected.id}`}
+                    key={page}
+                    rel="noopener"
+                    target="_blank"
+                  >
+                    {phrase(
+                      locale,
+                      `Open full-page ${page === "home" ? "Home" : "About"} preview`,
+                      page === "home"
+                        ? "فتح معاينة الرئيسية كاملة"
+                        : "فتح معاينة «نبذة» كاملة",
+                      page === "home"
+                        ? "Tam sayfa ana sayfa önizlemesini aç"
+                        : "Tam sayfa hakkında önizlemesini aç",
+                    )}
+                  </a>
+                ))}
+              </div>
+            )}
           <div className="admin-field-grid">
             <label>
               {phrase(locale, "Language", "اللغة", "Dil")}
@@ -262,6 +324,22 @@ export function StudioEditor({
                           {studioLabel(locale, key)}
                         </option>
                       ))}
+                    </select>
+                  </label>
+                )}
+                {studio === "portrait" && (
+                  <label>
+                    {phrase(locale, "Page", "الصفحة", "Sayfa")}
+                    <select
+                      value={portraitPage}
+                      onChange={(e) => setPreviewRoute(e.target.value)}
+                    >
+                      <option value="home">
+                        {studioLabel(locale, "home")}
+                      </option>
+                      <option value="about">
+                        {studioLabel(locale, "about")}
+                      </option>
                     </select>
                   </label>
                 )}
@@ -307,7 +385,7 @@ export function StudioEditor({
                   fontFamily: resolved.typography[previewLocale].body,
                   background: previewVisual.palette.page,
                   color: previewVisual.palette.text,
-                  gap: previewVisual.layout.sectionPadding,
+                  gap: previewVisual.layout.sectionSpacing,
                 } as CSSProperties
               }
             >
@@ -335,39 +413,42 @@ export function StudioEditor({
               </strong>
               {studio === "portrait" &&
                 placement &&
-                (resolved.portrait.placement === "hidden" ? (
-                  <p>{phrase(locale, "Hidden", "مخفية", "Gizli")}</p>
-                ) : (
+                (appearancePortraitVisible(resolved.portrait, portraitPage) &&
+                portraitPresentation ? (
                   <div className="admin-portrait-sample">
-                    {photo?.width && photo.height ? (
-                      <Image
-                        src={`/api/owner/assets/${photo.id}`}
-                        width={photo.width}
-                        height={photo.height}
-                        unoptimized
-                        alt={resolved.portrait.altText?.[previewLocale] ?? ""}
-                        style={{
-                          objectPosition: `${placement.focalPoint.x}% ${placement.focalPoint.y}%`,
-                          transform: `translate(${placement.offset.x}%, ${placement.offset.y}%) scale(${placement.scale})`,
-                          opacity: placement.opacity,
-                          filter: `drop-shadow(0 0 ${placement.glow * 24}px ${resolved.palettes[previewTheme].accent})`,
-                          clipPath: `inset(${resolved.portrait.crop.y}% ${100 - resolved.portrait.crop.x - resolved.portrait.crop.width}% ${100 - resolved.portrait.crop.y - resolved.portrait.crop.height}% ${resolved.portrait.crop.x}%)`,
-                        }}
-                      />
-                    ) : (
-                      <Image
-                        src="/brand/monogram.svg"
-                        height={180}
-                        width={180}
-                        alt={phrase(
-                          locale,
-                          "Branded placeholder",
-                          "البديل البصري للهوية",
-                          "Markalı yer tutucu",
-                        )}
-                      />
-                    )}
+                    <PortraitStage
+                      portrait={
+                        resolved.portrait.appearance === "derivative" &&
+                        photo?.width &&
+                        photo.height
+                          ? {
+                              kind: "approved-derivative",
+                              src: `/api/owner/assets/${photo.id}`,
+                              alt:
+                                resolved.portrait.altText?.[previewLocale] ??
+                                "",
+                              width: photo.width,
+                              height: photo.height,
+                            }
+                          : { kind: "placeholder" }
+                      }
+                      presentation={portraitPresentation}
+                      page={portraitPage}
+                      motion={previewMotion.presets[portraitPage]}
+                      enabled={previewMotion.enabled}
+                      simulateMobile={mobile}
+                      monogram={resolved.brand.monogram}
+                    />
                   </div>
+                ) : (
+                  <p>
+                    {phrase(
+                      locale,
+                      "Portrait hidden on this page.",
+                      "الصورة مخفية في هذه الصفحة.",
+                      "Portre bu sayfada gizli.",
+                    )}
+                  </p>
                 ))}
               {studio === "appearance" && (
                 <ol>

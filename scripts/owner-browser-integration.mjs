@@ -60,6 +60,9 @@ function sql(statement) {
 }
 
 const created = [];
+const adminStudioRevisionIds = [];
+let adminBaselineAppearanceId = null;
+let adminOwnerId = null;
 async function actor(label) {
   const email = `${label}-${run}@example.com`;
   const password = randomBytes(32).toString("base64url");
@@ -98,6 +101,12 @@ try {
   sql(
     `insert into app.owner_account (auth_user_id, display_name) values ('${owner.id}', 'Fictional Browser Owner');`,
   );
+  if (adminMode) {
+    adminOwnerId = sql(
+      `select id from app.owner_account where auth_user_id='${owner.id}';`,
+    );
+    assert.match(adminOwnerId, /^[a-f0-9-]{36}$/);
+  }
   const appEnvironment = {
     ...process.env,
     ENG_BZ_OWNER_AUTH_ENABLED: "true",
@@ -254,12 +263,17 @@ try {
   if (adminMode) {
     adminDiagnostic = true;
     stage = "Phase 06 authenticated administration";
+    adminBaselineAppearanceId = sql(
+      "select revision_id from app.appearance_publication where id=1;",
+    );
+    assert.match(adminBaselineAppearanceId, /^[a-f0-9-]{36}$/);
     await exerciseAdminBrowser({
       page,
       context,
       origin: browserOrigin,
       screenshot,
       records: adminRecords,
+      studioRevisionIds: adminStudioRevisionIds,
       setStage: (value) => {
         stage = value;
       },
@@ -364,7 +378,7 @@ try {
     await screenshot(page, "en-mfa-challenge");
     assert.deepEqual(policyFailures, []);
     console.log(
-      "Real production-build browser Auth: anonymous, unrelated and forged-session denial; EN/AR/TR; HttpOnly Lax; AAL1 blocked; independent primary/backup TOTP and AAL2; three localized axe scans; private API; wrong-current-password denial, valid password change and current-session logout.",
+      "Isolated native production-build browser Auth: anonymous, unrelated and forged-session denial; EN/AR/TR; HttpOnly Lax; AAL1 blocked; independent primary/backup TOTP and AAL2; three localized axe scans; private API; wrong-current-password denial, valid password change and current-session logout.",
     );
   }
 } catch (error) {
@@ -385,6 +399,37 @@ try {
     assert.match(id, /^[a-f0-9-]{36}$/);
     sql(
       `begin; delete from app.content_publication where content_item_id='${id}'; delete from app.content_version where content_item_id='${id}'; delete from app.content_item where id='${id}'; delete from app.audit_event where entity_id='${id}'; commit;`,
+    );
+  }
+  if (adminOwnerId && adminBaselineAppearanceId) {
+    assert.match(adminBaselineAppearanceId ?? "", /^[a-f0-9-]{36}$/);
+    assert.match(adminOwnerId ?? "", /^[a-f0-9-]{36}$/);
+    const revisions = [
+      ...new Set([
+        ...adminStudioRevisionIds,
+        ...sql(
+          `select id from app.appearance_revision where created_by='${adminOwnerId}' and id<>'${adminBaselineAppearanceId}';`,
+        )
+          .split(/\r?\n/)
+          .filter(Boolean),
+      ]),
+    ];
+    for (const id of revisions) assert.match(id, /^[a-f0-9-]{36}$/);
+    if (revisions.length > 0) {
+      const revisionList = revisions.map((id) => `'${id}'`).join(",");
+      sql(
+        `begin; update app.appearance_revision set status='published' where id='${adminBaselineAppearanceId}'; update app.appearance_publication set revision_id='${adminBaselineAppearanceId}' where id=1; delete from app.appearance_revision where id in (${revisionList}); delete from app.audit_event where entity_id in (${revisionList}); commit;`,
+      );
+      assert.equal(
+        sql(
+          `select count(*) from app.appearance_revision where id in (${revisionList});`,
+        ),
+        "0",
+      );
+    }
+    assert.equal(
+      sql(`select revision_id from app.appearance_publication where id=1;`),
+      adminBaselineAppearanceId,
     );
   }
   for (const id of created) {
