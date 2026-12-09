@@ -62,6 +62,7 @@ function sql(statement) {
 const created = [];
 const adminStudioRevisionIds = [];
 let adminBaselineAppearanceId = null;
+let adminBaselineAppearancePublication = null;
 let adminOwnerId = null;
 async function actor(label) {
   const email = `${label}-${run}@example.com`;
@@ -263,9 +264,12 @@ try {
   if (adminMode) {
     adminDiagnostic = true;
     stage = "Phase 06 authenticated administration";
-    adminBaselineAppearanceId = sql(
-      "select revision_id from app.appearance_publication where id=1;",
+    adminBaselineAppearancePublication = JSON.parse(
+      sql(
+        "select json_build_object('revision_id', revision_id, 'published_by', published_by, 'published_at', published_at)::text from app.appearance_publication where id=1;",
+      ),
     );
+    adminBaselineAppearanceId = adminBaselineAppearancePublication.revision_id;
     assert.match(adminBaselineAppearanceId, /^[a-f0-9-]{36}$/);
     await exerciseAdminBrowser({
       page,
@@ -401,9 +405,24 @@ try {
       `begin; delete from app.content_publication where content_item_id='${id}'; delete from app.content_version where content_item_id='${id}'; delete from app.content_item where id='${id}'; delete from app.audit_event where entity_id='${id}'; commit;`,
     );
   }
-  if (adminOwnerId && adminBaselineAppearanceId) {
+  if (
+    adminOwnerId &&
+    adminBaselineAppearanceId &&
+    adminBaselineAppearancePublication
+  ) {
     assert.match(adminBaselineAppearanceId ?? "", /^[a-f0-9-]{36}$/);
     assert.match(adminOwnerId ?? "", /^[a-f0-9-]{36}$/);
+    const previousPublisher = adminBaselineAppearancePublication.published_by;
+    if (previousPublisher) assert.match(previousPublisher, /^[a-f0-9-]{36}$/);
+    const previousPublishedAt = adminBaselineAppearancePublication.published_at;
+    if (previousPublishedAt)
+      assert.ok(Number.isFinite(Date.parse(previousPublishedAt)));
+    const publisherSql = previousPublisher
+      ? `'${previousPublisher}'::uuid`
+      : "null";
+    const publishedAtSql = previousPublishedAt
+      ? `'${new Date(previousPublishedAt).toISOString()}'::timestamptz`
+      : "null";
     const revisions = [
       ...new Set([
         ...adminStudioRevisionIds,
@@ -418,7 +437,7 @@ try {
     if (revisions.length > 0) {
       const revisionList = revisions.map((id) => `'${id}'`).join(",");
       sql(
-        `begin; update app.appearance_revision set status='published' where id='${adminBaselineAppearanceId}'; update app.appearance_publication set revision_id='${adminBaselineAppearanceId}' where id=1; delete from app.appearance_revision where id in (${revisionList}); delete from app.audit_event where entity_id in (${revisionList}); commit;`,
+        `begin; update app.appearance_revision set status='published' where id='${adminBaselineAppearanceId}'; update app.appearance_publication set revision_id='${adminBaselineAppearanceId}', published_by=${publisherSql}, published_at=${publishedAtSql} where id=1; delete from app.appearance_revision where id in (${revisionList}); delete from app.audit_event where entity_id in (${revisionList}); commit;`,
       );
       assert.equal(
         sql(

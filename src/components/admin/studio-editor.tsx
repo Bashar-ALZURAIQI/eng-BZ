@@ -285,23 +285,27 @@ export function StudioEditor({
               </div>
             )}
           <div className="admin-field-grid">
-            <label>
+            <label htmlFor="studio-preview-language">
               {phrase(locale, "Language", "اللغة", "Dil")}
-              <select
-                value={previewLocale}
-                onChange={(e) => setPreviewLocale(e.target.value as Locale)}
-              >
-                {Object.entries(locales).map(([key, info]) => (
-                  <option key={key} value={key}>
-                    {info.label}
-                  </option>
-                ))}
-              </select>
             </label>
+            <select
+              id="studio-preview-language"
+              value={previewLocale}
+              onChange={(e) => setPreviewLocale(e.target.value as Locale)}
+            >
+              {Object.entries(locales).map(([key, info]) => (
+                <option key={key} value={key}>
+                  {info.label}
+                </option>
+              ))}
+            </select>
             {studio === "seo" && seo?.success ? (
-              <label>
-                {phrase(locale, "Page", "الصفحة", "Sayfa")}
+              <>
+                <label htmlFor="studio-preview-route">
+                  {phrase(locale, "Page", "الصفحة", "Sayfa")}
+                </label>
                 <select
+                  id="studio-preview-route"
                   value={previewRoute}
                   onChange={(e) => setPreviewRoute(e.target.value)}
                 >
@@ -309,13 +313,16 @@ export function StudioEditor({
                     <option key={page.route}>{page.route}</option>
                   ))}
                 </select>
-              </label>
+              </>
             ) : (
               <>
                 {studio === "appearance" && (
-                  <label>
-                    {phrase(locale, "Page", "الصفحة", "Sayfa")}
+                  <>
+                    <label htmlFor="studio-preview-page">
+                      {phrase(locale, "Page", "الصفحة", "Sayfa")}
+                    </label>
                     <select
+                      id="studio-preview-page"
                       value={previewPage}
                       onChange={(e) => setPreviewRoute(e.target.value)}
                     >
@@ -325,12 +332,15 @@ export function StudioEditor({
                         </option>
                       ))}
                     </select>
-                  </label>
+                  </>
                 )}
                 {studio === "portrait" && (
-                  <label>
-                    {phrase(locale, "Page", "الصفحة", "Sayfa")}
+                  <>
+                    <label htmlFor="studio-preview-page">
+                      {phrase(locale, "Page", "الصفحة", "Sayfa")}
+                    </label>
                     <select
+                      id="studio-preview-page"
                       value={portraitPage}
                       onChange={(e) => setPreviewRoute(e.target.value)}
                     >
@@ -341,24 +351,23 @@ export function StudioEditor({
                         {studioLabel(locale, "about")}
                       </option>
                     </select>
-                  </label>
+                  </>
                 )}
-                <label>
+                <label htmlFor="studio-preview-theme">
                   {phrase(locale, "Theme", "المظهر", "Tema")}
-                  <select
-                    value={previewTheme}
-                    onChange={(e) =>
-                      setPreviewTheme(
-                        e.target.value === "light" ? "light" : "dark",
-                      )
-                    }
-                  >
-                    <option value="dark">{studioLabel(locale, "dark")}</option>
-                    <option value="light">
-                      {studioLabel(locale, "light")}
-                    </option>
-                  </select>
                 </label>
+                <select
+                  id="studio-preview-theme"
+                  value={previewTheme}
+                  onChange={(e) =>
+                    setPreviewTheme(
+                      e.target.value === "light" ? "light" : "dark",
+                    )
+                  }
+                >
+                  <option value="dark">{studioLabel(locale, "dark")}</option>
+                  <option value="light">{studioLabel(locale, "light")}</option>
+                </select>
                 <label>
                   <input
                     type="checkbox"

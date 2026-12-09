@@ -25,7 +25,12 @@ Each phase preserves approved requirements and must record test evidence and blo
 | 14    | Evaluate Vercel, Render and Cloudflare Workers against measured Türkiye connectivity, cold starts, uptime, domain portability, rollback, outage behavior and backup recovery; then verify environment boundaries and obtain owner approval for production deployment, canonical domain and indexing. No provider is selected in Phase 04. See [deployment evaluation](docs/DEPLOYMENT.md#phase-14-hosting-evaluation). |
 | 15    | Owner handover, backup and restoration drills, operations documentation, and maintenance cadence.                                                                                                                                                                                                                                                                                                                      |
 
-Phase 06.1 remains open: protected saved-draft Home/About previews and the
-authenticated publish/restore/cleanup exercise are implemented, but the
-exercise has not run against the isolated native Supabase service. Git history
-security also blocks publication; see [PROGRESS.md](PROGRESS.md).
+Phase 06.1 implementation and isolated native authenticated verification are
+complete, including protected Home/About draft previews, AAL2 publication and
+restoration, synthetic cleanup, and the 24-migration integration suite. Five
+increments are published with successful Quality workflows. Closure remains
+pending publication and CI for the final accessibility/lifecycle and
+documentation updates, plus a clean remote-parity check; see
+[PROGRESS.md](PROGRESS.md). Real owner activation, private asset
+upload/processing, unsupported portrait audiences, physical-device review,
+Lighthouse remeasurement, deployment and indexing remain outside this phase.

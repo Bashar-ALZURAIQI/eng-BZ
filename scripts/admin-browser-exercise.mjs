@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect } from "@playwright/test";
+import { defaultAppearanceConfig } from "../src/lib/design/appearance.ts";
 
 export async function exerciseAdminBrowser({
   page,
@@ -186,19 +187,25 @@ export async function exerciseAdminBrowser({
   const liveAppearanceId = await sqlLiveId(page);
   const appearanceVisitor = await context.browser().newContext({
     reducedMotion: "reduce",
+    colorScheme: "light",
     viewport: { width: 1440, height: 950 },
   });
   try {
     const independent = await appearanceVisitor.newPage();
+    const pageWidthInRem = () =>
+      independent.locator("main.page").evaluate((element) => {
+        const pageWidth = Number.parseFloat(
+          getComputedStyle(element).maxInlineSize,
+        );
+        const rootSize = Number.parseFloat(
+          getComputedStyle(document.documentElement).fontSize,
+        );
+        return pageWidth / rootSize;
+      });
     await independent.goto(`${origin}/en`);
     const baseline = await independent.evaluate(() => ({
       theme: document.documentElement.dataset.theme,
       motion: document.documentElement.dataset.motion,
-      contentWidth: getComputedStyle(document.documentElement)
-        .getPropertyValue("--container-page-content")
-        .trim(),
-      homeWidth: document.querySelector("main.home").getBoundingClientRect()
-        .width,
       homePortrait: document.querySelectorAll("main.home .hero-visual").length,
     }));
     await screenshot(independent, "appearance-before-home");
@@ -206,12 +213,16 @@ export async function exerciseAdminBrowser({
     baseline.aboutPortrait = await independent
       .locator("main.page .portrait")
       .count();
+    baseline.aboutContentWidth = await pageWidthInRem();
     await screenshot(independent, "appearance-before-about");
 
     await page.goto(`${root}/appearance`);
     const form = page
       .locator("form")
       .filter({ has: page.locator('input[name="config"]') });
+    const sectionSelector = form.getByLabel("Settings section", {
+      exact: true,
+    });
     const revisionForm = page.locator("form").filter({
       has: page.locator('input[name="operation"][value="save"]'),
     });
@@ -219,10 +230,16 @@ export async function exerciseAdminBrowser({
       await revisionForm.locator('input[name="live"]').inputValue(),
       liveAppearanceId,
     );
-    const selectSection = async (section) =>
-      form
-        .getByLabel("Settings section", { exact: true })
-        .selectOption(section);
+    const selectSection = async (section) => {
+      const available = await sectionSelector
+        .locator("option")
+        .evaluateAll((options) => options.map((option) => option.value));
+      assert.ok(
+        available.includes(section),
+        `Missing studio section ${section}: ${available.join(", ")}`,
+      );
+      await sectionSelector.selectOption(section);
+    };
 
     await selectSection("defaultTheme");
     await form
@@ -234,12 +251,6 @@ export async function exerciseAdminBrowser({
     await form
       .getByLabel("Motion preference", { exact: true })
       .selectOption("full");
-    await selectSection("portrait");
-    await form
-      .getByLabel("Portrait placement", { exact: true })
-      .selectOption("about");
-    await form.getByLabel("Homepage", { exact: true }).uncheck();
-    await form.getByLabel("About", { exact: true }).check();
     await selectSection("pageOverrides");
     await form.getByRole("button", { name: "Add entry", exact: true }).click();
     await form.getByLabel("Page", { exact: true }).selectOption("about");
@@ -281,12 +292,16 @@ export async function exerciseAdminBrowser({
     );
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.locator("html")).toHaveAttribute("data-motion", "full");
-    await expect(page.locator("main.home .hero-visual")).toHaveCount(0);
+    await expect(page.locator("main.home .hero-visual")).toHaveCount(
+      baseline.homePortrait,
+    );
     await screenshot(page, "appearance-draft-home");
 
     await page.goto(`${origin}/owner-preview/en/about/${draftId}`);
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-    await expect(page.locator("main.page .portrait")).toHaveCount(1);
+    await expect(page.locator("main.page .portrait")).toHaveCount(
+      baseline.aboutPortrait,
+    );
     await expect(page.locator(".motion-frame")).toHaveAttribute(
       "data-motion-enabled",
       "false",
@@ -322,15 +337,8 @@ export async function exerciseAdminBrowser({
       "data-motion",
       baseline.motion,
     );
-    assert.equal(
-      await independent.evaluate(() =>
-        getComputedStyle(document.documentElement)
-          .getPropertyValue("--container-page-content")
-          .trim(),
-      ),
-      baseline.contentWidth,
-    );
     await independent.goto(`${origin}/en/about`);
+    assert.equal(await pageWidthInRem(), baseline.aboutContentWidth);
     assert.equal(
       await independent.locator("main.page .portrait").count(),
       baseline.aboutPortrait,
@@ -358,29 +366,20 @@ export async function exerciseAdminBrowser({
       "data-motion",
       "full",
     );
-    assert.equal(
-      await independent.evaluate(() =>
-        getComputedStyle(document.documentElement)
-          .getPropertyValue("--container-page-content")
-          .trim(),
-      ),
-      "80rem",
-    );
-    assert.ok(
-      (await independent
-        .locator("main.home")
-        .evaluate((element) => element.getBoundingClientRect().width)) >
-        baseline.homeWidth,
-    );
     await expect(independent.locator(".motion-frame")).toHaveAttribute(
       "data-motion-enabled",
       "false",
     );
-    await expect(independent.locator("main.home .hero-visual")).toHaveCount(0);
+    await expect(independent.locator("main.home .hero-visual")).toHaveCount(
+      baseline.homePortrait,
+    );
     await screenshot(independent, "appearance-after-home");
 
     await independent.goto(`${origin}/en/about`);
-    await expect(independent.locator("main.page .portrait")).toHaveCount(1);
+    await expect(independent.locator("main.page .portrait")).toHaveCount(
+      baseline.aboutPortrait,
+    );
+    assert.equal(await pageWidthInRem(), 80);
     assert.equal(
       await independent.evaluate(() =>
         getComputedStyle(document.documentElement)
@@ -438,18 +437,11 @@ export async function exerciseAdminBrowser({
       "data-theme",
       baseline.theme,
     );
-    assert.equal(
-      await independent.evaluate(() =>
-        getComputedStyle(document.documentElement)
-          .getPropertyValue("--container-page-content")
-          .trim(),
-      ),
-      baseline.contentWidth,
-    );
     await expect(independent.locator("main.home .hero-visual")).toHaveCount(
       baseline.homePortrait,
     );
     await independent.goto(`${origin}/en/about`);
+    assert.equal(await pageWidthInRem(), baseline.aboutContentWidth);
     assert.equal(
       await independent.locator("main.page .portrait").count(),
       baseline.aboutPortrait,
@@ -465,40 +457,123 @@ export async function exerciseAdminBrowser({
       .getByRole("button", { name: "Confirm baseline restore" })
       .click();
     await expect(page).toHaveURL(`${root}/appearance`);
-    const restoredBaselineId = await page
+    const restoredBaselineInput = page
       .locator("form")
       .filter({ has: page.locator('input[name="config"]') })
-      .locator('input[name="live"]')
-      .inputValue();
-    assert.notEqual(restoredBaselineId, previousRestoreId);
+      .locator('input[name="live"]');
+    await expect(restoredBaselineInput).not.toHaveValue(previousRestoreId);
+    const restoredBaselineId = await restoredBaselineInput.inputValue();
     studioRevisionIds.push(restoredBaselineId);
     await independent.goto(`${origin}/en`);
     await expect(independent.locator("html")).toHaveAttribute(
       "data-theme",
-      "system",
+      baseline.theme,
     );
     await expect(independent.locator("html")).toHaveAttribute(
       "data-motion",
-      "system",
-    );
-    assert.equal(
-      await independent.evaluate(() =>
-        getComputedStyle(document.documentElement)
-          .getPropertyValue("--container-page-content")
-          .trim(),
-      ),
-      "75rem",
+      baseline.motion,
     );
     await expect(independent.locator("main.home .hero-visual")).toHaveCount(1);
     await independent.goto(`${origin}/en/about`);
+    assert.equal(await pageWidthInRem(), 75);
     await expect(independent.locator("main.page .portrait")).toHaveCount(0);
     await screenshot(independent, "appearance-restored-phase033");
+
+    setStage("publish and restore Phase 03.3 portrait settings");
+    await page.goto(`${root}/portrait`);
+    const portraitForm = page
+      .locator("form")
+      .filter({ has: page.locator('input[name="config"]') });
+    const portraitBaselineId = await portraitForm
+      .locator('input[name="live"]')
+      .inputValue();
+    assert.equal(portraitBaselineId, restoredBaselineId);
+    const portraitBaselineConfig = JSON.parse(
+      await portraitForm.locator('input[name="config"]').inputValue(),
+    );
+    assert.deepEqual(portraitBaselineConfig, defaultAppearanceConfig);
+    await portraitForm
+      .getByLabel("Portrait placement", { exact: true })
+      .selectOption("about");
+    await portraitForm.getByLabel("Homepage", { exact: true }).uncheck();
+    await portraitForm.getByLabel("About", { exact: true }).check();
+    await portraitForm
+      .getByRole("button", { name: "Save as draft", exact: true })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`${root}/portrait\\?revision=`));
+    const portraitDraftId = new URL(page.url()).searchParams.get("revision");
+    assert.match(portraitDraftId ?? "", /^[a-f0-9-]{36}$/);
+    studioRevisionIds.push(portraitDraftId);
+
+    await independent.goto(`${origin}/en`);
+    await expect(independent.locator("main.home .hero-visual")).toHaveCount(1);
+    await independent.goto(`${origin}/en/about`);
+    await expect(independent.locator("main.page .portrait")).toHaveCount(0);
+
+    await page.goto(`${origin}/owner-preview/en/home/${portraitDraftId}`);
+    await expect(page.locator("main.home .hero-visual")).toHaveCount(0);
+    await screenshot(page, "portrait-draft-home");
+    await page.goto(`${origin}/owner-preview/en/about/${portraitDraftId}`);
+    await expect(page.locator("main.page .portrait")).toHaveCount(1);
+    await screenshot(page, "portrait-draft-about");
+
+    await page.goto(`${root}/portrait?revision=${portraitDraftId}`);
+    await page
+      .getByRole("button", { name: "Publish this draft", exact: true })
+      .click();
+    await expect(page).toHaveURL(`${root}/portrait`);
+    const portraitPublishedId = await page
+      .locator("form")
+      .filter({ has: page.locator('input[name="config"]') })
+      .locator('input[name="live"]')
+      .inputValue();
+    assert.equal(portraitPublishedId, portraitDraftId);
+
+    await independent.goto(`${origin}/en`);
+    await expect(independent.locator("main.home .hero-visual")).toHaveCount(0);
+    await screenshot(independent, "portrait-after-home");
+    await independent.goto(`${origin}/en/about`);
+    await expect(independent.locator("main.page .portrait")).toHaveCount(1);
+    await screenshot(independent, "portrait-after-about");
+
+    const restorePortrait = page.locator("details").filter({
+      has: page.locator(`input[name="source"][value="${portraitBaselineId}"]`),
+    });
+    await restorePortrait.locator("summary").click();
+    await restorePortrait
+      .getByRole("button", { name: "Confirm restore and publish" })
+      .click();
+    await expect(page).toHaveURL(`${root}/portrait`);
+    const portraitRestoredInput = page
+      .locator("form")
+      .filter({ has: page.locator('input[name="config"]') })
+      .locator('input[name="live"]');
+    await expect(portraitRestoredInput).not.toHaveValue(portraitPublishedId);
+    const portraitRestoredId = await portraitRestoredInput.inputValue();
+    assert.notEqual(portraitRestoredId, portraitBaselineId);
+    assert.notEqual(portraitRestoredId, portraitDraftId);
+    studioRevisionIds.push(portraitRestoredId);
+    assert.deepEqual(
+      JSON.parse(
+        await page
+          .locator("form")
+          .filter({ has: page.locator('input[name="config"]') })
+          .locator('input[name="config"]')
+          .inputValue(),
+      ),
+      defaultAppearanceConfig,
+    );
+    await independent.goto(`${origin}/en`);
+    await expect(independent.locator("main.home .hero-visual")).toHaveCount(1);
+    await independent.goto(`${origin}/en/about`);
+    await expect(independent.locator("main.page .portrait")).toHaveCount(0);
+    await screenshot(independent, "portrait-restored-phase033");
   } finally {
     await appearanceVisitor.close();
   }
 
   console.log(
-    "Production Chromium passed synthetic Admin EN/AR/TR, RTL mobile keyboard and axe, protected full-page appearance draft preview, public draft isolation, theme/page/locale overrides, reduced-motion enforcement, Home/About portrait placement, publication, previous-version restore and Phase 03.3 baseline restore.",
+    "Production Chromium passed synthetic Admin EN/AR/TR, RTL mobile keyboard and axe, protected full-page appearance draft preview, public draft isolation, theme/page/locale overrides, reduced-motion enforcement, portrait-studio draft isolation, Home/About publication and restoration, and the Phase 03.3 baseline.",
   );
 }
 

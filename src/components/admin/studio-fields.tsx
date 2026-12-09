@@ -534,6 +534,7 @@ export function StudioField({
   const full = [...path, name];
   const key = full.join(".");
   const label = studioLabel(locale, name);
+  const controlId = `studio-field-${key.replace(/\./g, "-")}`;
   const resetControl =
     original !== undefined ? (
       <button
@@ -574,10 +575,14 @@ export function StudioField({
                   : enabled
                     ? "enabledValue"
                     : "disabledValue";
+              const effectId = `${controlId}-${effect}`;
               return (
-                <label key={effect}>
-                  {studioLabel(locale, effect)}
+                <div key={effect}>
+                  <label htmlFor={effectId}>
+                    {studioLabel(locale, effect)}
+                  </label>
                   <select
+                    id={effectId}
                     value={selection}
                     onChange={(event) => {
                       const selected = event.target.value;
@@ -609,7 +614,7 @@ export function StudioField({
                       {phrase(locale, "Disabled", "معطّل", "Devre dışı")}
                     </option>
                   </select>
-                </label>
+                </div>
               );
             })}
           </div>
@@ -733,29 +738,28 @@ export function StudioField({
   if (name === "mediaId")
     return (
       <>
-        <label>
-          {label}
-          <select
-            value={String(fieldValue ?? "")}
-            onChange={(e) => change(e.target.value || null)}
-          >
-            <option value="">
-              {phrase(
-                locale,
-                "No image selected",
-                "دون صورة",
-                "Görsel seçilmedi",
-              )}
-            </option>
-            {media
-              .filter((item) => item.kind === "portrait" && item.derivative)
-              .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.width} × {item.height} · {item.id.slice(0, 8)}
-                </option>
-              ))}
-          </select>
-        </label>
+        <label htmlFor={controlId}>{label}</label>
+        <select
+          id={controlId}
+          value={String(fieldValue ?? "")}
+          onChange={(e) => change(e.target.value || null)}
+        >
+          <option value="">
+            {phrase(
+              locale,
+              "No image selected",
+              "دون صورة",
+              "Görsel seçilmedi",
+            )}
+          </option>
+          {media
+            .filter((item) => item.kind === "portrait" && item.derivative)
+            .map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.width} × {item.height} · {item.id.slice(0, 8)}
+              </option>
+            ))}
+        </select>
         {resetControl}
       </>
     );
@@ -806,6 +810,7 @@ export function StudioField({
   const range = numericRanges[key];
   const input = options ? (
     <select
+      id={controlId}
       value={String(fieldValue ?? "")}
       onChange={(e) =>
         change(
@@ -828,6 +833,7 @@ export function StudioField({
     <div className="admin-range">
       <input
         type="range"
+        id={controlId}
         min={range.min}
         max={range.max}
         step={range.step}
@@ -838,6 +844,7 @@ export function StudioField({
     </div>
   ) : typeof fieldValue === "number" ? (
     <input
+      id={controlId}
       type="number"
       step="any"
       value={fieldValue}
@@ -846,6 +853,7 @@ export function StudioField({
   ) : typeof fieldValue === "string" && /^#[0-9a-f]{6}$/i.test(fieldValue) ? (
     <div className="admin-inline">
       <input
+        id={controlId}
         aria-label={label}
         type="color"
         value={fieldValue}
@@ -855,6 +863,7 @@ export function StudioField({
     </div>
   ) : (
     <input
+      id={controlId}
       value={String(fieldValue ?? "")}
       dir={/(path|url|domain)/i.test(name) ? "ltr" : undefined}
       onChange={(e) =>
@@ -868,10 +877,8 @@ export function StudioField({
   );
   return (
     <div>
-      <label>
-        {label}
-        {input}
-      </label>
+      <label htmlFor={controlId}>{label}</label>
+      {input}
       {resetControl}
     </div>
   );
@@ -895,16 +902,20 @@ export function StudioSections({
   const [selected, setSelected] = useState(keys[0]);
   return (
     <>
-      <label>
+      <label htmlFor="studio-settings-section">
         {phrase(locale, "Settings section", "قسم الإعدادات", "Ayar bölümü")}
-        <select value={selected} onChange={(e) => setSelected(e.target.value)}>
-          {keys.map((key) => (
-            <option value={key} key={key}>
-              {studioLabel(locale, key)}
-            </option>
-          ))}
-        </select>
       </label>
+      <select
+        id="studio-settings-section"
+        value={selected}
+        onChange={(e) => setSelected(e.target.value)}
+      >
+        {keys.map((key) => (
+          <option value={key} key={key}>
+            {studioLabel(locale, key)}
+          </option>
+        ))}
+      </select>
       {selected && (
         <StudioField
           name={selected}

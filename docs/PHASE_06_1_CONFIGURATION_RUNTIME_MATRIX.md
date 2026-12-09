@@ -25,10 +25,10 @@ owner, publish owner content, or begin Phase 07.
       contrast and authorization assertions.
 - [x] Add a protected saved-draft full-page preview for the supported Home and
       About consumers and an authenticated lifecycle exercise harness.
-- [ ] Run the authenticated lifecycle exercise and confirm synthetic cleanup.
+- [x] Run the authenticated lifecycle exercise and confirm synthetic cleanup.
 - [x] Update the phase records and describe unverified owner-only workflows.
-- [ ] Complete remaining repository quality gates and record actual results in
-      the phase handoff.
+- [x] Complete the local repository quality gates and record their actual
+      results; final code/docs publication and CI remain pending.
 
 ## Configuration fields
 
@@ -87,11 +87,31 @@ path. The harness registers generated revision IDs and its local-only cleanup
 restores the pre-test live pointer and removes revisions created by the
 synthetic owner.
 
-This authenticated exercise has **not been run**: the preserved native local
-Supabase runtime is unavailable in the current environment. Unit and public
-Chromium checks do not substitute for the live AAL2 workflow. Do not mark the
-owner publication/restoration requirement verified until the local isolated
-Auth/Data API is available and the exercise completes with cleanup confirmed.
+The exercise passed against the reused, isolated native Supabase runtime with a
+synthetic Auth identity and a live AAL2 session. It opened the actual
+Appearance and Portrait Studios, verified private Home/About and Arabic draft
+previews and public draft isolation, published an appearance draft, exercised
+page/locale/theme overrides and reduced-motion behavior, restored the previous
+revision, and restored the Phase 03.3 baseline. The Portrait Studio UI
+published and restored the supported Home/About branded placeholder; it did
+not upload or publish a synthetic approved derivative through the UI.
+
+`npm run db:integration` separately passed all 24 migrations and the native
+database/security lifecycle, including approved portrait-derivative delivery,
+private-original denial and cleanup. After the authenticated run, a direct
+read-only cleanup check found zero synthetic owner Auth users, unrelated test
+users, owner accounts or browser-test content. It also confirmed that the
+published revision and publisher references remain valid. No hosted Supabase
+operation or migration was performed.
+
+Local verification passed lint, typecheck, 71 unit tests, `db:types`,
+`db:verify`, `db:verify:admin`, formatting, production build, both HTTP smoke
+modes, Chromium (32 passed; one opt-in motion recording skipped), and
+`npm audit --audit-level=high` (zero vulnerabilities). The final staged and
+full-history security scans passed against the isolated publication metadata.
+Five preceding commits have successful Quality workflows; the latest focused
+accessibility/lifecycle and final documentation revisions still require
+publication and CI.
 
 ## Preview and publication guarantees
 
@@ -101,17 +121,19 @@ Auth/Data API is available and the exercise completes with cleanup confirmed.
 - Studio draft state is private and is not returned by public readers. Unsaved
   state remains in the component sample; the saved-draft route reuses the
   shared Home/About components, shell, header, motion and footer. It is
-  limited to those routes and is not asserted to be pixel-identical at every
-  viewport.
+  limited to those routes and is representative rather than pixel-identical
+  for every public route and viewport. The route remains owner/AAL2-gated and
+  private/no-store/noindex; no public route exposes saved drafts.
 - Existing publish/restore transactions and authorization boundaries are
-  unchanged. Phase 06.1 has not activated a real owner or performed the
-  authenticated draft-save, publication and restore exercise. The synthetic
-  browser harness exists, but requires the isolated native Supabase service.
+  unchanged. The synthetic authenticated lifecycle passed on the isolated
+  native service; real owner activation and owner-authored editorial
+  publication were not performed.
 - `npm test` unit coverage protects baseline validation, contrast, safe CSS,
   page/locale/theme specificity, effect overrides and portrait page
   availability. Public Chromium verifies locale shells, homepage section
-  sequence, reduced-motion behavior and anonymous preview denial. These do not
-  substitute for the unrun authenticated owner lifecycle.
+  sequence, reduced-motion behavior and anonymous preview denial. The
+  authenticated browser exercise separately verifies draft isolation,
+  publication/restoration and preview access under AAL2.
 
 ## Deletion and deferred dependencies
 
