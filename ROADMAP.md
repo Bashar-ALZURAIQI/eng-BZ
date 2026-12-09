@@ -30,8 +30,11 @@ complete, including protected Home/About draft previews, AAL2 publication and
 restoration, synthetic cleanup, and the 24-migration integration suite. Six
 implementation increments and documentation closeout
 `d129ccac03af0461ffdc23140a71136ec995ea94` are published with successful
-Quality workflows. The isolated publication worktree matched `origin/main` and
-was clean after the closeout push; see
+Quality workflows. Final status commits `d824155a3a2c7efcb94586cc481e6668456b7cb1`
+and `5d6d73b3d325359669fdd830005ef3340e8d4323` were pushed together; the
+tested tip passed [48349639994](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48349639994).
+The isolated publication worktree matched `origin/main` and was clean after
+the push; see
 [PROGRESS.md](PROGRESS.md). Real owner activation, private asset
 upload/processing, unsupported portrait audiences, physical-device review,
 Lighthouse remeasurement, deployment and indexing remain outside this phase.

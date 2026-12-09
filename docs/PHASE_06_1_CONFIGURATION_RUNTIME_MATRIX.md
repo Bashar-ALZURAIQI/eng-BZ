@@ -114,8 +114,11 @@ and documentation closeout `d129ccac03af0461ffdc23140a71136ec995ea94` have
 successful Quality workflows, including
 [48346129234](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48346129234)
 and [48347759303](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48347759303).
+Final status commits `d824155a3a2c7efcb94586cc481e6668456b7cb1` and
+`5d6d73b3d325359669fdd830005ef3340e8d4323` were pushed together; the tested
+tip passed [48349639994](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48349639994).
 The isolated publication worktree matched `origin/main` and was clean after
-the closeout push.
+that push.
 
 ## Preview and publication guarantees
 
