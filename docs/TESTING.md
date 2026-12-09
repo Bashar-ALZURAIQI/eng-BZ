@@ -1,5 +1,11 @@
 # Testing
 
+## Phase 06 admin verification
+
+`npm run db:verify:admin` applies the migrated schema and verifies explicit localized review, stale edits, draft isolation, role and AAL1 denial, revoked sessions, appearance/SEO restoration and maintenance. The production Chromium run uses `ENG_BZ_TEST_ADMIN=true` with `npm run test:auth:local` and the isolated native status on standard input. It exercises real AAL2, manual EN/AR/TR entry, private preview, public Turkish output, withdrawal, archive and restoration. `ENG_BZ_AUTH_SCREENSHOTS=true` retains masked screenshots under ignored `test-results/phase06-native`. Public browser coverage includes aliases, access denial and a full Axe audit during and after Arabic mobile entrance motion. It measures the actual button colors across theme-transition frames with a 4.5:1 floor.
+
+Real Data API, RLS, Auth, Storage, signed delivery, portrait derivatives and versioned studios are verified by `npm run db:integration` and the authorized `npm run db:hosted -- --exercise`. The latter uses the isolated personal profile and performs scoped cleanup. The read-only `npm run db:hosted` independently verifies the hosted catalog and clean state.
+
 Phase 05 negative policy and default-denial cases run in `npm test`, `npm run db:verify` and `npm run test:browser`. `npm run db:integration` exercises the same boundaries on the isolated native Supabase runtime. After `npm run build`, feed its status JSON directly to `npm run test:auth:local`, with `PSQL` pointing at the isolated stack's PostgreSQL client. The production-build browser test starts the app on the container's loopback, provisions fictional identities, exercises EN/AR/TR, checks AAL1 and AAL2 and removes its own identities. Set `ENG_BZ_AUTH_SCREENSHOTS=true` to retain local masked screenshots under the ignored `test-results/phase05-native` path. The hosted exercise remains gated by the isolated profile. [Supabase isolation](SUPABASE_ISOLATION.md).
 
 | Phase 05 identity or case                          | Verified boundary                                                                                                                                                                                                            |

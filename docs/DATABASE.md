@@ -94,6 +94,11 @@ The local verification harness creates minimal stand-ins for `auth.uid()` and th
 | 17    | `20261206092300_portrait_and_share_access.sql`           | Live portrait binding for public reads, original-file boundaries and restricted asset redemption         |
 | 18    | `20261206092654_storage_owner_and_redirect_policies.sql` | Operation-scoped Storage reads, owner-only authority and redirect cleanup                                |
 | 19    | `20261208080000_function_search_path_hardening.sql`      | Pins `search_path = ''` on all remaining `app` helper and trigger functions (Security Advisor lint 0011) |
+| 20    | `20261208100807_owner_session_assurance.sql`             | Owner account, live Auth session and AAL2 gate                                                           |
+| 21    | `20261208174853_keep_owner_rpc_definers_private.sql`     | Invoker wrappers with reserved privilege elevation outside the Data API                                  |
+| 22    | `20261208181856_admin_overview.sql`                      | Owner dashboard statistics and private read projections                                                  |
+| 23    | `20261209031124_admin_editorial.sql`                     | Editorial drafts, shared metadata, revision-aware review and guarded mutations                           |
+| 24    | `20261209031126_admin_studios.sql`                       | Versioned studios, portrait bindings, assets, activity and maintenance                                   |
 
 ## Schema dictionary
 
@@ -116,6 +121,8 @@ One `content_item` row holds the slug, kind, status, visibility, featured flag a
 
 `content_translation` stores one owner-manual revision per item and locale (`en`, `ar`, `tr`). `translation_review` is unique per translation and revision. Editing a draft in place deletes its prior review. Once a revision has been published, its translations and approvals remain immutable after withdrawal. The owner creates a new revision for edits. The migration permits only `owner_manual` origin.
 
+Phase 06 stages shared metadata in one owner-only `editorial_draft` row per item. It changes the canonical live data only during publication. The admin write transaction locks the canonical row and compares its timestamp before saving, reviewing, publishing, withdrawing or restoring. A revision snapshot never creates a second canonical item.
+
 `app.publish_content_item(item_id, revision)` runs in one transaction. It locks the item, snapshots the revision, verifies that EN, AR and TR are complete, owner-manual and approved at that exact revision, then writes the publication pointer, snapshot, status and audit event. Publishing one locale early is impossible. `app.unpublish_content_item` removes the pointer and archives the item with an audit event.
 
 Public views join the item, its publication revision and its translation. The translation RLS policy additionally calls `app.has_approved_review`. That security-definer probe avoids a policy recursion and keeps review rows ungranted to anonymous readers.
@@ -130,7 +137,7 @@ Public views join the item, its publication revision and its translation. The tr
 
 ## Grants, RLS and storage
 
-- RLS is enabled on all 57 `app` tables. No policy names `public`; every policy names `anon`, `authenticated` or both.
+- RLS is enabled on all 58 `app` tables. No policy names `public`; every policy names `anon`, `authenticated` or both.
 - `anon` receives `SELECT` only on tables used by public projections and no access to owner accounts, reviews, share links, share redemptions, audit events, contact messages, non-public site settings or backups.
 - `authenticated` gains owner rows through `app.is_owner()`, which matches `auth.uid()` to a current Auth user and an active `owner` entry on the trusted allowlist.
 - Publishing, draft creation, rollback and share redemption functions use `security definer` with `search_path = ''`, revoked from `PUBLIC` and granted only to `authenticated` (with `app.is_owner()`) or `service_role` (`app.redeem_share_link`).

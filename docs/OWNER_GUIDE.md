@@ -6,7 +6,7 @@ The pulse icon in the header opens motion preferences. System follows your devic
 
 For Phase 03.3 visual review, compare `/en`, `/ar` and `/tr` and their six internal pages at desktop and mobile widths in dark and light themes. Check hero balance, spacing between content groups, Arabic footer alignment, Turkish glyphs and compact navigation. Use `/[locale]/design-layout` in development to review how 0, 1, 3, 12 and 75 fictional records affect layout. Confirm visual acceptance or report the page, locale, theme and viewport for each requested adjustment.
 
-Prepare editorial versions in EN, AR, and TR. Keep incomplete variants as drafts, retain shared dates and links together, and approve the complete text of each language before publication. The future owner dashboard will provide an editor tab per language.
+Prepare editorial versions in EN, AR, and TR. Keep incomplete variants as drafts, retain shared dates and links together, and approve the complete text of each language before publication. The owner dashboard provides one editor tab per language.
 
 Run the preview from the [README](../README.md). For subsequent phases, approve changes to brand assets, public content and release scope. Provide the original CV through a private channel and supply the actual portrait in Portrait Studio when available. Verify derivatives and visibility separately from original uploads. Keep direct contacts, unpublished records, organizational affiliations, private originals and credentials out of public Git.
 
@@ -21,3 +21,13 @@ Use the planned draft, preview, approval, publication, and restore workflows to 
 سجّل الدخول، وأضف تطبيق مصادقة بمسح رمز QR أو بإدخال المفتاح يدويًا، ثم أدخل الرمز المؤقت. أضف تطبيقًا احتياطيًا على جهاز آخر تملكه. يعرض [مركز الأمان](http://127.0.0.1:3000/ar/owner/security) حالة جلستك وعوامل المصادقة ونشاط الأمان المتاح. يمكنك تسجيل الخروج من الجلسة الحالية، أو إلغاء الجلسات الأخرى أو جميعها، وتغيير كلمة المرور من المركز. تتطلب الإجراءات الحساسة رمزًا حديثًا من تطبيق المصادقة.
 
 عند فقدان جهاز، استخدم تطبيق المصادقة الاحتياطي. عند فقدان جميع الأجهزة، استخدم قناة الاتصال الآمنة التي تحققت منها مسبقًا مع مشرف المشروع لإثبات هويتك، وإلغاء الجلسات، واستعادة الوصول. تعتمد استعادة كلمة المرور على التحقق من وصول البريد. تشمل قيود الخطة المجانية إتاحة ميزات فحص كلمات المرور المسرّبة وحدود الإرسال. [خطوات التفعيل والاستعادة](OWNER_AUTH.md#account-setup-and-recovery).
+
+## إدارة الموقع في المرحلة 06
+
+- افتح [لوحة الإدارة العربية](http://127.0.0.1:3000/ar/owner/admin) بعد تهيئة الحساب وفق خطوات المرحلة 05. بعد كلمة المرور، أدخل رمز تطبيق المصادقة حتى تصبح الجلسة عند `AAL2`. مسارات المراجعة المقابلة هي `/en/owner/admin` و`/tr/owner/admin`. تستخدم المعاينة العامة المعتادة إعداد المصادقة المعطّل إلى أن تجهز الهوية.
+- من **المحتوى** اختر **إنشاء سجل**، ثم اختر مشروعًا أو شهادة أو تعليمًا أو خبرة عملية، وأدخل معرّف الرابط. اكتب بيانات الجهة والتواريخ والمصدر والتحقق في الحقول المشتركة. تتيح صفحة المؤسسات إعادة استخدام جهة واحدة في السجلات المرتبطة. يبدأ السجل بصفة خاصة.
+- أدخل العنوان والملخص والنص الذي كتبته يدويًا في تبويب كل لغة. احفظ المسودة في أي وقت. بدّل إلى لغة محددة ثم افتح المعاينة لمراجعة النص واتجاهه وكتله. تكمل المراجعة باعتماد كل تبويب بعد الحفظ، ثم بنشر الإصدار المراجع. أي تعديل فعلي على ترجمة اعتمدتها يحتاج مراجعة جديدة. قارن الإصدار المنشور برقم المسودة في واجهة التحرير.
+- استخدم **سحب النشر** لإخفاء الإصدار العام وترك السجل للتحرير. الأرشفة تزيل السجل من العمل العادي ويمكن عكسها. تفتح استعادة إصدار من السجل نسخة تحريرية جديدة تحتاج اعتمادًا ونشرًا صريحين. تظل الملفات الأصلية خاصة. يمكن حفظ المواد المرئية للعامة أو تصويرها.
+- من **المظهر والحركة** اختر القسم واللغة أو السمة، راقب المعاينة، واحفظ مسودة. انشرها من سجل الإصدارات بعد المراجعة. تعيد خيارات الاستعادة إصدارًا سابقًا أو التصميم المعتمد للمرحلة 03.3 عبر إصدار جديد. من **الصورة الشخصية** اختر نسخة مشتقة معتمدة أو أعد البديل البصري، واضبط الحاسوب والهاتف والنص البديل قبل الحفظ والنشر. رفع الأصول الخاصة ومعالجتها ضمن المرحلة 07.
+- من **تهيئة البحث** اكتب عناوين الصفحات وأوصافها باللغات الثلاث، وراجع ناتج المعاينة واضبط الروابط الداخلية. ابدأ مسار إعادة التوجيه برمز اللغة، مثل `/ar/old`، واختر وجهة عامة. الفهرسة الإنتاجية تحتاج تفويض المرحلة 14.
+- يعرض **النشاط** الأعمال التحريرية المسجلة وتوقيتها. من **الإعدادات** يمكنك إيقاف العمليات التحريرية مؤقتًا واستئنافها. استخدم **مركز الأمان** لفحص المصادقة والجلسات أثناء الصيانة.

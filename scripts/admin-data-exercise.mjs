@@ -71,13 +71,13 @@ export async function exerciseAdminData({
       .error,
   );
 
-  assert.equal(
-    checked(
-      await edit(owner, "create", id, epoch, { id, kind: "project", slug }),
-      "create project",
-    ),
-    id,
-  );
+  const project = { id, kind: "project", slug };
+  const duplicate = await Promise.all([
+    edit(owner, "create", id, epoch, project),
+    edit(owner, "create", id, epoch, project),
+  ]);
+  for (const response of duplicate)
+    assert.equal(checked(response, "idempotent project creation"), id);
   const partial = structuredClone(translations);
   partial.tr.summary = "";
   await change("save", id, { metadata, translations: partial });
@@ -93,7 +93,21 @@ export async function exerciseAdminData({
   await change("save", id, { metadata, translations });
   for (const locale of ["en", "ar", "tr"])
     await change("review", id, { locale, revision: 1 });
-  await change("publish", id, { revision: 1 });
+  const ready = await read(id);
+  const publish = () =>
+    edit(owner, "publish", id, ready.item.updated_at, { revision: 1 });
+  const attempts = await Promise.all([publish(), publish()]);
+  assert.equal(
+    attempts.filter(({ data, error }) => data === id && !error).length,
+    1,
+  );
+  assert.equal(
+    attempts.filter(({ error }) => error?.code === "40001").length,
+    1,
+  );
+  console.log(
+    "Live concurrent create replay was idempotent; exactly one competing publish committed.",
+  );
   const projected = checked(
     await anonymous.from("public_projects").select("locale,title").eq("id", id),
     "published synthetic locale projection",
