@@ -27,10 +27,11 @@ Each phase preserves approved requirements and must record test evidence and blo
 
 Phase 06.1 implementation and isolated native authenticated verification are
 complete, including protected Home/About draft previews, AAL2 publication and
-restoration, synthetic cleanup, and the 24-migration integration suite. Five
-increments are published with successful Quality workflows. Closure remains
-pending publication and CI for the final accessibility/lifecycle and
-documentation updates, plus a clean remote-parity check; see
+restoration, synthetic cleanup, and the 24-migration integration suite. Six
+increments are published with successful Quality workflows through
+`06337850ffc3418f66fd8a70619759cf0abaf30a`. Closure remains pending the
+documentation-only closeout and its CI, plus a final clean remote-parity
+check; see
 [PROGRESS.md](PROGRESS.md). Real owner activation, private asset
 upload/processing, unsupported portrait audiences, physical-device review,
 Lighthouse remeasurement, deployment and indexing remain outside this phase.
