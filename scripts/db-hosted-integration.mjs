@@ -23,6 +23,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { postgresClaims, reachSyntheticAal2 } from "./synthetic-totp.mjs";
+import {
+  exerciseAdminData,
+  exerciseAdminPortrait,
+} from "./admin-data-exercise.mjs";
 import defaultAppearance from "../src/lib/design/default-appearance.json" with { type: "json" };
 import { fetchPublishedAppearance } from "../src/lib/design/repository.ts";
 import defaultSeo from "../src/lib/seo/default-seo.json" with { type: "json" };
@@ -356,9 +360,9 @@ try {
     { readOnly: true },
   );
   const catalog = catalogRow.report;
-  assert.equal(catalog.tables, 57);
-  assert.equal(catalog.rls, 57);
-  assert.equal(catalog.foreignKeys, 82);
+  assert.equal(catalog.tables, 58);
+  assert.equal(catalog.rls, 58);
+  assert.equal(catalog.foreignKeys, 83);
   assert.equal(catalog.invalidForeignKeys, 0);
   assert.equal(catalog.views.length, 31);
   assert.equal(catalog.publicTables, 0);
@@ -830,6 +834,7 @@ try {
     insert into app.media_asset (id, kind, status, bucket, object_path, mime_type, byte_size, checksum_sha256, visibility, is_original, approved_at, approved_by)
     values ('${original}', 'portrait', 'approved', '${privateBucket}', '${originalPath}', 'image/png', ${image.length}, '${checksum}', 'private', true, now(), '${account}'),
            ('${derivative}', 'portrait', 'approved', '${publicBucket}', '${derivativePath}', 'image/png', ${image.length}, '${checksum}', 'public_view_only', false, now(), '${account}');
+    update app.media_asset set derivative_of='${original}',width=1,height=1 where id='${derivative}';
     insert into app.portrait_revision (id, revision, original_media_asset_id, derivative_media_asset_id, created_by)
     select '${portrait}', coalesce(max(revision), 0) + 1, '${original}', '${derivative}', '${account}'
     from app.portrait_revision;
@@ -1026,6 +1031,23 @@ try {
       `Restricted document, expiry, revocation, redemption limit, and 4s signed-URL expiry (${expired.status}) passed.`,
     );
 
+    await exerciseAdminData({
+      owner: owner.client,
+      unrelated: unrelated.client,
+      anonymous,
+      created,
+      run,
+      checked,
+    });
+    await exerciseAdminPortrait({
+      owner: owner.client,
+      anonymous,
+      created,
+      checked,
+      original,
+      derivative,
+      path: derivativePath,
+    });
     // 10. Security Advisor check while synthetic Auth users are present
     const { session } = checked(
       await owner.client.auth.getSession(),

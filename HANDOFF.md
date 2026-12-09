@@ -6,6 +6,8 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 Phase 06 is authorized after technical acceptance of Phase 05. Codex is the sole active developer. The clean starting revision was `f4cd347`, with 57 commits. Use synthetic owner sessions and the Phase 05 live-session and AAL2 gates. Real owner activation and Phase 07 require separate owner involvement. See [the module map and verification plan](docs/ADMIN_COMMAND_CENTER.md).
 
+- The recovery snapshot matched nine files by hash. The planning commit `2986ce2` was published. Read-only hosted inspection found 21 applied migrations, with the overview migration pending. The private schema work uses three forward migrations, including one RLS draft-metadata table. All 24 replayed under PGlite and applied to the reused, unlinked native container. The real native integration passed project and credential workflows, appearance and SEO isolation/publication/restore, portrait derivative isolation/publication/restore and existing auth and Storage checks. The admin SQL suite verified stale writes, maintenance and revoked-session denial.
+
 ## Archived Phase 05 handoff
 
 The owner accepted Phase 04 and authorized Phase 05. Codex recovered 39 working files into a verified external snapshot at continuation. Work started from `50e0aed` with 51 published commits. The [owner authentication guide](docs/OWNER_AUTH.md) records the threat model, verification and activation steps. Real identity provisioning and recovery-channel confirmation require secure owner participation. Phase 06 awaits separate authorization.

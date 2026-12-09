@@ -971,6 +971,29 @@ export type Database = {
           },
         ];
       };
+      editorial_draft: {
+        Row: {
+          content_item_id: string;
+          metadata: Json;
+        };
+        Insert: {
+          content_item_id: string;
+          metadata: Json;
+        };
+        Update: {
+          content_item_id: string;
+          metadata: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "editorial_draft_content_item_id_fkey";
+            columns: ["content_item_id"];
+            isOneToOne: false;
+            referencedRelation: "content_item";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       education: {
         Row: {
           content_item_id: string;
@@ -2496,6 +2519,81 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_apply_subtype: {
+        Args: {
+          p_id: string;
+          p_kind: Database["app"]["Enums"]["content_kind"];
+          p_fields: Json;
+        };
+        Returns: undefined;
+      };
+      admin_edit_record: {
+        Args: {
+          p_action: string;
+          p_id: string;
+          p_expected: string;
+          p_data: Json;
+        };
+        Returns: string;
+      };
+      admin_publish_portrait: {
+        Args: {
+          p_config: Json;
+          p_actor: string;
+        };
+        Returns: undefined;
+      };
+      admin_save_organization: {
+        Args: {
+          p_id: string;
+          p_expected: string;
+          p_data: Json;
+        };
+        Returns: string;
+      };
+      admin_set_maintenance: {
+        Args: {
+          p_before: boolean;
+          p_enabled: boolean;
+        };
+        Returns: boolean;
+      };
+      admin_studio_change: {
+        Args: {
+          p_studio: string;
+          p_action: string;
+          p_source: string;
+          p_live: string;
+          p_config: Json;
+        };
+        Returns: string;
+      };
+      admin_studio_validate: {
+        Args: {
+          p_studio: string;
+          p_config: Json;
+        };
+        Returns: undefined;
+      };
+      admin_subtype: {
+        Args: {
+          p_kind: Database["app"]["Enums"]["content_kind"];
+        };
+        Returns: string;
+      };
+      admin_subtype_fields: {
+        Args: {
+          p_id: string;
+          p_kind: Database["app"]["Enums"]["content_kind"];
+        };
+        Returns: Json;
+      };
+      admin_validate_blocks: {
+        Args: {
+          p_blocks: Json;
+        };
+        Returns: undefined;
+      };
       assert_content_kind: {
         Args: {
           [_ in never]: never;
@@ -3177,6 +3275,105 @@ export type Database = {
       };
     };
     Functions: {
+      admin_edit_record: {
+        Args: {
+          p_action: string;
+          p_id: string;
+          p_expected: string;
+          p_data: Json;
+        };
+        Returns: string;
+      };
+      admin_image_path: {
+        Args: {
+          p_id: string;
+        };
+        Returns: string;
+      };
+      admin_maintenance: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: boolean;
+      };
+      admin_organizations: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
+      };
+      admin_overview: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
+      };
+      admin_recent_activity: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
+      };
+      admin_record: {
+        Args: {
+          p_id: string;
+        };
+        Returns: Json;
+      };
+      admin_records: {
+        Args: {
+          p_locale: string;
+          p_query: string;
+          p_kind: string;
+          p_status: string;
+          p_sort: string;
+          p_offset: number;
+        };
+        Returns: Json;
+      };
+      admin_references: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
+      };
+      admin_save_organization: {
+        Args: {
+          p_id: string;
+          p_expected: string;
+          p_data: Json;
+        };
+        Returns: string;
+      };
+      admin_set_maintenance: {
+        Args: {
+          p_before: boolean;
+          p_enabled: boolean;
+        };
+        Returns: boolean;
+      };
+      admin_studio_change: {
+        Args: {
+          p_studio: string;
+          p_action: string;
+          p_source: string;
+          p_live: string;
+          p_config: Json;
+        };
+        Returns: string;
+      };
+      admin_studio_versions: {
+        Args: {
+          p_studio: string;
+        };
+        Returns: Json;
+      };
+      approved_image_path: {
+        Args: {
+          p_id: string;
+        };
+        Returns: string;
+      };
       owner_security_activity: {
         Args: {
           [_ in never]: never;

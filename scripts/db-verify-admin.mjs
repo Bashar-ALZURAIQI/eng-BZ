@@ -1,0 +1,321 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { PGlite } from "@electric-sql/pglite";
+import { bootstrapSql } from "./db-bootstrap.mjs";
+import appearance from "../src/lib/design/default-appearance.json" with { type: "json" };
+
+const db = new PGlite();
+const migrations = new URL("../supabase/migrations/", import.meta.url);
+const user = randomUUID();
+const stranger = randomUUID();
+const account = randomUUID();
+const session = randomUUID();
+const item = randomUUID();
+const epoch = "1970-01-01T00:00:00Z";
+
+async function one(sql, args = []) {
+  const result = await db.query(sql, args);
+  return result.rows[0]?.result;
+}
+async function as(role, id, aal) {
+  await db.exec("reset role");
+  await db.query(
+    "select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",
+    [id ?? "", JSON.stringify({ role, sub: id, aal, session_id: session })],
+  );
+  if (role !== "postgres") await db.exec(`set role ${role}`);
+}
+async function edit(action, id, expected, data = {}) {
+  return one("select public.admin_edit_record($1,$2,$3,$4) result", [
+    action,
+    id,
+    expected,
+    JSON.stringify(data),
+  ]);
+}
+const read = (id = item) => one("select public.admin_record($1) result", [id]);
+const studio = (kind) =>
+  one("select public.admin_studio_versions($1) result", [kind]);
+const applyStudio = (kind, action, source, live, config) =>
+  one("select public.admin_studio_change($1,$2,$3,$4,$5) result", [
+    kind,
+    action,
+    source,
+    live,
+    JSON.stringify(config ?? null),
+  ]);
+const draft = Object.fromEntries(
+  ["en", "ar", "tr"].map((locale) => [
+    locale,
+    {
+      title: `Synthetic ${locale}`,
+      summary: `Distinct summary ${locale}`,
+      body: { blocks: [{ type: "paragraph", content: [`Text ${locale}`] }] },
+    },
+  ]),
+);
+const metadata = {
+  visibility: "public_view_only",
+  sort: 2,
+  featured: true,
+  fields: {
+    category: "web_platform",
+    maturity: "in_progress",
+    verification: "unverified",
+  },
+};
+
+try {
+  await db.exec(bootstrapSql);
+  for (const file of readdirSync(migrations)
+    .filter((file) => file.endsWith(".sql"))
+    .sort())
+    await db.exec(readFileSync(new URL(file, migrations), "utf8"));
+  await db.query("insert into auth.users(id) values ($1),($2)", [
+    user,
+    stranger,
+  ]);
+  await db.query(
+    "insert into auth.sessions(id,user_id,aal) values ($1,$2,'aal2')",
+    [session, user],
+  );
+  await db.query(
+    "insert into app.owner_account(id,auth_user_id,display_name) values ($1,$2,'Synthetic admin')",
+    [account, user],
+  );
+
+  await as("anon");
+  await assert.rejects(() => one("select public.admin_overview() result"), {
+    code: "42501",
+  });
+  await assert.rejects(
+    () =>
+      edit("create", item, epoch, {
+        id: item,
+        kind: "project",
+        slug: "fictional-admin",
+      }),
+    { code: "42501" },
+  );
+  for (const [id, aal] of [
+    [stranger, "aal2"],
+    [user, "aal1"],
+  ]) {
+    await as("authenticated", id, aal);
+    assert.equal(await one("select public.admin_overview() result"), null);
+    assert.equal(await read(), null);
+    assert.equal(await studio("appearance"), null);
+    await assert.rejects(
+      () =>
+        edit("create", item, epoch, {
+          id: item,
+          kind: "project",
+          slug: "fictional-admin",
+        }),
+      { code: "42501" },
+    );
+  }
+
+  await as("authenticated", user, "aal2");
+  assert.equal((await one("select public.admin_overview() result")).total, 0);
+  assert.equal(
+    await edit("create", item, epoch, {
+      id: item,
+      kind: "project",
+      slug: "fictional-admin",
+    }),
+    item,
+  );
+  assert.equal(
+    await edit("create", item, epoch, {
+      id: item,
+      kind: "project",
+      slug: "fictional-admin",
+    }),
+    item,
+  );
+  const created = await read();
+  assert.equal(created.item.visibility, "private");
+  assert.equal(
+    (await one("select public.admin_overview() result")).translations,
+    1,
+  );
+  const partial = structuredClone(draft);
+  partial.tr.title = "";
+  await edit("save", item, created.item.updated_at, {
+    metadata,
+    translations: partial,
+  });
+  const missing = await read();
+  assert.equal(missing.translations.tr.complete, false);
+  await assert.rejects(
+    () =>
+      edit("publish", item, missing.item.updated_at, {
+        revision: missing.revision,
+      }),
+    /incomplete or unreviewed/,
+  );
+  await assert.rejects(
+    () =>
+      edit("review", item, created.item.updated_at, {
+        locale: "en",
+        revision: 1,
+      }),
+    { code: "40001" },
+  );
+  const unsafe = structuredClone(draft);
+  unsafe.en.body.blocks = [
+    {
+      type: "paragraph",
+      content: [{ text: "Test", href: "javascript:void(0)" }],
+    },
+  ];
+  await assert.rejects(
+    () =>
+      edit("save", item, missing.item.updated_at, {
+        metadata,
+        translations: unsafe,
+      }),
+    { code: "22023" },
+  );
+  await edit("save", item, missing.item.updated_at, {
+    metadata,
+    translations: draft,
+  });
+  for (const locale of ["en", "ar", "tr"]) {
+    const row = await read();
+    await edit("review", item, row.item.updated_at, {
+      locale,
+      revision: row.revision,
+    });
+  }
+  const row = await read();
+  await edit("publish", item, row.item.updated_at, { revision: row.revision });
+  const live = await read();
+  assert.equal(live.history.length, 1);
+  assert.equal(live.live, 1);
+  assert.equal(live.item.status, "published");
+  await as("anon");
+  assert.equal(
+    await one(
+      "select count(*)::int result from public.public_projects where id=$1",
+      [item],
+    ),
+    3,
+  );
+  await as("authenticated", user, "aal2");
+  const changed = structuredClone(draft);
+  changed.en.title = "Unpublished update";
+  await edit("save", item, live.item.updated_at, {
+    metadata: { ...metadata, visibility: "private" },
+    translations: changed,
+  });
+  const working = await read();
+  assert.equal(working.live, 1);
+  assert.equal(working.revision, 2);
+  assert.equal(working.translations.en.review, null);
+  await as("anon");
+  assert.equal(
+    await one(
+      "select title result from public.public_projects where id=$1 and locale='en'",
+      [item],
+    ),
+    draft.en.title,
+  );
+  await as("authenticated", user, "aal2");
+  await edit("withdraw", item, working.item.updated_at);
+  await edit("archive", item, (await read()).item.updated_at);
+  assert.equal((await read()).item.status, "archived");
+  await edit("restore", item, (await read()).item.updated_at);
+  await edit("restore_version", item, (await read()).item.updated_at, {
+    revision: 1,
+  });
+  assert.equal((await read()).translations.en.title, draft.en.title);
+  await as("anon");
+  assert.equal(
+    await one(
+      "select count(*)::int result from public.public_projects where id=$1",
+      [item],
+    ),
+    0,
+  );
+  await as("authenticated", user, "aal2");
+
+  const original = (await studio("appearance")).live;
+  const candidate = structuredClone(appearance);
+  candidate.layout.density = "compact";
+  const saved = await applyStudio(
+    "appearance",
+    "save",
+    original.id,
+    original.id,
+    candidate,
+  );
+  assert.equal((await studio("appearance")).live.id, original.id);
+  await applyStudio("appearance", "publish", saved, original.id);
+  assert.equal((await studio("appearance")).live.id, saved);
+  await assert.rejects(
+    () => applyStudio("appearance", "restore", original.id, original.id),
+    { code: "40001" },
+  );
+  await applyStudio("appearance", "baseline", original.id, saved);
+  assert.equal(
+    (await studio("appearance")).live.config.layout.density,
+    appearance.layout.density,
+  );
+  const seo = (await studio("seo")).live;
+  const forbidden = structuredClone(seo.config);
+  forbidden.redirects = [
+    {
+      sourcePath: "/old",
+      targetPath: "/en/owner/admin",
+      statusCode: 301,
+      active: true,
+    },
+  ];
+  await assert.rejects(
+    () => applyStudio("seo", "save", seo.id, seo.id, forbidden),
+    { code: "22023" },
+  );
+  const updated = structuredClone(seo.config);
+  updated.routes[0].translations.tr.title = "Sentetik başlık";
+  const seoDraft = await applyStudio("seo", "save", seo.id, seo.id, updated);
+  await applyStudio("seo", "publish", seoDraft, seo.id);
+  assert.equal(
+    (await studio("seo")).live.config.indexingPolicy.allowIndexing,
+    false,
+  );
+  await applyStudio("seo", "restore", seo.id, seoDraft);
+  assert.equal(
+    await one("select public.admin_set_maintenance(false,true) result"),
+    true,
+  );
+  await assert.rejects(() => edit("archive", item, working.item.updated_at), {
+    code: "55000",
+  });
+  assert.equal(
+    await one("select public.owner_security_context() result"),
+    "aal2",
+  );
+  assert.equal(
+    await one("select public.admin_set_maintenance(true,false) result"),
+    false,
+  );
+  const activity = await one("select public.admin_recent_activity() result");
+  assert.ok(activity.some((entry) => entry.action === "content.publish"));
+  assert.ok(
+    activity.every((entry) => !("before" in entry) && !("after" in entry)),
+  );
+  await as("postgres");
+  await db.query("delete from auth.sessions where id=$1", [session]);
+  await as("authenticated", user, "aal2");
+  assert.equal(await read(), null);
+  assert.equal(await studio("seo"), null);
+  await assert.rejects(() => edit("archive", item, epoch), { code: "42501" });
+  console.log(
+    "Admin SQL verified AAL2, revocation, private drafts, reviewed EN/AR/TR publication, conflict checks, withdrawal, archive, restore, studio versioning, redirects, audit and maintenance.",
+  );
+} finally {
+  await db.close();
+}

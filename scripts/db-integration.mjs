@@ -6,6 +6,10 @@ import { join } from "node:path";
 import { text } from "node:stream/consumers";
 import { createClient } from "@supabase/supabase-js";
 import { postgresClaims, reachSyntheticAal2 } from "./synthetic-totp.mjs";
+import {
+  exerciseAdminData,
+  exerciseAdminPortrait,
+} from "./admin-data-exercise.mjs";
 
 const status = JSON.parse(await text(process.stdin));
 assert.ok(!status.linked_project, "The local stack must remain unlinked");
@@ -163,7 +167,7 @@ const catalog = JSON.parse(
 `,
   ),
 );
-assert.equal(catalog.tables, 57);
+assert.equal(catalog.tables, 58);
 assert.equal(catalog.rls, catalog.tables);
 assert.ok(catalog.foreignKeys > 0);
 assert.equal(catalog.invalidForeignKeys, 0);
@@ -417,6 +421,7 @@ sql(
   insert into app.media_asset (id, kind, status, bucket, object_path, mime_type, byte_size, checksum_sha256, visibility, is_original, approved_at, approved_by)
   values ('${original}', 'portrait', 'approved', '${privateBucket}', '${originalPath}', 'image/png', ${image.length}, '${checksum}', 'private', true, now(), '${account}'),
          ('${derivative}', 'portrait', 'approved', '${publicBucket}', '${derivativePath}', 'image/png', ${image.length}, '${checksum}', 'public_view_only', false, now(), '${account}');
+  update app.media_asset set derivative_of='${original}',width=1,height=1 where id='${derivative}';
   insert into app.portrait_revision (id, revision, original_media_asset_id, derivative_media_asset_id, created_by)
   select '${portrait}', coalesce(max(revision), 0) + 1, '${original}', '${derivative}', '${account}' from app.portrait_revision;
 `,
@@ -543,6 +548,68 @@ assert.ok(!expired.ok, "An expired signed URL is denied by the local gateway");
 console.log(
   "Restricted document, expiry, revocation, redemption limit and signed URL lifetime passed.",
 );
+
+const adminCreated = {
+  itemIds: [],
+  appearanceRevisionIds: [],
+  seoRevisionIds: [],
+  portraitRevisionIds: [],
+};
+const previousAppearance = checked(
+  await anonymous.from("public_appearance").select("revision_id").single(),
+  "local appearance baseline",
+).revision_id;
+const previousSeo = checked(
+  await anonymous.from("public_seo").select("revision_id").single(),
+  "local seo baseline",
+).revision_id;
+assert.match(previousAppearance, /^[0-9a-f-]{36}$/);
+assert.match(previousSeo, /^[0-9a-f-]{36}$/);
+try {
+  await exerciseAdminData({
+    owner: owner.client,
+    unrelated: unrelated.client,
+    anonymous,
+    created: adminCreated,
+    run,
+    checked,
+  });
+  await exerciseAdminPortrait({
+    owner: owner.client,
+    anonymous,
+    created: adminCreated,
+    checked,
+    original,
+    derivative,
+    path: derivativePath,
+  });
+} finally {
+  const ids = (values) =>
+    values.length
+      ? values
+          .map((id) => {
+            assert.match(id, /^[0-9a-f-]{36}$/);
+            return `'${id}'`;
+          })
+          .join(",")
+      : "null";
+  sql(
+    "clean Phase 06 synthetic records",
+    `begin;
+    delete from app.portrait_revision where id in (${ids(adminCreated.portraitRevisionIds)});
+    delete from app.content_publication where content_item_id in (${ids(adminCreated.itemIds)});
+    delete from app.content_version where content_item_id in (${ids(adminCreated.itemIds)});
+    delete from app.content_item where id in (${ids(adminCreated.itemIds)});
+    update app.appearance_revision set status='published' where id='${previousAppearance}';
+    update app.appearance_publication set revision_id='${previousAppearance}' where revision_id in (${ids(adminCreated.appearanceRevisionIds)});
+    delete from app.appearance_revision where id in (${ids(adminCreated.appearanceRevisionIds)});
+    update app.seo_revision set status='published' where id='${previousSeo}';
+    update app.seo_publication set revision_id='${previousSeo}' where revision_id in (${ids(adminCreated.seoRevisionIds)});
+    delete from app.seo_revision where id in (${ids(adminCreated.seoRevisionIds)});
+    delete from app.audit_event where entity_id in (${ids([...adminCreated.itemIds, ...adminCreated.appearanceRevisionIds, ...adminCreated.seoRevisionIds])});
+    commit;`,
+  );
+}
 
 const ownerAccess = checked(
   await owner.client.auth.getSession(),

@@ -21,6 +21,7 @@
     "security:staged": "node scripts/public-repo-check.mjs staged",
     "security:history": "node scripts/public-repo-check.mjs history",
     "db:verify": "node scripts/db-verify.mjs",
+    "db:verify:admin": "node scripts/db-verify-admin.mjs",
     "db:types": "node scripts/generate-db-types.mjs",
     "db:integration": "node scripts/db-integration.mjs",
     "db:hosted": "node scripts/db-hosted-integration.mjs"
