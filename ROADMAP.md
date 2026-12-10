@@ -43,6 +43,9 @@ Phase 07 is owner-authorized and in progress. The architecture and threat
 model are documented in
 [PHASE_07_PRIVATE_VAULT.md](docs/PHASE_07_PRIVATE_VAULT.md); it reuses the
 existing media, document, share-link, Storage and owner-authorization
-contracts. Secure upload, the Vault interface, derivatives, restricted
+contracts. Phase 07.02 adds the secure upload pipeline: signature, dimension,
+size and name validation in the server, a private-draft finalize RPC with
+server-generated paths and an advisory-locked quota, honest scanner state and
+local/native/hosted denial tests. The Vault interface, derivatives, restricted
 sharing and safe deletion follow as separate verified increments. No Phase 08
 work is included.

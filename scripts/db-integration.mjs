@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { text } from "node:stream/consumers";
+import { deflateSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 import { postgresClaims, reachSyntheticAal2 } from "./synthetic-totp.mjs";
 import {
@@ -547,6 +548,149 @@ const expired = await fetch(signedUrl, {
 assert.ok(!expired.ok, "An expired signed URL is denied by the local gateway");
 console.log(
   "Restricted document, expiry, revocation, redemption limit and signed URL lifetime passed.",
+);
+
+const crcTable = Array.from({ length: 256 }, (_, index) => {
+  let value = index;
+  for (let bit = 0; bit < 8; bit += 1)
+    value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+  return value >>> 0;
+});
+function crc32(bytes) {
+  let value = 0xffffffff;
+  for (const byte of bytes)
+    value = crcTable[(value ^ byte) & 0xff] ^ (value >>> 8);
+  return (value ^ 0xffffffff) >>> 0;
+}
+function chunk(type, data) {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(data.length, 0);
+  head.write(type, 4, "ascii");
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])), 0);
+  return Buffer.concat([head, data, crc]);
+}
+function png16() {
+  const size = 16;
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header[8] = 8;
+  header[9] = 6;
+  const raw = Buffer.alloc((size * 4 + 1) * size);
+  for (let row = 0; row < size; row += 1) {
+    const start = row * (size * 4 + 1);
+    raw[start] = 0;
+    raw.fill(0x2a, start + 1, start + 1 + size * 4);
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+const vaultBucket = "eng-bz-originals";
+const vaultAsset = randomUUID();
+const vaultPath = `${owner.id}/${vaultAsset}.png`;
+const vaultImage = png16();
+const vaultChecksum = createHash("sha256").update(vaultImage).digest("hex");
+const vaultArgs = (overrides = {}) => ({
+  p_id: vaultAsset,
+  p_kind: "image",
+  p_bucket: vaultBucket,
+  p_object_path: vaultPath,
+  p_mime_type: "image/png",
+  p_byte_size: vaultImage.length,
+  p_checksum_sha256: vaultChecksum,
+  p_original_filename: "synthetic-vault.png",
+  p_width: 16,
+  p_height: 16,
+  ...overrides,
+});
+checked(
+  await owner.client.storage.from(vaultBucket).upload(vaultPath, vaultImage, {
+    contentType: "image/png",
+    cacheControl: "0",
+  }),
+  "owner uploads synthetic vault original",
+);
+assert.equal(
+  checked(
+    await owner.client.rpc("admin_vault_create_asset", vaultArgs()),
+    "vault finalize",
+  ),
+  vaultAsset,
+);
+assert.equal(
+  checked(
+    await owner.client.rpc("admin_vault_create_asset", vaultArgs()),
+    "vault idempotent finalize",
+  ),
+  vaultAsset,
+);
+for (const reader of [anonymous, unrelated.client])
+  assert.ok(
+    (await reader.storage.from(vaultBucket).download(vaultPath)).error,
+    "vault original denied",
+  );
+assert.deepEqual(
+  checked(
+    await anonymous.from("public_media").select("id").eq("id", vaultAsset),
+    "vault draft stays out of public media",
+  ),
+  [],
+);
+const unrelatedVault = await unrelated.client.rpc(
+  "admin_vault_create_asset",
+  vaultArgs({
+    p_id: randomUUID(),
+    p_object_path: `${owner.id}/${randomUUID()}.png`,
+  }),
+);
+assert.equal(unrelatedVault.error?.code, "42501");
+const aal1Vault = await (async () => {
+  const { email, password } = owner;
+  const client = makeClient(anonKey);
+  checked(
+    await client.auth.signInWithPassword({ email, password }),
+    "vault AAL1 sign-in",
+  );
+  return client;
+})();
+const deniedVault = await aal1Vault.rpc("admin_vault_create_asset", {
+  ...vaultArgs(),
+  p_id: randomUUID(),
+  p_object_path: `${owner.id}/${randomUUID()}.png`,
+});
+assert.equal(deniedVault.error?.code, "42501");
+checked(
+  await aal1Vault.auth.signOut({ scope: "local" }),
+  "vault AAL1 sign-out",
+);
+const escapeVault = await owner.client.rpc(
+  "admin_vault_create_asset",
+  vaultArgs({ p_object_path: "../escape.png" }),
+);
+assert.equal(escapeVault.error?.code, "22023");
+const usage = checked(
+  await owner.client.rpc("admin_vault_usage"),
+  "vault usage",
+);
+assert.ok(usage.files >= 1 && usage.bytes >= vaultImage.length);
+sql(
+  "clean synthetic vault asset",
+  `insert into app.audit_event (actor_account_id, action, entity_type, entity_id)
+   select id, 'vault.delete', 'media_asset', '${vaultAsset}' from app.owner_account where auth_user_id = '${owner.id}';
+   delete from app.media_asset where id = '${vaultAsset}';`,
+);
+checked(
+  await owner.client.storage.from(vaultBucket).remove([vaultPath]),
+  "remove synthetic vault object",
+);
+console.log(
+  "Vault upload, idempotent finalize, AAL1/unrelated/anonymous denial and private originality passed.",
 );
 
 const adminCreated = {

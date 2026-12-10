@@ -22,6 +22,7 @@
     "security:history": "node scripts/public-repo-check.mjs history",
     "db:verify": "node scripts/db-verify.mjs",
     "db:verify:admin": "node scripts/db-verify-admin.mjs",
+    "db:verify:vault": "node scripts/db-verify-vault.mjs",
     "db:types": "node scripts/generate-db-types.mjs",
     "db:integration": "node scripts/db-integration.mjs",
     "db:hosted": "node scripts/db-hosted-integration.mjs"

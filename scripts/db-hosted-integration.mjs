@@ -362,7 +362,7 @@ try {
   const catalog = catalogRow.report;
   assert.equal(catalog.tables, 58);
   assert.equal(catalog.rls, 58);
-  assert.equal(catalog.foreignKeys, 83);
+  assert.equal(catalog.foreignKeys, 84);
   assert.equal(catalog.invalidForeignKeys, 0);
   assert.equal(catalog.views.length, 31);
   assert.equal(catalog.publicTables, 0);

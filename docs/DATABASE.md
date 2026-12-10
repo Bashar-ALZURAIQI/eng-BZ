@@ -73,32 +73,33 @@ The local verification harness creates minimal stand-ins for `auth.uid()` and th
 
 ### Migration order
 
-| Order | Migration                                                | Purpose                                                                                                  |
-| ----- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 1     | `20261206090000_schemas_and_types.sql`                   | Schemas, roles, enums, updated-at trigger and visibility/locale helpers                                  |
-| 2     | `20261206090100_owner_account.sql`                       | Trusted owner allowlist, `is_owner()` and `current_account_id()`                                         |
-| 3     | `20261206090200_media_and_documents.sql`                 | Media metadata, localized alt text, documents, share links and redemptions                               |
-| 4     | `20261206090300_content_lifecycle.sql`                   | Canonical items, revisions, reviews, versions, publication and profile data                              |
-| 5     | `20261206090400_domains.sql`                             | Typed domain extensions, technologies, metrics, evidence and kind guards                                 |
-| 6     | `20261206090500_appearance.sql`                          | Appearance presets, revisions, sections, featured content, overrides and assets                          |
-| 7     | `20261206090600_operations.sql`                          | CV metadata, contact intake, audit events, backups, imports and AI provenance                            |
-| 8     | `20261206090700_publishing_functions.sql`                | Revision guards, atomic content publication, appearance publish/draft/restore                            |
-| 9     | `20261206090800_security.sql`                            | Deny-by-default grants, owner policies and public RLS projections                                        |
-| 10    | `20261206090900_public_views.sql`                        | Filtered `security_invoker` views for content, profile, media and appearance                             |
-| 11    | `20261206091000_storage.sql`                             | Private buckets and object policies                                                                      |
-| 12    | `20261206091100_default_appearance.sql`                  | Published Phase 03.3 baseline generated from the typed JSON contract                                     |
-| 13    | `20261206091200_organizations_and_articles.sql`          | Normalized `organization` entity, FK links and `article` domain extension                                |
-| 14    | `20261206091300_site_settings_seo_and_portrait.sql`      | Site settings, SEO Studio revisions/redirects, Portrait Studio and share redeem                          |
-| 15    | `20261206091400_extended_security_and_views.sql`         | RLS, least-privilege grants and 15 additional `security_invoker` public views                            |
-| 16    | `20261206092259_publication_revision_guards.sql`         | Owner-checked publication writes, immutable editorial revisions and draft-only studio edits              |
-| 17    | `20261206092300_portrait_and_share_access.sql`           | Live portrait binding for public reads, original-file boundaries and restricted asset redemption         |
-| 18    | `20261206092654_storage_owner_and_redirect_policies.sql` | Operation-scoped Storage reads, owner-only authority and redirect cleanup                                |
-| 19    | `20261208080000_function_search_path_hardening.sql`      | Pins `search_path = ''` on all remaining `app` helper and trigger functions (Security Advisor lint 0011) |
-| 20    | `20261208100807_owner_session_assurance.sql`             | Owner account, live Auth session and AAL2 gate                                                           |
-| 21    | `20261208174853_keep_owner_rpc_definers_private.sql`     | Invoker wrappers with reserved privilege elevation outside the Data API                                  |
-| 22    | `20261208181856_admin_overview.sql`                      | Owner dashboard statistics and private read projections                                                  |
-| 23    | `20261209031124_admin_editorial.sql`                     | Editorial drafts, shared metadata, revision-aware review and guarded mutations                           |
-| 24    | `20261209031126_admin_studios.sql`                       | Versioned studios, portrait bindings, assets, activity and maintenance                                   |
+| Order | Migration                                                | Purpose                                                                                                          |
+| ----- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 1     | `20261206090000_schemas_and_types.sql`                   | Schemas, roles, enums, updated-at trigger and visibility/locale helpers                                          |
+| 2     | `20261206090100_owner_account.sql`                       | Trusted owner allowlist, `is_owner()` and `current_account_id()`                                                 |
+| 3     | `20261206090200_media_and_documents.sql`                 | Media metadata, localized alt text, documents, share links and redemptions                                       |
+| 4     | `20261206090300_content_lifecycle.sql`                   | Canonical items, revisions, reviews, versions, publication and profile data                                      |
+| 5     | `20261206090400_domains.sql`                             | Typed domain extensions, technologies, metrics, evidence and kind guards                                         |
+| 6     | `20261206090500_appearance.sql`                          | Appearance presets, revisions, sections, featured content, overrides and assets                                  |
+| 7     | `20261206090600_operations.sql`                          | CV metadata, contact intake, audit events, backups, imports and AI provenance                                    |
+| 8     | `20261206090700_publishing_functions.sql`                | Revision guards, atomic content publication, appearance publish/draft/restore                                    |
+| 9     | `20261206090800_security.sql`                            | Deny-by-default grants, owner policies and public RLS projections                                                |
+| 10    | `20261206090900_public_views.sql`                        | Filtered `security_invoker` views for content, profile, media and appearance                                     |
+| 11    | `20261206091000_storage.sql`                             | Private buckets and object policies                                                                              |
+| 12    | `20261206091100_default_appearance.sql`                  | Published Phase 03.3 baseline generated from the typed JSON contract                                             |
+| 13    | `20261206091200_organizations_and_articles.sql`          | Normalized `organization` entity, FK links and `article` domain extension                                        |
+| 14    | `20261206091300_site_settings_seo_and_portrait.sql`      | Site settings, SEO Studio revisions/redirects, Portrait Studio and share redeem                                  |
+| 15    | `20261206091400_extended_security_and_views.sql`         | RLS, least-privilege grants and 15 additional `security_invoker` public views                                    |
+| 16    | `20261206092259_publication_revision_guards.sql`         | Owner-checked publication writes, immutable editorial revisions and draft-only studio edits                      |
+| 17    | `20261206092300_portrait_and_share_access.sql`           | Live portrait binding for public reads, original-file boundaries and restricted asset redemption                 |
+| 18    | `20261206092654_storage_owner_and_redirect_policies.sql` | Operation-scoped Storage reads, owner-only authority and redirect cleanup                                        |
+| 19    | `20261208080000_function_search_path_hardening.sql`      | Pins `search_path = ''` on all remaining `app` helper and trigger functions (Security Advisor lint 0011)         |
+| 20    | `20261208100807_owner_session_assurance.sql`             | Owner account, live Auth session and AAL2 gate                                                                   |
+| 21    | `20261208174853_keep_owner_rpc_definers_private.sql`     | Invoker wrappers with reserved privilege elevation outside the Data API                                          |
+| 22    | `20261208181856_admin_overview.sql`                      | Owner dashboard statistics and private read projections                                                          |
+| 23    | `20261209031124_admin_editorial.sql`                     | Editorial drafts, shared metadata, revision-aware review and guarded mutations                                   |
+| 24    | `20261209031126_admin_studios.sql`                       | Versioned studios, portrait bindings, assets, activity and maintenance                                           |
+| 25    | `20261210120000_vault_upload.sql`                        | Phase 07 Vault originals: signature-backed format guard, private draft metadata, quota-scoped finalize and usage |
 
 ## Schema dictionary
 
@@ -134,6 +135,12 @@ Public views join the item, its publication revision and its translation. The tr
 `seo_revision` and `seo_publication` follow the same atomic single-pointer pattern. Drafts are invisible to `anon` and non-owner authenticated users. `app.validate_seo_revision` prevents setting `allowIndexing = true` unless `environment = 'production'` and `verifiedDomain` is non-empty. `public.public_sitemap_entries` exposes only `published`, public-visibility items with all three approved manual locales.
 
 `portrait_revision` stores private original references (`original_media_asset_id`) separately from approved public derivatives (`derivative_media_asset_id`). `public.public_portrait` omits `original_media_asset_id` and immediately hides any portrait whose status becomes `withdrawn`.
+
+## Vault lifecycle
+
+Phase 07 keeps private originals in `eng-bz-originals`/`eng-bz-portraits` and only records metadata through `app.admin_vault_create_asset`. The database re-checks the derived extension, the server-generated path `{auth.uid()}/{asset-uuid}.{extension}`, the MIME/kind pairing, per-format byte limits, image dimensions, the SHA-256 checksum shape and a sanitized display filename. A row starts as `draft`, `private`, `is_original = true` and `validation_state = 'validated'`; approval, derivatives and publication remain separate owner actions, so an upload can never publish itself.
+
+Finalization is idempotent for the same actor, path and checksum and returns the existing asset id; a conflicting retry raises `23505`. Quota decisions take `pg_advisory_xact_lock` before summing `media_asset` bytes and files, so concurrent uploads cannot overshoot the 800 MiB/700 file ceiling; `deletion_pending` rows are excluded from both usage and quota. `public.admin_vault_usage()` is a `security_invoker` projection that returns `null` for non-owners. `scan_state = 'unavailable'` records honestly that no malware scanner exists; signature and dimension checks are not scanning.
 
 ## Grants, RLS and storage
 

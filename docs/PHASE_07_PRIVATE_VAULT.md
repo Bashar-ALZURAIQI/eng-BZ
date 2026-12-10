@@ -132,8 +132,10 @@ purchased automatically.
 2. **Staging:** read a bounded byte buffer, compute SHA-256, verify the actual
    signature, parse bounded image dimensions/decoding, reject unsafe content.
 3. **Object write:** generate an opaque path
-   `{owner-account-id}/{uuid}.{derived-extension}` in the correct private
-   bucket. The asset UUID is generated before upload; retries reuse it.
+   `{auth-user-id}/{uuid}.{derived-extension}` in the correct private bucket.
+   The folder is the live Supabase Auth user id because Storage policies key on
+   `auth.uid()`; it is not the application `owner_account` id. The asset UUID is
+   generated before upload; retries reuse it.
 4. **Metadata finalize:** insert `media_asset` as `status = draft`,
    `validation_state = validated`, `is_original = true`, private visibility,
    with checksum, size, MIME, dimensions and display filename. If the metadata

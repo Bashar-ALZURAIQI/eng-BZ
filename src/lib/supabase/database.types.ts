@@ -1422,6 +1422,10 @@ export type Database = {
           approved_by: string | null;
           created_at: string;
           updated_at: string;
+          original_filename: string | null;
+          validation_state: string;
+          scan_state: string;
+          created_by: string | null;
         };
         Insert: {
           id?: string;
@@ -1441,6 +1445,10 @@ export type Database = {
           approved_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          original_filename?: string | null;
+          validation_state?: string;
+          scan_state?: string;
+          created_by?: string | null;
         };
         Update: {
           id?: string;
@@ -1460,11 +1468,22 @@ export type Database = {
           approved_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          original_filename?: string | null;
+          validation_state?: string;
+          scan_state?: string;
+          created_by?: string | null;
         };
         Relationships: [
           {
             foreignKeyName: "media_asset_approved_by_fkey";
             columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "owner_account";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "media_asset_created_by_fkey";
+            columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "owner_account";
             referencedColumns: ["id"];
@@ -2594,6 +2613,21 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_vault_create_asset: {
+        Args: {
+          p_id: string;
+          p_kind: Database["app"]["Enums"]["media_kind"];
+          p_bucket: string;
+          p_object_path: string;
+          p_mime_type: string;
+          p_byte_size: number;
+          p_checksum_sha256: string;
+          p_original_filename: string;
+          p_width?: number;
+          p_height?: number;
+        };
+        Returns: string;
+      };
       assert_content_kind: {
         Args: {
           [_ in never]: never;
@@ -3365,6 +3399,27 @@ export type Database = {
       admin_studio_versions: {
         Args: {
           p_studio: string;
+        };
+        Returns: Json;
+      };
+      admin_vault_create_asset: {
+        Args: {
+          p_id: string;
+          p_kind: Database["app"]["Enums"]["media_kind"];
+          p_bucket: string;
+          p_object_path: string;
+          p_mime_type: string;
+          p_byte_size: number;
+          p_checksum_sha256: string;
+          p_original_filename: string;
+          p_width?: number;
+          p_height?: number;
+        };
+        Returns: string;
+      };
+      admin_vault_usage: {
+        Args: {
+          [_ in never]: never;
         };
         Returns: Json;
       };
