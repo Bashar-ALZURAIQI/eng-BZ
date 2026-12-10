@@ -15,7 +15,7 @@ Each phase preserves approved requirements and must record test evidence and blo
 | 05    | Owner authentication, live-session checks, AAL2 for private records and publication, localized Security Center and recovery instructions, native and hosted synthetic verification. Real account activation depends on approved Auth settings and recovery-channel confirmation. [Owner auth](docs/OWNER_AUTH.md).                                                                                                     |
 | 06    | Admin Command Center, content workflows, versioning, translation, appearance and Portrait Studio, activity and maintenance controls.                                                                                                                                                                                                                                                                                   |
 | 06.1  | Complete supported appearance, motion, portrait and page-override runtime consumers; maintain EN/AR/TR admin labels; document Phase 07 and deletion boundaries. Owner-gated live publication and unsupported future audiences remain explicitly pending.                                                                                                                                                               |
-| 07    | Private Vault, upload validation, private delivery, expiring revocable sharing, and authorization tests.                                                                                                                                                                                                                                                                                                               |
+| 07    | Private Vault, secure upload validation, private delivery, expiring revocable sharing, image derivatives, dependency-safe deletion and authorization tests. Architecture and threat model in [PHASE_07_PRIVATE_VAULT.md](docs/PHASE_07_PRIVATE_VAULT.md).                                                                                                                                                              |
 | 08    | CV Studio, six templates, multilingual PDF rendering, preview, versioning and private export with document verification.                                                                                                                                                                                                                                                                                               |
 | 09    | Professional and academic profiles, Interactive Skills Map, Journey, credentials, gallery, research and publication views using reviewed records.                                                                                                                                                                                                                                                                      |
 | 10    | Reviewed GitHub imports, Contact Center, public and admin search, and the digital business card with QR and vCard.                                                                                                                                                                                                                                                                                                     |
@@ -38,3 +38,11 @@ the push; see
 [PROGRESS.md](PROGRESS.md). Real owner activation, private asset
 upload/processing, unsupported portrait audiences, physical-device review,
 Lighthouse remeasurement, deployment and indexing remain outside this phase.
+
+Phase 07 is owner-authorized and in progress. The architecture and threat
+model are documented in
+[PHASE_07_PRIVATE_VAULT.md](docs/PHASE_07_PRIVATE_VAULT.md); it reuses the
+existing media, document, share-link, Storage and owner-authorization
+contracts. Secure upload, the Vault interface, derivatives, restricted
+sharing and safe deletion follow as separate verified increments. No Phase 08
+work is included.

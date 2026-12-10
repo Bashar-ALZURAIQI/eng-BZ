@@ -1,5 +1,21 @@
 # Progress
 
+## Phase 07 — Private Vault, secure assets and controlled sharing
+
+### Authorization, baseline and workspace recovery
+
+- The owner accepted Phase 06.1 and authorized Phase 07 on 2026-12-10. The verified published baseline is `dd00bd1142468f198b7fe7da4a8e52d7f1dacb68` (74 commits). The latest previously recorded Quality workflow is [48353297773](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48353297773).
+- Recovered the canonical checkout: `main` was at `3cf3b85` with three modified files (`HANDOFF.md`, `PROGRESS.md`, `tests/admin-contracts.test.mjs`). The test change was byte-identical to `origin/main`; the two docs were older intermediates already superseded upstream. A restricted snapshot of all three files plus the full diff was written outside the repository with SHA-256 hashes before synchronization.
+- Fetched canonical `origin/main`, confirmed the local tip was an ancestor, restored only the three verified files and fast-forwarded to `dd00bd1`. The working tree is clean, `main` matches `origin/main`, and 74 commits are present. No checkpoint, recovery snapshot, branch or remote history was rewritten or deleted.
+- Verified the publication path in the canonical checkout: `core.hooksPath=.githooks`, public-safe author/committer metadata on the tip, and `npm run security:history` passed across 699 unique entries. The previous `.phase061-git` metadata is not present; the canonical checkout now satisfies the unchanged scanners, so publication can proceed here without recreating an isolated Git directory.
+- Measured free space: C: 12.13 GiB, D: 20.89 GiB. No dependency reinstall, browser download or Docker volume change was needed for the documentation increment.
+
+### Phase 07.01 — Architecture and threat model
+
+- Read the governance, roadmap, security, database, privacy, content, admin, owner-auth, isolation, testing and deployment records, plus the existing media/document/share schema, Storage buckets and policies, owner-session functions and admin RPC patterns.
+- Created [the Phase 07 architecture and threat model](docs/PHASE_07_PRIVATE_VAULT.md). It defines the reused contracts, trust boundaries, allowed file types and limits, application quotas, upload lifecycle, validation versus malware-scanning limits, original/derivative separation, four visibility modes, share-token lifecycle, dependency-safe deletion, audit events, storage usage, planned focused schema additions and the verification plan.
+- Updated roadmap, traceability and handoff records. No migration was created or applied, no hosted operation occurred and no real owner file or identity was used.
+
 ## Phase 06.1 — Administrative completeness and runtime integration
 
 ### Latest verification and publication state
