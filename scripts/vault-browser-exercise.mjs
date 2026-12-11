@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect } from "@playwright/test";
 import sharp from "sharp";
+import { themeStorageKey } from "../src/lib/theme.ts";
 
 export async function exerciseVaultUpload({
+  page,
   context,
   origin,
   ownerId,
+  screenshot,
   service,
   sql,
 }) {
@@ -76,6 +81,115 @@ export async function exerciseVaultUpload({
     assert.equal(download.status(), 200);
     assert.match(download.headers()["content-disposition"], /^attachment;/);
     assert.deepEqual(await download.body(), original);
+
+    const locales = [
+      {
+        locale: "en",
+        heading: "Private Vault",
+        apply: "Apply",
+        width: 1280,
+        theme: "light",
+      },
+      {
+        locale: "ar",
+        heading: "الخزنة الخاصة",
+        apply: "تطبيق",
+        width: 390,
+        theme: "dark",
+      },
+      {
+        locale: "tr",
+        heading: "Özel kasa",
+        apply: "Uygula",
+        width: 768,
+        theme: "system",
+      },
+    ];
+    for (const { locale, heading, apply, width, theme } of locales) {
+      await page.setViewportSize({ width, height: 860 });
+      await page.evaluate(
+        ({ key, value }) => localStorage.setItem(key, value),
+        { key: themeStorageKey, value: theme },
+      );
+      await page.goto(`${origin}/${locale}/owner/admin/vault`);
+      await expect(
+        page.getByRole("heading", { name: heading, exact: true }),
+      ).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute(
+        "dir",
+        locale === "ar" ? "rtl" : "ltr",
+      );
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.locator(".vault-usage")).toBeVisible();
+      await page.locator('input[name="q"]').fill("synthetic-vault");
+      await page.locator('select[name="kind"]').selectOption("image");
+      await page.locator('select[name="sort"]').selectOption("name");
+      await page.getByRole("button", { name: apply, exact: true }).click();
+      await expect(page).toHaveURL(/q=synthetic-vault/);
+      const file = page.getByRole("link", {
+        name: "synthetic-vault.png",
+        exact: true,
+      });
+      await expect(file).toBeVisible();
+      assert.ok(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <=
+            document.documentElement.clientWidth,
+        ),
+        `Vault layout fits the viewport: ${locale}`,
+      );
+      const { violations } = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      assert.deepEqual(
+        violations.map(({ id }) => id),
+        [],
+        `Vault accessibility: ${locale}`,
+      );
+      await screenshot(page, `vault-${locale}-${theme}`);
+      await file.click();
+      await expect(
+        page.getByRole("heading", { name: "synthetic-vault.png", exact: true }),
+      ).toBeVisible();
+      await expect
+        .poll(() =>
+          page
+            .locator("img.vault-preview")
+            .evaluate((image) => image.naturalWidth),
+        )
+        .toBe(32);
+    }
+
+    await page.goto(`${origin}/en/owner/admin/vault/${id}`);
+    await page.getByLabel("Display file name").fill("synthetic-reviewed.png");
+    await page.getByRole("button", { name: "Save name" }).click();
+    await expect(
+      page.getByRole("heading", { name: "synthetic-reviewed.png" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm approval" }).click();
+    await expect(
+      page.getByRole("button", { name: "Approve", exact: true }),
+    ).toBeDisabled();
+    assert.equal(
+      sql(
+        `select status || ':' || visibility from app.media_asset where id='${id}'`,
+      ),
+      "approved:private",
+    );
+    await page.getByRole("button", { name: "Reject", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm rejection" }).click();
+    await expect(
+      page.getByRole("button", { name: "Reject", exact: true }),
+    ).toBeDisabled();
+    assert.equal(
+      sql(
+        `select status || ':' || visibility from app.media_asset where id='${id}'`,
+      ),
+      "draft:private",
+    );
   } finally {
     const removed = await service.storage.from(bucket).remove([path]);
     assert.ok(!removed.error, "Remove the synthetic Storage object");

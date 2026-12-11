@@ -8,6 +8,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { chromium, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { ownerCopy } from "../src/lib/owner/copy.ts";
+import { themeStorageKey } from "../src/lib/theme.ts";
 import { syntheticTotp } from "./synthetic-totp.mjs";
 import { exerciseAdminBrowser } from "./admin-browser-exercise.mjs";
 
@@ -30,9 +31,11 @@ const run = randomUUID();
 const browserOrigin = "http://127.0.0.1:3015";
 const adminMode = process.env.ENG_BZ_TEST_ADMIN === "true";
 const vaultMode = process.env.ENG_BZ_TEST_VAULT === "true";
-const evidence = adminMode
-  ? "test-results/phase06-native"
-  : "test-results/phase05-native";
+const evidence = vaultMode
+  ? "test-results/phase07-native"
+  : adminMode
+    ? "test-results/phase06-native"
+    : "test-results/phase05-native";
 const adminRecords = [];
 
 function sql(statement) {
@@ -265,16 +268,32 @@ try {
   if (vaultMode) {
     stage = "Phase 07 authenticated upload integrity";
     adminDiagnostic = true;
+    const viewport = page.viewportSize();
+    const theme = await page.evaluate(
+      (key) => localStorage.getItem(key),
+      themeStorageKey,
+    );
     const { exerciseVaultUpload } =
       await import("./vault-browser-exercise.mjs");
     await exerciseVaultUpload({
+      page,
       context,
       origin: browserOrigin,
       ownerId: owner.id,
+      screenshot,
       service,
       sql,
     });
+    await page.evaluate(
+      ({ key, value }) => {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      },
+      { key: themeStorageKey, value: theme },
+    );
+    if (viewport) await page.setViewportSize(viewport);
     adminDiagnostic = false;
+    if (!adminMode) await page.goto(`${browserOrigin}/ar/owner/security`);
   }
   if (adminMode) {
     adminDiagnostic = true;

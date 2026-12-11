@@ -22,7 +22,13 @@ export const vaultUsageSchema = z.object({
   orphanFiles: z.number().int().nonnegative(),
   buckets: z.array(
     z.object({
-      bucket: z.enum(["eng-bz-originals", "eng-bz-portraits"]),
+      bucket: z.enum([
+        "eng-bz-originals",
+        "eng-bz-portraits",
+        "eng-bz-public-media",
+        "eng-bz-private-exports",
+        "eng-bz-shared-documents",
+      ]),
       bytes,
       files: z.number().int().nonnegative(),
     }),
@@ -63,7 +69,7 @@ export const vaultListSchema = z.object({
 export type VaultList = z.infer<typeof vaultListSchema>;
 
 export const vaultDetailsSchema = z.object({
-  asset: vaultRecordSchema.extend({
+  asset: vaultRecordSchema.omit({ attachments: true, documents: true }).extend({
     checksumSha256: z.string().nullable(),
     derivativeOf: z.uuid().nullable(),
   }),

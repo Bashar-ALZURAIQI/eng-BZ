@@ -130,9 +130,9 @@ export function VaultUploader({ locale }: { locale: Locale }) {
         message: quota
           ? phrase(
               locale,
-              "The private storage budget is full. Delete or archive files before retrying.",
-              "امتلأت ميزانية التخزين الخاصة. احذف ملفات أو أرشفها قبل إعادة المحاولة.",
-              "Özel depolama bütçesi dolu. Yeniden denemeden önce dosyaları silin veya arşivleyin.",
+              "The private storage limit has been reached. Check storage usage before retrying.",
+              "بلغ التخزين الخاص الحد المسموح. راجع استخدام التخزين قبل إعادة المحاولة.",
+              "Özel depolama sınırına ulaşıldı. Yeniden denemeden önce depolama kullanımını kontrol edin.",
             )
           : blocked
             ? phrase(

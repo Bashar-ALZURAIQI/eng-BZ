@@ -81,7 +81,10 @@ Set `ENG_BZ_TEST_VAULT=true` for the authenticated browser harness to exercise
 concurrent retry, corrupt upload rejection, same-size byte conflicts, the
 stored SHA-256, transparent WebP preview, protected original download and
 synthetic cleanup. It uses a live AAL2 session and the same loopback-only stack
-as `test:auth:local`.
+as `test:auth:local`. Its browser UI checks cover list filters, details, image
+preview, metadata rename and explicit approval/rejection, with Axe on English
+light, Arabic RTL dark and Turkish system views. Opt-in screenshots use the
+ignored `test-results/phase07-native` directory.
 
 ### Hosted integration verification
 

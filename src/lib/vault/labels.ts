@@ -1,6 +1,34 @@
 import { phrase, rowLabel } from "../admin/labels";
 import type { Locale } from "../locales";
 
+export const vaultBuckets = [
+  ["eng-bz-originals", "Originals", "الأصول", "Orijinaller"],
+  [
+    "eng-bz-portraits",
+    "Portrait sources",
+    "مصادر الصور الشخصية",
+    "Portre kaynakları",
+  ],
+  [
+    "eng-bz-public-media",
+    "Public renditions",
+    "النسخ المعدّة للنشر",
+    "Yayın için hazırlanan sürümler",
+  ],
+  [
+    "eng-bz-private-exports",
+    "Private exports",
+    "التصديرات الخاصة",
+    "Özel dışa aktarımlar",
+  ],
+  [
+    "eng-bz-shared-documents",
+    "Shared documents",
+    "المستندات المشتركة",
+    "Paylaşılan belgeler",
+  ],
+] as const;
+
 export const vaultKinds = [
   ["image", "Image", "صورة", "Görüntü"],
   ["document", "PDF document", "مستند PDF", "PDF belgesi"],

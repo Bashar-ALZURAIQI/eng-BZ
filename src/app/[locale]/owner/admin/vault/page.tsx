@@ -9,6 +9,7 @@ import { readVaultList, readVaultUsage } from "../../../../../lib/vault/data";
 import {
   formatBytes,
   formatDate,
+  vaultBuckets,
   vaultKinds,
   vaultLabel,
   vaultScan,
@@ -122,9 +123,9 @@ export default async function VaultList({
               <dt>
                 {phrase(
                   locale,
-                  "Private assets",
-                  "الأصول الخاصة",
-                  "Özel varlıklar",
+                  "Recorded assets",
+                  "الأصول المسجّلة",
+                  "Kayıtlı varlıklar",
                 )}
               </dt>
               <dd>{formatBytes(locale, usage.bytes)}</dd>
@@ -139,9 +140,9 @@ export default async function VaultList({
               <dt>
                 {phrase(
                   locale,
-                  "Storage objects",
-                  "كائنات التخزين",
-                  "Depolama nesneleri",
+                  "Stored originals and portrait sources",
+                  "الأصول ومصادر الصور الشخصية المخزّنة",
+                  "Depolanan orijinaller ve portre kaynakları",
                 )}
               </dt>
               <dd>{formatBytes(locale, usage.storageBytes)}</dd>
@@ -169,9 +170,9 @@ export default async function VaultList({
             <p className="admin-feedback" role="status">
               {phrase(
                 locale,
-                "The soft storage warning is active. Archive or remove files before the hard stop.",
-                "تنبيه التخزين المرن مفعّل. أرشف الملفات أو أزلها قبل الحد النهائي.",
-                "Yumuşak depolama uyarısı etkin. Kesin sınırdan önce dosyaları arşivleyin veya kaldırın.",
+                "Storage use has reached the warning threshold.",
+                "وصل استخدام التخزين إلى حد التنبيه.",
+                "Depolama kullanımı uyarı sınırına ulaştı.",
               )}
             </p>
           )}
@@ -189,15 +190,8 @@ export default async function VaultList({
             <ul className="admin-inline vault-buckets">
               {usage.buckets.map((bucket) => (
                 <li key={bucket.bucket}>
-                  {bucket.bucket === "eng-bz-portraits"
-                    ? phrase(
-                        locale,
-                        "Portrait sources",
-                        "مصادر الصور الشخصية",
-                        "Portre kaynakları",
-                      )
-                    : phrase(locale, "Originals", "الأصول", "Orijinaller")}
-                  : {formatBytes(locale, bucket.bytes)} · {bucket.files}
+                  {vaultLabel(locale, vaultBuckets, bucket.bucket)}:{" "}
+                  {formatBytes(locale, bucket.bytes)} · {bucket.files}
                 </li>
               ))}
             </ul>
@@ -287,7 +281,7 @@ export default async function VaultList({
         </p>
       ) : (
         <div
-          className="admin-card admin-table"
+          className="admin-card admin-table vault-table"
           tabIndex={0}
           role="region"
           aria-label={phrase(
