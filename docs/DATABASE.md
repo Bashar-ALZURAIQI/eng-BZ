@@ -101,6 +101,7 @@ The local verification harness creates minimal stand-ins for `auth.uid()` and th
 | 24    | `20261209031126_admin_studios.sql`                       | Versioned studios, portrait bindings, assets, activity and maintenance                                           |
 | 25    | `20261210120000_vault_upload.sql`                        | Phase 07 Vault originals: signature-backed format guard, private draft metadata, quota-scoped finalize and usage |
 | 26    | `20261210130000_vault_review.sql`                        | Storage-backed finalize, Vault list/details/rename/review, delivery lookup and orphan-aware budgets              |
+| 27    | `20261211184452_vault_immutable_objects.sql`             | Restrictive Storage policies protect registered objects from replacement and unstaged owner deletion             |
 
 ## Schema dictionary
 
@@ -146,6 +147,14 @@ Finalization is idempotent for the same actor, path and checksum and returns the
 `public.admin_vault_list()` supports bounded search, kind/status/validation filters, newest/oldest/largest/name sorting and pagination without returning bucket or object paths. `admin_vault_details()` returns review metadata and dependency counts, `admin_vault_rename()` is timestamp-checked, `admin_vault_review()` approves or rejects without changing visibility, and `admin_vault_delivery()` resolves one object only for an AAL2 owner so the server can stream it. Delivery is attachment-only for PDFs; no signed URL or path appears in a response. `scan_state = 'unavailable'` records honestly that no malware scanner exists; signature, size and dimension checks are not scanning.
 
 ## Grants, RLS and storage
+
+Registered assets use immutable Storage paths for authenticated owner requests.
+The restrictive update policy blocks replacement or moves involving a
+registered path. The delete policy requires `deletion_pending` before an
+owner can remove the bytes of a registered asset. These conditions supplement
+the existing active-owner, live-session and AAL2 Storage checks. The
+application lifecycle will separately enforce dependencies and fresh
+reauthentication before staging permanent deletion.
 
 - RLS is enabled on all 58 `app` tables. No policy names `public`; every policy names `anon`, `authenticated` or both.
 - `anon` receives `SELECT` only on tables used by public projections and no access to owner accounts, reviews, share links, share redemptions, audit events, contact messages, non-public site settings or backups.

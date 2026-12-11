@@ -794,18 +794,36 @@ const usage = checked(
   "vault usage",
 );
 assert.ok(usage.files >= 1 && usage.bytes >= vaultImage.length);
+const registeredVaultStorage = owner.client.storage.from(vaultBucket);
+const attemptedReplacement = await registeredVaultStorage.update(
+  vaultPath,
+  vaultImage,
+  { contentType: "image/png" },
+);
+assert.ok(attemptedReplacement.error, "Registered Vault objects are immutable");
+await registeredVaultStorage.remove([vaultPath]);
+const stillPresent = checked(
+  await registeredVaultStorage.download(vaultPath),
+  "Direct owner deletion leaves a registered Vault object intact",
+);
+assert.deepEqual(Buffer.from(await stillPresent.arrayBuffer()), vaultImage);
+sql(
+  "stage synthetic Vault deletion",
+  `update app.media_asset set validation_state = 'deletion_pending' where id = '${vaultAsset}';`,
+);
+checked(
+  await registeredVaultStorage.remove([vaultPath]),
+  "remove the staged synthetic Vault object",
+);
+assert.ok((await registeredVaultStorage.download(vaultPath)).error);
 sql(
   "clean synthetic vault asset",
   `insert into app.audit_event (actor_account_id, action, entity_type, entity_id)
    select id, 'vault.delete', 'media_asset', '${vaultAsset}' from app.owner_account where auth_user_id = '${owner.id}';
    delete from app.media_asset where id = '${vaultAsset}';`,
 );
-checked(
-  await owner.client.storage.from(vaultBucket).remove([vaultPath]),
-  "remove synthetic vault object",
-);
 console.log(
-  "Vault upload, idempotent finalize, list/details/rename/review, delivery lookup, AAL1/unrelated/anonymous denial and private originality passed.",
+  "Vault upload, idempotent finalize, list/details/rename/review, delivery, AAL1/unrelated/anonymous denial, registered object immutability and staged Storage deletion passed.",
 );
 
 const adminCreated = {

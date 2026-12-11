@@ -46,6 +46,9 @@ existing media, document, share-link, Storage and owner-authorization
 contracts. Phase 07.02 adds the secure upload pipeline: signature, dimension,
 size and name validation in the server, a private-draft finalize RPC with
 server-generated paths and an advisory-locked quota, honest scanner state and
-local/native/hosted denial tests. The Vault interface, derivatives, restricted
-sharing and safe deletion follow as separate verified increments. No Phase 08
-work is included.
+local/native/hosted denial tests. The localized Vault and private delivery
+are published. Phase 07.04 verifies stored-byte checksums, concurrent upload
+retries, image decoding, private WebP previews and registered Storage object
+protection in the isolated native environment. Durable derivatives and
+attachment integration are still in progress. Restricted sharing, safe deletion
+and the Phase 07 closure gates remain. No Phase 08 work is included.
