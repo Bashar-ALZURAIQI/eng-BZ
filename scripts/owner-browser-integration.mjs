@@ -29,6 +29,7 @@ const service = createClient(api.origin, serviceKey, {
 const run = randomUUID();
 const browserOrigin = "http://127.0.0.1:3015";
 const adminMode = process.env.ENG_BZ_TEST_ADMIN === "true";
+const vaultMode = process.env.ENG_BZ_TEST_VAULT === "true";
 const evidence = adminMode
   ? "test-results/phase06-native"
   : "test-results/phase05-native";
@@ -118,8 +119,8 @@ try {
     ENG_BZ_CONTENT_PROVIDER: adminMode ? "supabase" : "local",
     NEXT_TELEMETRY_DISABLED: "1",
   };
-  if (adminMode) {
-    stage = "build with isolated published data";
+  if (adminMode || vaultMode) {
+    stage = "build for the isolated browser exercise";
     execFileSync(
       process.execPath,
       ["node_modules/next/dist/bin/next", "build"],
@@ -261,6 +262,20 @@ try {
   assert.deepEqual(await protectedStatus.json(), { status: "verified" });
   assert.match(protectedStatus.headers()["cache-control"], /private.*no-store/);
   assert.equal(await page.locator(".owner-enrollment-key").count(), 0);
+  if (vaultMode) {
+    stage = "Phase 07 authenticated upload integrity";
+    adminDiagnostic = true;
+    const { exerciseVaultUpload } =
+      await import("./vault-browser-exercise.mjs");
+    await exerciseVaultUpload({
+      context,
+      origin: browserOrigin,
+      ownerId: owner.id,
+      service,
+      sql,
+    });
+    adminDiagnostic = false;
+  }
   if (adminMode) {
     adminDiagnostic = true;
     stage = "Phase 06 authenticated administration";

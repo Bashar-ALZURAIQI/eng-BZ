@@ -41,6 +41,7 @@
 
 - The published image commit `5bb9f9b` passed [Quality run 48844303698](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48844303698). Resumed the preserved unlinked native stack with loopback-only listeners and passed `db:integration` on 26 migrations using synthetic data. This run verified the existing Vault and Portrait database and Storage flows.
 - The upload application reads the stored bytes and checks MIME, size and SHA-256 before finalizing, including duplicate-path retries. A rejected or ambiguous finalize leaves the bytes available for retry or reconciliation. Server-only attestation at the RPC and dependency-safe reconciliation remain open.
+- Commit `ad65dc1` published stored-byte verification after 80 unit tests, lint and the production build passed. The live AAL2 Vault upload exercise passed after duplicate-response and concurrent-finalization handling was added. It verifies corrupt rejection, concurrent retry, same-size mismatch, the stored checksum, transparent WebP preview, downloaded original bytes and synthetic cleanup.
 
 ## Phase 06.1 — Administrative completeness and runtime integration
 

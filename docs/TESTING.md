@@ -77,6 +77,12 @@ The appearance, SEO and adapter unit suites reject injected CSS strings, low-con
 
 `browser/phase04.spec.mjs` checks the compact icon theme control in EN, AR and TR at 320, 390, 768, 1024, 1440 and 1920 px. It verifies the absence of a `<select>`, localized accessible names, one checked option, persistence after reload, system color-scheme following, keyboard arrow selection, Escape close and focus return, zero horizontal overflow and targeted axe results.
 
+Set `ENG_BZ_TEST_VAULT=true` for the authenticated browser harness to exercise
+concurrent retry, corrupt upload rejection, same-size byte conflicts, the
+stored SHA-256, transparent WebP preview, protected original download and
+synthetic cleanup. It uses a live AAL2 session and the same loopback-only stack
+as `test:auth:local`.
+
 ### Hosted integration verification
 
 `npm run db:hosted` (`scripts/db-hosted-integration.mjs`) executes against the verified personal project `eng-bz-platform` (`dmzpwdivmcpdujscsnow`) using the isolated `SUPABASE_HOME` profile YAML and direct Windows-safe CLI execution (no `shell: true`). By default it uses read-only queries and verifies all 26 hosted migrations, 58 RLS tables, 84 validated foreign keys, 31 `security_invoker` views, 5 private buckets, all `app` functions with `search_path = ''`, cleanup and advisors. With separate authorization for synthetic writes, `npm run db:hosted -- --exercise` exercises Auth/Data API/Storage isolation, atomic EN/AR/TR publication and withdrawal, appearance/SEO baseline restoration, CDN and signed-URL lifetime on withdrawal, Security/Health/Performance Advisors, application connectivity (`readSupabaseEnvironment`, project-reference guard, `createSupabasePublicReader`, `fetchPublishedAppearance`, `fetchPublishedSeo`), and FK-ordered cleanup back to zero synthetic records.

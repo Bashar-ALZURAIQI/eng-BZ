@@ -23,8 +23,13 @@ function outcomeFor(code?: string): VaultUploadOutcome {
   return { state: "unavailable" };
 }
 
-function isDuplicate(error: { statusCode?: string } | null) {
-  return error?.statusCode === "409";
+function isDuplicate(error: { status?: number; statusCode?: string } | null) {
+  return (
+    error?.status === 409 ||
+    error?.statusCode === "409" ||
+    error?.statusCode === "Duplicate" ||
+    error?.statusCode === "ResourceAlreadyExists"
+  );
 }
 
 export function isVaultUploadId(value: unknown): value is string {
@@ -88,7 +93,7 @@ export async function storeVaultUpload(
     return { state: "conflict" };
   }
 
-  const result = await client.rpc("admin_vault_create_asset", {
+  const asset = {
     p_id: id,
     p_kind: input.kind,
     p_bucket: bucket,
@@ -99,7 +104,13 @@ export async function storeVaultUpload(
     p_original_filename: file.displayName,
     p_width: file.width ?? undefined,
     p_height: file.height ?? undefined,
-  });
+  };
+  let result = await client.rpc("admin_vault_create_asset", asset);
+  // A concurrent call can commit between the existing-row check and insert.
+  // Retry once to resolve an identical upload through the RPC's idempotent path.
+  if (result.error?.code === "23505") {
+    result = await client.rpc("admin_vault_create_asset", asset);
+  }
   // Another request can finalize the same path, even when this call fails.
   // Leave unmatched objects in the Storage usage totals for reconciliation.
   if (result.error) return outcomeFor(result.error.code);
