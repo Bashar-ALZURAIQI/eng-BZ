@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { PGlite } from "@electric-sql/pglite";
-import { bootstrapSql } from "./db-bootstrap.mjs";
+import { bootstrapSql, createVerificationDatabase } from "./db-bootstrap.mjs";
 import appearance from "../src/lib/design/default-appearance.json" with { type: "json" };
 
-const db = new PGlite();
+const db = createVerificationDatabase();
 const migrations = new URL("../supabase/migrations/", import.meta.url);
 const user = randomUUID();
 const stranger = randomUUID();

@@ -102,6 +102,7 @@ The local verification harness creates minimal stand-ins for `auth.uid()` and th
 | 25    | `20261210120000_vault_upload.sql`                        | Phase 07 Vault originals: signature-backed format guard, private draft metadata, quota-scoped finalize and usage |
 | 26    | `20261210130000_vault_review.sql`                        | Storage-backed finalize, Vault list/details/rename/review, delivery lookup and orphan-aware budgets              |
 | 27    | `20261211184452_vault_immutable_objects.sql`             | Restrictive Storage policies protect registered objects from replacement and unstaged owner deletion             |
+| 28    | `20261211191251_vault_upload_attestation.sql`            | Server-signed upload finalization tied to verified bytes, the live owner session and the Storage ID and version  |
 
 ## Schema dictionary
 
@@ -139,6 +140,22 @@ Public views join the item, its publication revision and its translation. The tr
 `portrait_revision` stores private original references (`original_media_asset_id`) separately from approved public derivatives (`derivative_media_asset_id`). `public.public_portrait` omits `original_media_asset_id` and immediately hides any portrait whose status becomes `withdrawn`.
 
 ## Vault lifecycle
+
+Migration 28 replaces the directly executable upload finalizer with
+`public.admin_vault_finalize_attested`. Its invoker wrapper calls an internal
+verifier that checks the live AAL2 owner, signature age, signed metadata, and
+locked Storage identity. Only the application signs after reading and hashing
+the stored bytes and checking the same object version before and after that
+read. The verified Storage ID and version are recorded together. A legacy
+record without those fields has no server-processing attestation.
+
+Store a random 32-byte key as lowercase hex in the server-only
+`ENG_BZ_VAULT_PROCESSING_KEY` environment setting and the matching
+`eng_bz_vault_processing_v1` Supabase Vault secret. Provision them through the
+approved environment's private operator channel. A missing server key stops
+uploads before the Storage write. A missing database key stops finalization
+and leaves any uploaded object for recovery. The isolated integration
+harnesses temporarily provision and remove their own synthetic key.
 
 Phase 07 keeps private originals in `eng-bz-originals`/`eng-bz-portraits` and only records metadata through `app.admin_vault_create_asset`. The database re-checks the derived extension, the server-generated path `{auth.uid()}/{asset-uuid}.{extension}`, the MIME/kind pairing, per-format byte limits, image dimensions, the SHA-256 checksum shape and a sanitized display filename. A row starts as `draft`, `private`, `is_original = true` and `validation_state = 'validated'`; approval, derivatives and publication remain separate owner actions, so an upload can never publish itself.
 

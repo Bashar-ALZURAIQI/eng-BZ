@@ -92,12 +92,12 @@ decoder-reported format and page count, and forces full pixel decoding before
 storage. Owner previews are re-encoded as WebP, up to 1600 pixels per side,
 with orientation applied and metadata stripped. Browser values are never trusted.
 
-| Format | Accepted MIME     | Signature check                 | Application maximum | Dimensions / structure                         |
-| ------ | ----------------- | ------------------------------- | ------------------- | ---------------------------------------------- |
-| PDF    | `application/pdf` | `%PDF-` header, bounded trailer | 20 MiB              | Valid header, no encrypted/executable delivery |
-| JPEG   | `image/jpeg`      | `FF D8 FF`                      | 10 MiB              | Header dimensions, 16–8192 px per side         |
-| PNG    | `image/png`       | `89 50 4E 47 0D 0A 1A 0A`       | 15 MiB              | Header dimensions, 16–8192 px per side         |
-| WebP   | `image/webp`      | `RIFF....WEBP`                  | 10 MiB              | Header dimensions, 16–8192 px per side         |
+| Format | Accepted MIME     | Signature check                | Application maximum | Dimensions / structure                 |
+| ------ | ----------------- | ------------------------------ | ------------------- | -------------------------------------- |
+| PDF    | `application/pdf` | PDF version line and final EOF | 20 MiB              | Attachment-only delivery               |
+| JPEG   | `image/jpeg`      | `FF D8 FF`                     | 10 MiB              | Header dimensions, 16–8192 px per side |
+| PNG    | `image/png`       | `89 50 4E 47 0D 0A 1A 0A`      | 15 MiB              | Header dimensions, 16–8192 px per side |
+| WebP   | `image/webp`      | `RIFF....WEBP`                 | 10 MiB              | Header dimensions, 16–8192 px per side |
 
 Rejected by default: SVG, HTML, XML, JavaScript, executables/scripts, archives
 (ZIP/RAR/7z), office macro formats, TIFF, HEIC/HEIF, AVIF uploads, animated
@@ -149,7 +149,12 @@ purchased automatically.
 4. **Metadata finalize:** prove the Storage object exists with the same bucket,
    path, owning Auth user, byte size and MIME type. The application reads the
    object and compares SHA-256 to the validated input before invoking
-   finalization, including after a duplicate Storage response. Finalization
+   finalization, including after a duplicate Storage response. The server reads
+   the Storage ID and version before and after the bytes and signs the result
+   with a dedicated HMAC key. The assertion is valid for two minutes, binds
+   the active owner session and checked metadata, and is verified against the
+   locked Storage row. Managed paths reject owner replacement and unstaged
+   deletion before and after registration. Finalization
    inserts a private draft original with its checksum, size, MIME, dimensions
    and display filename. Failed finalizations preserve the object for retry or
    reconciliation because a concurrent attempt can finalize the same object.
@@ -179,8 +184,10 @@ Therefore:
   scanning. The UI and documentation say so explicitly.
 - Uploaded files stay quarantined as private drafts. Nothing is public by
   default.
-- PDFs are never rendered inline or served as public downloads without
-  explicit owner approval after manual review; downloads use
+- PDFs receive a version-line and final EOF check. These checks do not parse
+  cross-references or detect encryption, embedded actions or malware. PDFs
+  are delivered as attachments, and public downloads require explicit owner
+  approval after manual review. Downloads use
   `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and
   no-store/private headers.
 - The application refuses executable, script, HTML, SVG and archive formats

@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { randomUUID } from "node:crypto";
-import { PGlite } from "@electric-sql/pglite";
-import { bootstrapSql } from "./db-bootstrap.mjs";
+import { randomBytes, randomUUID } from "node:crypto";
+import { bootstrapSql, createVerificationDatabase } from "./db-bootstrap.mjs";
+import { attestVaultUpload } from "../src/lib/vault/attestation.ts";
 
-const db = new PGlite();
+const db = createVerificationDatabase();
 const migrations = new URL("../supabase/migrations/", import.meta.url);
 const ownerUser = randomUUID();
 const stranger = randomUUID();
 const account = randomUUID();
 const session = randomUUID();
 const aal1Session = randomUUID();
+const otherSession = randomUUID();
+const key = randomBytes(32).toString("hex");
 
 async function one(sql, args = []) {
   const result = await db.query(sql, args);
@@ -53,13 +55,14 @@ async function putObject({
 } = {}) {
   await as("postgres");
   await db.query(
-    `insert into storage.objects (bucket_id,name,owner,metadata)
-     values ($1,$2,$3,$4::jsonb)`,
+    `insert into storage.objects (bucket_id,name,owner,metadata,id,version)
+     values ($1,$2,$3,$4::jsonb,$5::uuid,$5::uuid::text)`,
     [
       bucket,
       `${ownerUser}/${id}.${extensions[mime]}`,
       owner,
       JSON.stringify({ size, mimetype: metadataMime }),
+      id,
     ],
   );
   await as("authenticated", ownerUser, "aal2");
@@ -76,7 +79,7 @@ async function dropObjects(ids) {
   await as("authenticated", ownerUser, "aal2");
 }
 
-function create(args = {}) {
+function create(args = {}, { issuedAt, signature, version, storageId } = {}) {
   const values = {
     p_id: png,
     p_kind: "image",
@@ -90,9 +93,16 @@ function create(args = {}) {
     p_height: 240,
     ...args,
   };
+  const proof = attestVaultUpload(
+    key,
+    { user: ownerUser, session },
+    { id: storageId ?? values.p_id, version: version ?? values.p_id },
+    values,
+    issuedAt,
+  );
   return one(
-    `select public.admin_vault_create_asset(
-      $1,$2::app.media_kind,$3,$4,$5,$6,$7,$8,$9,$10
+    `select public.admin_vault_finalize_attested(
+      $1,$2::app.media_kind,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
     ) result`,
     [
       values.p_id,
@@ -103,6 +113,10 @@ function create(args = {}) {
       values.p_byte_size,
       values.p_checksum_sha256,
       values.p_original_filename,
+      proof.p_storage_id,
+      proof.p_storage_version,
+      proof.p_issued_at,
+      signature ?? proof.p_proof,
       values.p_width,
       values.p_height,
     ],
@@ -133,13 +147,17 @@ try {
     .filter((file) => file.endsWith(".sql"))
     .sort())
     await db.exec(readFileSync(new URL(file, migrations), "utf8"));
+  await db.query(
+    "insert into vault.decrypted_secrets values ('eng_bz_vault_processing_v1', $1)",
+    [key],
+  );
   await db.query("insert into auth.users(id) values ($1),($2)", [
     ownerUser,
     stranger,
   ]);
   await db.query(
-    "insert into auth.sessions(id,user_id,aal) values ($1,$2,'aal2'),($3,$2,'aal1')",
-    [session, ownerUser, aal1Session],
+    "insert into auth.sessions(id,user_id,aal) values ($1,$2,'aal2'),($3,$2,'aal1'),($4,$2,'aal2')",
+    [session, ownerUser, aal1Session, otherSession],
   );
   await db.query(
     "insert into app.owner_account(id,auth_user_id,display_name) values ($1,$2,'Synthetic vault owner')",
@@ -170,6 +188,69 @@ try {
   );
 
   await putObject();
+  await assert.rejects(
+    () =>
+      one(
+        "select public.admin_vault_create_asset($1, 'image', 'eng-bz-originals', $2, 'image/png', 1024, $3, 'synthetic.png', 320, 240)",
+        [png, pngPath, imageChecksum],
+      ),
+    { code: "42501" },
+  );
+  await assert.rejects(() => create({}, { signature: "0".repeat(64) }), {
+    code: "42501",
+  });
+  const currentProof = attestVaultUpload(
+    key,
+    { user: ownerUser, session },
+    { id: png, version: png },
+    {
+      p_id: png,
+      p_kind: "image",
+      p_bucket: "eng-bz-originals",
+      p_object_path: pngPath,
+      p_mime_type: "image/png",
+      p_byte_size: 1024,
+      p_checksum_sha256: imageChecksum,
+      p_original_filename: "synthetic-diagram.png",
+      p_width: 320,
+      p_height: 240,
+    },
+  );
+  const otherObject = randomUUID();
+  await assert.rejects(
+    () =>
+      create(
+        { p_id: otherObject, p_object_path: `${ownerUser}/${otherObject}.png` },
+        { signature: currentProof.p_proof, issuedAt: currentProof.p_issued_at },
+      ),
+    { code: "42501" },
+  );
+  await assert.rejects(
+    () => create({}, { issuedAt: Math.floor(Date.now() / 1000) - 121 }),
+    {
+      code: "42501",
+    },
+  );
+  await as("authenticated", ownerUser, "aal2", otherSession);
+  await assert.rejects(() => create(), { code: "42501" });
+  await as("authenticated", ownerUser);
+  assert.equal(
+    (await db.query("delete from storage.objects where name=$1", [pngPath]))
+      .affectedRows,
+    0,
+  );
+  assert.equal(
+    (
+      await db.query(
+        "update storage.objects set version='changed' where name=$1",
+        [pngPath],
+      )
+    ).affectedRows,
+    0,
+  );
+  await assert.rejects(() => create({}, { version: "old-version" }), {
+    code: "23505",
+  });
   assert.equal(await create(), png);
   assert.equal(await create(), png, "idempotent retry keeps the same asset");
   assert.deepEqual(await one("select public.admin_vault_usage() result"), {

@@ -7,6 +7,8 @@ import { text } from "node:stream/consumers";
 import { deflateSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 import { postgresClaims, reachSyntheticAal2 } from "./synthetic-totp.mjs";
+import { attestVaultUpload } from "../src/lib/vault/attestation.ts";
+import { provisionSyntheticVaultKey } from "./vault-attestation-fixture.mjs";
 import {
   exerciseAdminData,
   exerciseAdminPortrait,
@@ -596,6 +598,9 @@ const vaultAsset = randomUUID();
 const vaultPath = `${owner.id}/${vaultAsset}.png`;
 const vaultImage = png16();
 const vaultChecksum = createHash("sha256").update(vaultImage).digest("hex");
+using vaultKey = provisionSyntheticVaultKey((statement) =>
+  sql("scoped synthetic Vault processing key", statement),
+);
 const vaultArgs = (overrides = {}) => ({
   p_id: vaultAsset,
   p_kind: "image",
@@ -609,6 +614,14 @@ const vaultArgs = (overrides = {}) => ({
   p_height: 16,
   ...overrides,
 });
+const vaultIdentity = { user: owner.id, session: ownerClaims.session_id };
+async function proofFor(args = vaultArgs()) {
+  const object = checked(
+    await owner.client.storage.from(vaultBucket).info(args.p_object_path),
+    "verified Vault object identity",
+  );
+  return attestVaultUpload(vaultKey.value, vaultIdentity, object, args);
+}
 checked(
   await owner.client.storage.from(vaultBucket).upload(vaultPath, vaultImage, {
     contentType: "image/png",
@@ -616,20 +629,65 @@ checked(
   }),
   "owner uploads synthetic vault original",
 );
+assert.ok(
+  (await owner.client.rpc("admin_vault_create_asset", vaultArgs())).error,
+);
+const preRegistrationProof = await proofFor();
+const pendingStorage = owner.client.storage.from(vaultBucket);
+assert.ok(
+  (
+    await pendingStorage.update(vaultPath, vaultImage, {
+      contentType: "image/png",
+    })
+  ).error,
+);
+await pendingStorage.remove([vaultPath]);
 assert.equal(
-  checked(
-    await owner.client.rpc("admin_vault_create_asset", vaultArgs()),
-    "vault finalize",
-  ),
-  vaultAsset,
+  (await proofFor()).p_storage_version,
+  preRegistrationProof.p_storage_version,
+);
+
+// Simulate an out-of-band provider replacement before registration, using
+// only the synthetic object in this fixture.
+checked(
+  await service.storage.from(vaultBucket).remove([vaultPath]),
+  "replace synthetic staged object",
+);
+checked(
+  await pendingStorage.upload(vaultPath, vaultImage, {
+    contentType: "image/png",
+  }),
+  "restore synthetic staged bytes",
+);
+const vaultProof = await proofFor();
+assert.notEqual(
+  vaultProof.p_storage_version,
+  preRegistrationProof.p_storage_version,
 );
 assert.equal(
-  checked(
-    await owner.client.rpc("admin_vault_create_asset", vaultArgs()),
-    "vault idempotent finalize",
-  ),
-  vaultAsset,
+  (
+    await owner.client.rpc(
+      "admin_vault_finalize_attested",
+      preRegistrationProof,
+    )
+  ).error?.code,
+  "23505",
 );
+assert.equal(
+  (
+    await owner.client.rpc("admin_vault_finalize_attested", {
+      ...vaultProof,
+      p_checksum_sha256: "f".repeat(64),
+    })
+  ).error?.code,
+  "42501",
+);
+for (const finalized of await Promise.all([
+  owner.client.rpc("admin_vault_finalize_attested", vaultProof),
+  owner.client.rpc("admin_vault_finalize_attested", vaultProof),
+])) {
+  assert.equal(checked(finalized, "concurrent Vault finalize"), vaultAsset);
+}
 const vaultList = checked(
   await owner.client.rpc("admin_vault_list", {
     p_query: "synthetic-vault",
@@ -710,17 +768,19 @@ checked(
   "upload mismatched synthetic object",
 );
 const mismatchVault = await owner.client.rpc(
-  "admin_vault_create_asset",
-  vaultArgs({
-    p_id: mismatched,
-    p_object_path: mismatchedPath,
-    p_byte_size: vaultImage.length + 1,
-    p_checksum_sha256: "f".repeat(64),
-  }),
+  "admin_vault_finalize_attested",
+  await proofFor(
+    vaultArgs({
+      p_id: mismatched,
+      p_object_path: mismatchedPath,
+      p_byte_size: vaultImage.length + 1,
+      p_checksum_sha256: "f".repeat(64),
+    }),
+  ),
 );
 assert.equal(mismatchVault.error?.code, "P0001");
 checked(
-  await owner.client.storage.from(vaultBucket).remove([mismatchedPath]),
+  await service.storage.from(vaultBucket).remove([mismatchedPath]),
   "remove mismatched synthetic object",
 );
 for (const reader of [anonymous, unrelated.client]) {
@@ -758,11 +818,8 @@ assert.deepEqual(
   [],
 );
 const unrelatedVault = await unrelated.client.rpc(
-  "admin_vault_create_asset",
-  vaultArgs({
-    p_id: randomUUID(),
-    p_object_path: `${owner.id}/${randomUUID()}.png`,
-  }),
+  "admin_vault_finalize_attested",
+  vaultProof,
 );
 assert.equal(unrelatedVault.error?.code, "42501");
 const aal1Vault = await (async () => {
@@ -774,19 +831,26 @@ const aal1Vault = await (async () => {
   );
   return client;
 })();
-const deniedVault = await aal1Vault.rpc("admin_vault_create_asset", {
-  ...vaultArgs(),
-  p_id: randomUUID(),
-  p_object_path: `${owner.id}/${randomUUID()}.png`,
-});
+const deniedVault = await aal1Vault.rpc(
+  "admin_vault_finalize_attested",
+  vaultProof,
+);
 assert.equal(deniedVault.error?.code, "42501");
 checked(
   await aal1Vault.auth.signOut({ scope: "local" }),
   "vault AAL1 sign-out",
 );
 const escapeVault = await owner.client.rpc(
-  "admin_vault_create_asset",
-  vaultArgs({ p_object_path: "../escape.png" }),
+  "admin_vault_finalize_attested",
+  attestVaultUpload(
+    vaultKey.value,
+    vaultIdentity,
+    {
+      id: vaultProof.p_storage_id,
+      version: vaultProof.p_storage_version,
+    },
+    vaultArgs({ p_object_path: "../escape.png" }),
+  ),
 );
 assert.equal(escapeVault.error?.code, "22023");
 const usage = checked(
@@ -823,7 +887,7 @@ sql(
    delete from app.media_asset where id = '${vaultAsset}';`,
 );
 console.log(
-  "Vault upload, idempotent finalize, list/details/rename/review, delivery, AAL1/unrelated/anonymous denial, registered object immutability and staged Storage deletion passed.",
+  "Vault attestation, concurrent finalize, stale object and checksum denial, live owner isolation, list/review/delivery, immutability and staged Storage deletion passed.",
 );
 
 const adminCreated = {
@@ -952,6 +1016,10 @@ assert.equal(
     "replay after global sign-out",
   ),
   "denied",
+);
+assert.equal(
+  (await replayed.rpc("admin_vault_finalize_attested", vaultProof)).error?.code,
+  "42501",
 );
 assert.ok(
   (await replayed.storage.from(privateBucket).download(originalPath)).error,

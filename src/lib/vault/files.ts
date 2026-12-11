@@ -197,7 +197,16 @@ export function sanitizeFilename(value: string) {
     .replace(/[\u0000-\u001f\u007f]/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  return cleaned.slice(0, 180);
+  return cleaned.slice(0, 180).toWellFormed();
+}
+
+function hasPdfBoundaries(bytes: Uint8Array) {
+  const header = Buffer.from(bytes.subarray(0, 9)).toString("latin1");
+  const tail = Buffer.from(bytes.subarray(-1024)).toString("latin1");
+  return (
+    /^%PDF-(?:1\.[0-7]|2\.0)[\r\n]/.test(header) &&
+    /(?:^|[\r\n])%%EOF[\x00\t\n\f\r ]*$/.test(tail)
+  );
 }
 
 export function validateVaultUpload(input: {
@@ -218,6 +227,8 @@ export function validateVaultUpload(input: {
     return { ok: false, issue: "type" };
   if (input.bytes.length > definition.maxBytes)
     return { ok: false, issue: "size" };
+  if (type === "pdf" && !hasPdfBoundaries(input.bytes))
+    return { ok: false, issue: "signature" };
 
   let size: { width: number; height: number } | null = null;
   if (definition.image) {

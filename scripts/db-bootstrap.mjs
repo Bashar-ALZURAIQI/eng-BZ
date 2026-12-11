@@ -3,6 +3,13 @@
  * include auth or storage, so verification bootstraps the exact surface the
  * migrations depend on. Production uses the real Supabase-managed objects.
  */
+import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+
+export function createVerificationDatabase() {
+  return new PGlite({ extensions: { pgcrypto } });
+}
+
 export const bootstrapSql = `
 do $$
 begin
@@ -59,6 +66,14 @@ grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
 
 create schema storage;
+create schema extensions;
+create extension pgcrypto with schema extensions;
+create schema vault;
+-- Test-only stand-in for the managed Vault extension's private projection.
+create table vault.decrypted_secrets (
+  name text primary key,
+  decrypted_secret text not null
+);
 
 create table storage.buckets (
   id text primary key,
@@ -75,6 +90,7 @@ create table storage.objects (
   bucket_id text not null references storage.buckets (id),
   name text not null,
   owner uuid,
+  version text,
   metadata jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

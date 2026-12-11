@@ -4,6 +4,35 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+Codex resumed Phase 07.04 from clean local and remote `main` at `98c3f9a`
+(85 commits). [Quality 48853249962](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48853249962)
+passed. The existing Phase 07 container was running without published ports.
+The local migration list matched all 27 published versions before work. Free
+space at resume was 16.66 GiB on C: and 20.15 GiB on D:.
+
+- Migration 28 revokes the original finalize RPCs and introduces a
+  session-bound, short-lived server HMAC proof. It compares the attested ID
+  and version with the locked Storage row and persists both. Managed upload
+  paths reject authenticated replacement and unstaged deletion even before
+  registration. The application checks both sides of the stored-byte read
+  before signing. PDF boundaries now enforce the version line and final
+  EOF check. Malware, encryption and active PDF content remain unscanned.
+- Migration 28 was previewed and applied to the native loopback stack.
+  `db:integration` passed 28 migrations and verified old-RPC denial,
+  tampered checksum and stale Storage identity denial, concurrent
+  registration and both pre-registration and registered path immutability.
+  PGlite database, admin and Vault verification passed. An earlier native
+  run passed Vault and encountered a unique-key conflict in the existing
+  concurrent editorial creation check. The repeat passed the full suite.
+  The combined native Chromium Vault and existing Studio exercise passed
+  with the synthetic signing key and removed its browser fixture. The
+  hosted target remains at its last verified 26 migrations.
+- Next work is persistent, attested derivatives and their owner review and
+  Portrait Studio attachment lifecycle. Restricted sharing, dependency-safe
+  deletion and complete Phase 07 verification remain open.
+
+## Earlier Phase 07.04 checkpoint
+
 Codex resumed owner-authorized Phase 07.04. Before editing, `git status` showed a clean tree and `git ls-remote origin refs/heads/main` matched local `main` at `9cb594f71b6ca0927ff19622775eb81a1e04feab`. The chat inventory and accessible process list showed no previous active development session for this checkout.
 
 - This increment modifies the Vault upload and preview routes, adds the shared image decoder and synthetic image tests, and pins Sharp directly in the manifest and lockfile. It validates decoded image data before storage and generates a metadata-stripped, orientation-corrected WebP for authenticated previews.

@@ -11,6 +11,7 @@ import { ownerCopy } from "../src/lib/owner/copy.ts";
 import { themeStorageKey } from "../src/lib/theme.ts";
 import { syntheticTotp } from "./synthetic-totp.mjs";
 import { exerciseAdminBrowser } from "./admin-browser-exercise.mjs";
+import { provisionSyntheticVaultKey } from "./vault-attestation-fixture.mjs";
 
 const status = JSON.parse(await text(process.stdin));
 assert.equal(status.runtime, "native");
@@ -112,6 +113,7 @@ try {
     );
     assert.match(adminOwnerId, /^[a-f0-9-]{36}$/);
   }
+  using vaultKey = vaultMode ? provisionSyntheticVaultKey(sql) : null;
   const appEnvironment = {
     ...process.env,
     ENG_BZ_OWNER_AUTH_ENABLED: "true",
@@ -121,6 +123,7 @@ try {
     ENG_BZ_LOCAL_SUPABASE_ANON_KEY: anonKey,
     ENG_BZ_CONTENT_PROVIDER: adminMode ? "supabase" : "local",
     NEXT_TELEMETRY_DISABLED: "1",
+    ENG_BZ_VAULT_PROCESSING_KEY: vaultKey?.value ?? "",
   };
   if (adminMode || vaultMode) {
     stage = "build for the isolated browser exercise";

@@ -7,17 +7,16 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { PGlite } from "@electric-sql/pglite";
 import baseline from "../src/lib/design/default-appearance.json" with { type: "json" };
 import seoBaseline from "../src/lib/seo/default-seo.json" with { type: "json" };
-import { bootstrapSql } from "./db-bootstrap.mjs";
+import { bootstrapSql, createVerificationDatabase } from "./db-bootstrap.mjs";
 
 const migrationsUrl = new URL("../supabase/migrations/", import.meta.url);
 const migrations = readdirSync(migrationsUrl)
   .filter((name) => name.endsWith(".sql"))
   .sort();
 
-const db = new PGlite();
+const db = createVerificationDatabase();
 
 const ids = {
   account: "10000000-0000-4000-8000-000000000001",

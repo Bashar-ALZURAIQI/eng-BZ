@@ -1426,6 +1426,8 @@ export type Database = {
           validation_state: string;
           scan_state: string;
           created_by: string | null;
+          attested_storage_id: string | null;
+          attested_storage_version: string | null;
         };
         Insert: {
           id?: string;
@@ -1449,6 +1451,8 @@ export type Database = {
           validation_state?: string;
           scan_state?: string;
           created_by?: string | null;
+          attested_storage_id?: string | null;
+          attested_storage_version?: string | null;
         };
         Update: {
           id?: string;
@@ -1472,6 +1476,8 @@ export type Database = {
           validation_state?: string;
           scan_state?: string;
           created_by?: string | null;
+          attested_storage_id?: string | null;
+          attested_storage_version?: string | null;
         };
         Relationships: [
           {
@@ -2640,6 +2646,25 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_vault_finalize_attested: {
+        Args: {
+          p_id: string;
+          p_kind: Database["app"]["Enums"]["media_kind"];
+          p_bucket: string;
+          p_object_path: string;
+          p_mime_type: string;
+          p_byte_size: number;
+          p_checksum_sha256: string;
+          p_original_filename: string;
+          p_width: number;
+          p_height: number;
+          p_storage_id: string;
+          p_storage_version: string;
+          p_issued_at: number;
+          p_proof: string;
+        };
+        Returns: string;
+      };
       admin_vault_list: {
         Args: {
           p_query?: string;
@@ -2852,6 +2877,13 @@ export type Database = {
           [_ in never]: never;
         };
         Returns: unknown;
+      };
+      vault_managed_upload_path: {
+        Args: {
+          p_bucket: string;
+          p_name: string;
+        };
+        Returns: boolean;
       };
     };
     Enums: {
@@ -3469,6 +3501,25 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_vault_finalize_attested: {
+        Args: {
+          p_id: string;
+          p_kind: Database["app"]["Enums"]["media_kind"];
+          p_bucket: string;
+          p_object_path: string;
+          p_mime_type: string;
+          p_byte_size: number;
+          p_checksum_sha256: string;
+          p_original_filename: string;
+          p_storage_id: string;
+          p_storage_version: string;
+          p_issued_at: number;
+          p_proof: string;
+          p_width?: number;
+          p_height?: number;
+        };
+        Returns: string;
+      };
       admin_vault_list: {
         Args: {
           p_query?: string;
@@ -3567,6 +3618,7 @@ export type Database = {
           bucket_id: string;
           name: string;
           owner: string | null;
+          version: string | null;
           metadata: Json | null;
           created_at: string;
           updated_at: string;
@@ -3576,6 +3628,7 @@ export type Database = {
           bucket_id: string;
           name: string;
           owner?: string | null;
+          version?: string | null;
           metadata?: Json | null;
           created_at?: string;
           updated_at?: string;
@@ -3585,6 +3638,7 @@ export type Database = {
           bucket_id: string;
           name: string;
           owner?: string | null;
+          version?: string | null;
           metadata?: Json | null;
           created_at?: string;
           updated_at?: string;

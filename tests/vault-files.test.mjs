@@ -46,6 +46,25 @@ function pdf(trailer = "") {
   return Buffer.from(`%PDF-1.7\n% Synthetic fixture\n${trailer}%%EOF\n`);
 }
 
+test("PDF uploads require a valid version line and a bounded final EOF marker", () => {
+  for (const bytes of [
+    Buffer.from("%PDF-1.7\ntruncated file"),
+    Buffer.from("%PDF-custom\n%%EOF\n"),
+    Buffer.concat([pdf(), Buffer.from("trailing data")]),
+    Buffer.concat([pdf(), Buffer.alloc(1024, 0x20)]),
+  ]) {
+    assert.deepEqual(
+      validateVaultUpload({
+        filename: "report.pdf",
+        declaredMime: "application/pdf",
+        bytes,
+        kind: "document",
+      }),
+      { ok: false, issue: "signature" },
+    );
+  }
+});
+
 test("detects only the approved file signatures", () => {
   assert.equal(detectSignature(png()), "png");
   assert.equal(detectSignature(jpeg()), "jpeg");

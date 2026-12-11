@@ -7,8 +7,7 @@
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import * as prettier from "prettier";
-import { PGlite } from "@electric-sql/pglite";
-import { bootstrapSql } from "./db-bootstrap.mjs";
+import { bootstrapSql, createVerificationDatabase } from "./db-bootstrap.mjs";
 
 const migrationsUrl = new URL("../supabase/migrations/", import.meta.url);
 const outputUrl = new URL(
@@ -17,7 +16,7 @@ const outputUrl = new URL(
 );
 const schemas = ["app", "public", "storage"];
 
-const db = new PGlite();
+const db = createVerificationDatabase();
 await db.exec(bootstrapSql);
 for (const name of readdirSync(migrationsUrl)
   .filter((entry) => entry.endsWith(".sql"))

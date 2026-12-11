@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import type { createOwnerClient } from "../owner/client";
+import { attestVaultUpload } from "./attestation";
 import { validateVaultUpload, type VaultIssue, type VaultKind } from "./files";
 import { decodeVaultImage, isVaultImageMime } from "./images";
 import { vaultChecksum, verifyVaultUpload } from "./integrity";
@@ -51,25 +52,31 @@ export async function storeVaultUpload(
     readonly uploadId?: string;
   },
 ): Promise<VaultUploadOutcome> {
+  const signingKey = process.env.ENG_BZ_VAULT_PROCESSING_KEY;
+  if (!signingKey || !/^[0-9a-f]{64}$/.test(signingKey))
+    return { state: "unavailable" };
   const checked = validateVaultUpload(input);
   if (!checked.ok) return { state: "invalid", issue: checked.issue };
   const { file } = checked;
   if (
     isVaultImageMime(file.mime) &&
-    !(await decodeVaultImage(input.bytes, file.mime))
+    !(await decodeVaultImage(input.bytes, file.mime, file))
   ) {
     return { state: "invalid", issue: "signature" };
   }
 
-  const current = await client.auth.getUser();
-  if (current.error || !current.data.user) return { state: "unavailable" };
+  const current = await client.auth.getClaims();
+  if (current.error || !current.data?.claims) return { state: "unavailable" };
+  const { sub: user, session_id: session } = current.data.claims;
+  if (!isVaultUploadId(user) || !isVaultUploadId(session))
+    return { state: "blocked" };
 
   // A caller-supplied id makes retrying the same logical upload idempotent:
   // the deterministic path is reused and finalize returns the existing row.
-  const id = input.uploadId ?? randomUUID();
+  const id = input.uploadId?.toLowerCase() ?? randomUUID();
   const bucket =
     input.kind === "portrait" ? "eng-bz-portraits" : "eng-bz-originals";
-  const path = `${current.data.user.id}/${id}.${file.extension}`;
+  const path = `${user}/${id}.${file.extension}`;
   const digest = vaultChecksum(input.bytes);
 
   const storage = client.storage.from(bucket);
@@ -81,6 +88,9 @@ export async function storeVaultUpload(
   if (upload.error && !isDuplicate(upload.error))
     return { state: "unavailable" };
 
+  const before = await storage.info(path);
+  if (before.error || !before.data.id || !before.data.version)
+    return { state: "unavailable" };
   const stored = await storage.download(path);
   if (stored.error || !stored.data) return { state: "unavailable" };
   if (
@@ -92,6 +102,13 @@ export async function storeVaultUpload(
   ) {
     return { state: "conflict" };
   }
+  const after = await storage.info(path);
+  if (after.error) return { state: "unavailable" };
+  if (
+    before.data.id !== after.data.id ||
+    before.data.version !== after.data.version
+  )
+    return { state: "conflict" };
 
   const asset = {
     p_id: id,
@@ -105,12 +122,10 @@ export async function storeVaultUpload(
     p_width: file.width ?? undefined,
     p_height: file.height ?? undefined,
   };
-  let result = await client.rpc("admin_vault_create_asset", asset);
-  // A concurrent call can commit between the existing-row check and insert.
-  // Retry once to resolve an identical upload through the RPC's idempotent path.
-  if (result.error?.code === "23505") {
-    result = await client.rpc("admin_vault_create_asset", asset);
-  }
+  const result = await client.rpc(
+    "admin_vault_finalize_attested",
+    attestVaultUpload(signingKey, { user, session }, after.data, asset),
+  );
   // Another request can finalize the same path, even when this call fails.
   // Leave unmatched objects in the Storage usage totals for reconciliation.
   if (result.error) return outcomeFor(result.error.code);

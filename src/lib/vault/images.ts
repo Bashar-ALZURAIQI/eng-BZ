@@ -10,7 +10,11 @@ export function isVaultImageMime(mime: string) {
   return imageFormats.has(mime);
 }
 
-export async function decodeVaultImage(bytes: Uint8Array, mime: string) {
+export async function decodeVaultImage(
+  bytes: Uint8Array,
+  mime: string,
+  expected?: { width: number | null; height: number | null },
+) {
   const format = imageFormats.get(mime);
   if (!format || bytes.byteLength > 15 * 1024 * 1024) return null;
 
@@ -27,7 +31,10 @@ export async function decodeVaultImage(bytes: Uint8Array, mime: string) {
       metadata.width < 16 ||
       metadata.height < 16 ||
       metadata.width > 8192 ||
-      metadata.height > 8192
+      metadata.height > 8192 ||
+      (expected &&
+        (metadata.width !== expected.width ||
+          metadata.height !== expected.height))
     ) {
       return null;
     }
