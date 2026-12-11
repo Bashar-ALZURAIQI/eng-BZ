@@ -104,12 +104,14 @@ export default async function VaultAsset({
             href={`/api/owner/vault/${asset.id}/download`}
             download
           >
-            {phrase(
-              locale,
-              "Download original",
-              "ØªÙ†Ø²ÙŠÙ„ Ø§Ù„Ø£ØµÙ„",
-              "Orijinali indir",
-            )}
+            {asset.isOriginal
+              ? phrase(
+                  locale,
+                  "Download original",
+                  "ØªÙ†Ø²ÙŠÙ„ Ø§Ù„Ø£ØµÙ„",
+                  "Orijinali indir",
+                )
+              : phrase(locale, "Download WebP", "تنزيل WebP", "WebP indir")}
           </a>
           <span className="admin-note">
             {phrase(
@@ -160,6 +162,19 @@ export default async function VaultAsset({
                   "Download private derivative",
                   "تنزيل النسخة المشتقة الخاصة",
                   "Özel türevi indir",
+                )}
+              </a>
+              <a
+                className="ui-link"
+                href={
+                  adminHref(locale, "vault") + "/" + derivative.derivativeId
+                }
+              >
+                {phrase(
+                  locale,
+                  "Review private derivative",
+                  "مراجعة النسخة المشتقة الخاصة",
+                  "Özel türevi incele",
                 )}
               </a>
             </>
@@ -279,52 +294,54 @@ export default async function VaultAsset({
         </p>
       </section>
 
-      <section className="admin-card" aria-labelledby="vault-edit-title">
-        <h2 id="vault-edit-title">
-          {phrase(
-            locale,
-            "Edit display metadata",
-            "ØªØ¹Ø¯ÙŠÙ„ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„Ù…Ø¹Ø±ÙˆØ¶Ø©",
-            "GÃ¶rÃ¼nen Ã¼st verileri dÃ¼zenle",
-          )}
-        </h2>
-        <AdminForm
-          action={renameVaultAsset.bind(null, locale)}
-          locale={locale}
-          submit={phrase(
-            locale,
-            "Save name",
-            "Ø­ÙØ¸ Ø§Ù„Ø§Ø³Ù…",
-            "AdÄ± kaydet",
-          )}
-          secondary
-        >
-          <input type="hidden" name="id" value={asset.id} />
-          <input type="hidden" name="expected" value={asset.updatedAt} />
-          <label>
+      {asset.isOriginal && (
+        <section className="admin-card" aria-labelledby="vault-edit-title">
+          <h2 id="vault-edit-title">
             {phrase(
               locale,
-              "Display file name",
-              "Ø§Ø³Ù… Ø§Ù„Ù…Ù„Ù Ø§Ù„Ù…Ø¹Ø±ÙˆØ¶",
-              "GÃ¶rÃ¼nen dosya adÄ±",
+              "Edit display metadata",
+              "ØªØ¹Ø¯ÙŠÙ„ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„Ù…Ø¹Ø±ÙˆØ¶Ø©",
+              "GÃ¶rÃ¼nen Ã¼st verileri dÃ¼zenle",
             )}
-            <input
-              name="filename"
-              required
-              maxLength={255}
-              defaultValue={asset.filename ?? ""}
-            />
-          </label>
-          <p className="admin-note">
-            {phrase(
+          </h2>
+          <AdminForm
+            action={renameVaultAsset.bind(null, locale)}
+            locale={locale}
+            submit={phrase(
               locale,
-              "Renaming never changes the private storage path or the file contents.",
-              "Ø¥Ø¹Ø§Ø¯Ø© Ø§Ù„ØªØ³Ù…ÙŠØ© Ù„Ø§ ØªØºÙŠÙ‘Ø± Ù…Ø³Ø§Ø± Ø§Ù„ØªØ®Ø²ÙŠÙ† Ø§Ù„Ø®Ø§Øµ Ø£Ùˆ Ù…Ø­ØªÙˆÙ‰ Ø§Ù„Ù…Ù„Ù.",
-              "Yeniden adlandÄ±rma Ã¶zel depolama yolunu veya dosya iÃ§eriÄŸini deÄŸiÅŸtirmez.",
+              "Save name",
+              "Ø­ÙØ¸ Ø§Ù„Ø§Ø³Ù…",
+              "AdÄ± kaydet",
             )}
-          </p>
-        </AdminForm>
-      </section>
+            secondary
+          >
+            <input type="hidden" name="id" value={asset.id} />
+            <input type="hidden" name="expected" value={asset.updatedAt} />
+            <label>
+              {phrase(
+                locale,
+                "Display file name",
+                "Ø§Ø³Ù… Ø§Ù„Ù…Ù„Ù Ø§Ù„Ù…Ø¹Ø±ÙˆØ¶",
+                "GÃ¶rÃ¼nen dosya adÄ±",
+              )}
+              <input
+                name="filename"
+                required
+                maxLength={255}
+                defaultValue={asset.filename ?? ""}
+              />
+            </label>
+            <p className="admin-note">
+              {phrase(
+                locale,
+                "Renaming never changes the private storage path or the file contents.",
+                "Ø¥Ø¹Ø§Ø¯Ø© Ø§Ù„ØªØ³Ù…ÙŠØ© Ù„Ø§ ØªØºÙŠÙ‘Ø± Ù…Ø³Ø§Ø± Ø§Ù„ØªØ®Ø²ÙŠÙ† Ø§Ù„Ø®Ø§Øµ Ø£Ùˆ Ù…Ø­ØªÙˆÙ‰ Ø§Ù„Ù…Ù„Ù.",
+                "Yeniden adlandÄ±rma Ã¶zel depolama yolunu veya dosya iÃ§eriÄŸini deÄŸiÅŸtirmez.",
+              )}
+            </p>
+          </AdminForm>
+        </section>
+      )}
 
       <section
         className="admin-card"

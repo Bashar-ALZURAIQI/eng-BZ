@@ -50,6 +50,7 @@
 - The isolated native stack passed all 28 migrations, the exact Storage replacement and replay checks, concurrent finalization and prior Auth, Vault, editorial and portrait regression cases. PGlite database, admin and Vault checks passed. The combined authenticated Chromium Vault and existing Studio exercise passed with the server attestation enabled. Hosted migrations were unchanged during this increment.
 
 - Recovered the unpublished migration 29 increment from `f58a3b3`. The native Chromium exercise confirmed a persisted private WebP draft with transparency and stripped EXIF, matching stored checksum, unchanged original, anonymous denial and fixture cleanup. Explicit review and the full Portrait Studio publication lifecycle remain open.
+- Migration 29 was published in `71bd5bf`. Migration 30 extends protected derivative details and owner review. Native Chromium confirmed explicit approval with continued private visibility and anonymous denial. PGlite verified the quota, idempotent registration, stale approval rejection and exclusion of an original without a processing attestation. The full Portrait Studio publication lifecycle remains open.
 
 ## Phase 06.1 — Administrative completeness and runtime integration
 

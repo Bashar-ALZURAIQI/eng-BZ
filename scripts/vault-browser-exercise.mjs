@@ -210,6 +210,23 @@ export async function exerciseVaultUpload({
       ).body(),
       original,
     );
+    await page.getByRole("link", { name: "Review private derivative" }).click();
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm approval" }).click();
+    await expect(
+      page.getByRole("button", { name: "Approve", exact: true }),
+    ).toBeDisabled();
+    assert.equal(
+      sql(
+        `select status || ':' || visibility from app.media_asset where id='${derivativeId}'`,
+      ),
+      "approved:private",
+    );
+    assert.equal(
+      (await fetch(`${origin}/api/media/${derivativeId}`)).status,
+      404,
+    );
+    await page.goto(`${origin}/en/owner/admin/vault/${id}`);
     await page.getByRole("button", { name: "Reject", exact: true }).click();
     await page.getByRole("button", { name: "Confirm rejection" }).click();
     await expect(

@@ -103,6 +103,8 @@ The local verification harness creates minimal stand-ins for `auth.uid()` and th
 | 26    | `20261210130000_vault_review.sql`                        | Storage-backed finalize, Vault list/details/rename/review, delivery lookup and orphan-aware budgets              |
 | 27    | `20261211184452_vault_immutable_objects.sql`             | Restrictive Storage policies protect registered objects from replacement and unstaged owner deletion             |
 | 28    | `20261211191251_vault_upload_attestation.sql`            | Server-signed upload finalization tied to verified bytes, the live owner session and the Storage ID and version  |
+| 29    | `20261211193324_vault_image_derivatives.sql`             | Persistent private WebP drafts with version-bound stored bytes                                                   |
+| 30    | `20261211230931_vault_derivative_review.sql`             | Owner details and explicit private review of attested derivatives                                                |
 
 ## Schema dictionary
 

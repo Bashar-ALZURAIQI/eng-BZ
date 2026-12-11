@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { bootstrapSql, createVerificationDatabase } from "./db-bootstrap.mjs";
-import { attestVaultUpload } from "../src/lib/vault/attestation.ts";
+import {
+  attestVaultDerivative,
+  attestVaultUpload,
+} from "../src/lib/vault/attestation.ts";
 
 const db = createVerificationDatabase();
 const migrations = new URL("../supabase/migrations/", import.meta.url);
@@ -475,6 +478,97 @@ try {
   );
   assert.equal(approved.status, "approved");
   assert.equal(approved.validationState, "validated");
+  const sourceQuery = "select public.admin_vault_derivative_source($1) result";
+  assert.equal((await one(sourceQuery, [png])).objectId, png);
+  await db.exec("begin");
+  try {
+    await as("postgres");
+    await db.query(
+      "update app.media_asset set attested_storage_id=null, attested_storage_version=null where id=$1",
+      [png],
+    );
+    await as("authenticated", ownerUser);
+    assert.equal(await one(sourceQuery, [png]), null);
+  } finally {
+    await db.exec("rollback");
+  }
+  await as("authenticated", ownerUser);
+  const { derivativeId } = await one(sourceQuery, [png]);
+  await putObject({
+    id: derivativeId,
+    bucket: "eng-bz-public-media",
+    mime: "image/webp",
+    size: 512,
+  });
+  const derivativeProof = attestVaultDerivative(
+    key,
+    { user: ownerUser, session },
+    {
+      p_source: png,
+      p_source_object: png,
+      p_source_version: png,
+      p_object: derivativeId,
+      p_version: derivativeId,
+      p_sha256: imageChecksum,
+      p_bytes: 512,
+      p_width: 320,
+      p_height: 240,
+    },
+  );
+  const registerDerivative = () =>
+    one(
+      "select public.admin_vault_register_derivative($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) result",
+      Object.values(derivativeProof),
+    );
+  await as("postgres");
+  await db.query("update app.media_asset set byte_size=838860800 where id=$1", [
+    pdf,
+  ]);
+  await as("authenticated", ownerUser);
+  await assert.rejects(registerDerivative, { code: "54000" });
+  await as("postgres");
+  await db.query("update app.media_asset set byte_size=2048 where id=$1", [
+    pdf,
+  ]);
+  await as("authenticated", ownerUser);
+  assert.equal(await registerDerivative(), derivativeId);
+  assert.equal(await registerDerivative(), derivativeId);
+  const derivativeDetails = await one(
+    "select public.admin_vault_details($1) result",
+    [derivativeId],
+  );
+  assert.equal(derivativeDetails.asset.status, "draft");
+  await assert.rejects(
+    () =>
+      one(
+        "select public.admin_vault_review($1,'approve','2000-01-01T00:00:00Z') result",
+        [derivativeId],
+      ),
+    { code: "40001" },
+  );
+  assert.equal(
+    (
+      await one("select public.admin_vault_review($1,'approve',$2) result", [
+        derivativeId,
+        derivativeDetails.asset.updatedAt,
+      ])
+    ).status,
+    "approved",
+  );
+  assert.equal(
+    await one(
+      "select visibility::text result from app.media_asset where id=$1",
+      [derivativeId],
+    ),
+    "private",
+  );
+  await as("postgres");
+  await db.query("delete from app.audit_event where entity_id=$1", [
+    derivativeId,
+  ]);
+  await db.query("delete from app.media_asset where id=$1", [derivativeId]);
+  await db.query("delete from storage.objects where id=$1", [derivativeId]);
+  await as("authenticated", ownerUser);
   assert.equal(
     await one(
       "select visibility::text result from app.media_asset where id=$1",
