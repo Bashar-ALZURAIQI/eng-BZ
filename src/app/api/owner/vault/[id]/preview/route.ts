@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { readOwnerAccess } from "../../../../../../lib/owner/authorization";
+import { renderVaultPreview } from "../../../../../../lib/vault/images";
 import {
   isPreviewMime,
   loadVaultObject,
@@ -24,12 +25,19 @@ export async function GET(
   if (!object || !isPreviewMime(object.mime))
     return new Response(null, { status: 404, headers: vaultDeliveryHeaders });
 
-  return new Response(object.bytes as unknown as BodyInit, {
+  const preview = await renderVaultPreview(object.bytes, object.mime);
+  if (!preview)
+    return new Response(null, { status: 404, headers: vaultDeliveryHeaders });
+
+  return new Response(new Uint8Array(preview), {
     headers: {
       ...vaultDeliveryHeaders,
-      "Content-Type": object.mime,
-      "Content-Length": String(object.bytes.byteLength),
-      "Content-Disposition": vaultContentDisposition(object.filename, true),
+      "Content-Type": "image/webp",
+      "Content-Length": String(preview.byteLength),
+      "Content-Disposition": vaultContentDisposition(
+        "vault-preview.webp",
+        true,
+      ),
     },
   });
 }

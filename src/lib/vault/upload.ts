@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import type { createOwnerClient } from "../owner/client";
 import { validateVaultUpload, type VaultIssue, type VaultKind } from "./files";
+import { decodeVaultImage, isVaultImageMime } from "./images";
 
 type OwnerClient = ReturnType<typeof createOwnerClient>;
 
@@ -58,6 +59,12 @@ export async function storeVaultUpload(
   const checked = validateVaultUpload(input);
   if (!checked.ok) return { state: "invalid", issue: checked.issue };
   const { file } = checked;
+  if (
+    isVaultImageMime(file.mime) &&
+    !(await decodeVaultImage(input.bytes, file.mime))
+  ) {
+    return { state: "invalid", issue: "signature" };
+  }
 
   const current = await client.auth.getUser();
   if (current.error || !current.data.user) return { state: "unavailable" };

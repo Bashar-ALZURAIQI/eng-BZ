@@ -34,6 +34,11 @@
 - The native stack was stopped and its Docker volume preserved. No real owner identity or file was used. No malware scanner exists, so `scan_state` remains `unavailable`; signature, size and dimension checks are validation, not scanning. Derivatives, restricted-sharing UI and dependency-safe archive/delete remain later 07 increments; Phase 08 remains unauthorized.
 - Commit `9ac38405375b0de81bbf0cb7297b7d4f7bbf807d` published the increment (79 commits) and Quality workflow [48739805242](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48739805242) passed. The checkout was clean and matched `origin/main` after publication.
 
+### Phase 07.04 — Image processing and asset integration
+
+- Resumed on a clean `main` matching remote commit `9cb594f`. New JPEG, PNG and WebP uploads pass a bounded full decode before Storage. Authenticated previews generate WebP up to 1600 pixels per side with EXIF orientation applied and metadata stripped. Originals remain intact and PDFs retain their existing download-only delivery.
+- Typecheck, lint, 79 unit tests and the production build passed. The focused image tests cover accepted formats, mismatched MIME, truncated data and preview orientation and metadata. Persisted derivatives, Portrait Studio, revision-safe attachments and authenticated integration evidence are still pending.
+
 ## Phase 06.1 — Administrative completeness and runtime integration
 
 ### Latest verification and publication state

@@ -86,10 +86,11 @@ owner/AAL2/live-session gate and the four visibility modes.
 ## 4. File policy
 
 The pipeline validates the filename, declared MIME, actual signature, derived
-extension, size and bounded header-derived image dimensions. Full image decoding
-and derivative generation belong to 07.04, so this increment does not claim
-decompression protection beyond the byte and dimension limits. Browser values
-are never trusted.
+extension, size and bounded header-derived image dimensions. The 07.04 decoder
+uses a 24-megapixel limit and a five-second processing timeout, checks the
+decoder-reported format and page count, and forces full pixel decoding before
+storage. Owner previews are re-encoded as WebP, up to 1600 pixels per side,
+with orientation applied and metadata stripped. Browser values are never trusted.
 
 | Format | Accepted MIME     | Signature check                 | Application maximum | Dimensions / structure                         |
 | ------ | ----------------- | ------------------------------- | ------------------- | ---------------------------------------------- |
