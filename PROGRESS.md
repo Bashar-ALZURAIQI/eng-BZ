@@ -39,6 +39,9 @@
 - Resumed on a clean `main` matching remote commit `9cb594f`. New JPEG, PNG and WebP uploads pass a bounded full decode before Storage. Authenticated previews generate WebP up to 1600 pixels per side with EXIF orientation applied and metadata stripped. Originals remain intact and PDFs retain their existing download-only delivery.
 - Typecheck, lint, 79 unit tests and the production build passed. The focused image tests cover accepted formats, mismatched MIME, truncated data and preview orientation and metadata. Persisted derivatives, Portrait Studio, revision-safe attachments and authenticated integration evidence are still pending.
 
+- The published image commit `5bb9f9b` passed [Quality run 48844303698](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48844303698). Resumed the preserved unlinked native stack with loopback-only listeners and passed `db:integration` on 26 migrations using synthetic data. This run verified the existing Vault and Portrait database and Storage flows.
+- The upload application reads the stored bytes and checks MIME, size and SHA-256 before finalizing, including duplicate-path retries. A rejected or ambiguous finalize leaves the bytes available for retry or reconciliation. Server-only attestation at the RPC and dependency-safe reconciliation remain open.
+
 ## Phase 06.1 — Administrative completeness and runtime integration
 
 ### Latest verification and publication state

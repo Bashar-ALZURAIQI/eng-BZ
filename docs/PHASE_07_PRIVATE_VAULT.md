@@ -147,12 +147,13 @@ purchased automatically.
    `auth.uid()`; it is not the application `owner_account` id. The asset UUID is
    generated before upload; retries reuse it.
 4. **Metadata finalize:** prove the Storage object exists with the same bucket,
-   path, owning Auth user, byte size and MIME type, then insert `media_asset` as
-   `status = draft`, `validation_state = validated`, `is_original = true`,
-   private visibility, with checksum, size, MIME, dimensions and display
-   filename. A definitive rejection removes only an object created by this
-   attempt; duplicate paths and ambiguous failures are preserved for retry, and
-   orphaned objects remain visible in usage.
+   path, owning Auth user, byte size and MIME type. The application reads the
+   object and compares SHA-256 to the validated input before invoking
+   finalization, including after a duplicate Storage response. Finalization
+   inserts a private draft original with its checksum, size, MIME, dimensions
+   and display filename. Failed finalizations preserve the object for retry or
+   reconciliation because a concurrent attempt can finalize the same object.
+   Orphaned objects remain visible in usage.
 5. **Review:** owner approves or rejects in the Vault. Approval records
    `approved_at`, `approved_by` and an audit event. Rejection/archival never
    exposes the object.

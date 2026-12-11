@@ -1,9 +1,10 @@
 import "server-only";
 
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { createOwnerClient } from "../owner/client";
 import { validateVaultUpload, type VaultIssue, type VaultKind } from "./files";
 import { decodeVaultImage, isVaultImageMime } from "./images";
+import { vaultChecksum, verifyVaultUpload } from "./integrity";
 
 type OwnerClient = ReturnType<typeof createOwnerClient>;
 
@@ -21,17 +22,6 @@ function outcomeFor(code?: string): VaultUploadOutcome {
   if (code === "23505") return { state: "conflict" };
   return { state: "unavailable" };
 }
-
-// Only a rejection with a known SQLSTATE proves the new object was not
-// recorded. Ambiguous failures leave the object in place so a retry can reuse
-// it instead of losing the bytes or deleting another attempt's object.
-const definitiveRejection = new Set([
-  "22023",
-  "42501",
-  "54000",
-  "55000",
-  "P0001",
-]);
 
 function isDuplicate(error: { statusCode?: string } | null) {
   return error?.statusCode === "409";
@@ -75,15 +65,28 @@ export async function storeVaultUpload(
   const bucket =
     input.kind === "portrait" ? "eng-bz-portraits" : "eng-bz-originals";
   const path = `${current.data.user.id}/${id}.${file.extension}`;
-  const digest = createHash("sha256").update(input.bytes).digest("hex");
+  const digest = vaultChecksum(input.bytes);
 
-  const upload = await client.storage.from(bucket).upload(path, input.bytes, {
+  const storage = client.storage.from(bucket);
+  const upload = await storage.upload(path, input.bytes, {
     contentType: file.mime,
     cacheControl: "0",
     upsert: false,
   });
   if (upload.error && !isDuplicate(upload.error))
     return { state: "unavailable" };
+
+  const stored = await storage.download(path);
+  if (stored.error || !stored.data) return { state: "unavailable" };
+  if (
+    !(await verifyVaultUpload(stored.data, {
+      mime: file.mime,
+      byteSize: file.byteSize,
+      checksum: digest,
+    }))
+  ) {
+    return { state: "conflict" };
+  }
 
   const result = await client.rpc("admin_vault_create_asset", {
     p_id: id,
@@ -97,14 +100,8 @@ export async function storeVaultUpload(
     p_width: file.width ?? undefined,
     p_height: file.height ?? undefined,
   });
-  if (result.error) {
-    // Remove the object only when this attempt created it and the database
-    // definitively rejected the metadata row. A duplicate path or an unknown
-    // error may belong to a concurrent or earlier attempt and is preserved.
-    if (!upload.error && definitiveRejection.has(result.error.code ?? "")) {
-      await client.storage.from(bucket).remove([path]);
-    }
-    return outcomeFor(result.error.code);
-  }
+  // Another request can finalize the same path, even when this call fails.
+  // Leave unmatched objects in the Storage usage totals for reconciliation.
+  if (result.error) return outcomeFor(result.error.code);
   return { state: "uploaded", id: result.data };
 }
