@@ -4,6 +4,10 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+- Recovery started at published `f58a3b3` (86 commits), with [Quality 48859624599](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48859624599) successful. Eleven unpublished files were archived with restricted permissions, and their extracted SHA-256 hashes matched. The native stack still had no published ports. Migration 29 was already applied locally and was preserved byte for byte.
+- Migration 29 and the Vault generation action persist a private WebP draft from an approved, attested original. The browser exercise confirmed transparency, stripped EXIF, stored checksum, anonymous delivery denial, unchanged original bytes and fixture cleanup. The combined existing Studio settings regression, 81 unit tests, typecheck, lint, formatting and PGlite verification passed.
+- The next increment must add explicit derivative review and connect the approved rendition to the real Portrait Studio publication and withdrawal lifecycle. Hosted migrations remain at the last verified count of 26.
+
 Codex resumed Phase 07.04 from clean local and remote `main` at `98c3f9a`
 (85 commits). [Quality 48853249962](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48853249962)
 passed. The existing Phase 07 container was running without published ports.

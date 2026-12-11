@@ -1,5 +1,16 @@
 import { createHash } from "node:crypto";
 
+export function isVaultDuplicate(
+  error: { status?: number; statusCode?: string } | null,
+) {
+  return (
+    error?.status === 409 ||
+    error?.statusCode === "409" ||
+    error?.statusCode === "Duplicate" ||
+    error?.statusCode === "ResourceAlreadyExists"
+  );
+}
+
 export function vaultChecksum(bytes: Uint8Array) {
   return createHash("sha256").update(bytes).digest("hex");
 }

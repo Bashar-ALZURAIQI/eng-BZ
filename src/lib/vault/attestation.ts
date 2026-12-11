@@ -14,6 +14,14 @@ type Upload = {
   p_height?: number;
 };
 
+function sign(key: string, fields: (string | number | null)[]) {
+  // Match PostgreSQL's jsonb array representation for these scalar values.
+  const payload = `[${fields.map((field) => JSON.stringify(field)).join(", ")}]`;
+  return createHmac("sha256", Buffer.from(key, "hex"))
+    .update(payload)
+    .digest("hex");
+}
+
 export function attestVaultUpload(
   key: string,
   identity: { user: string; session: string },
@@ -21,7 +29,6 @@ export function attestVaultUpload(
   upload: Upload,
   issuedAt = Math.floor(Date.now() / 1000),
 ) {
-  // Match PostgreSQL's jsonb array representation for these scalar values.
   const fields = [
     "vault.upload.v1",
     identity.user,
@@ -40,14 +47,47 @@ export function attestVaultUpload(
     object.version,
     issuedAt,
   ];
-  const payload = `[${fields.map((field) => JSON.stringify(field)).join(", ")}]`;
   return {
     ...upload,
     p_storage_id: object.id,
     p_storage_version: object.version,
     p_issued_at: issuedAt,
-    p_proof: createHmac("sha256", Buffer.from(key, "hex"))
-      .update(payload)
-      .digest("hex"),
+    p_proof: sign(key, fields),
   };
+}
+
+type Derivative = {
+  p_source: string;
+  p_source_object: string;
+  p_source_version: string;
+  p_object: string;
+  p_version: string;
+  p_sha256: string;
+  p_bytes: number;
+  p_width: number;
+  p_height: number;
+};
+
+export function attestVaultDerivative(
+  key: string,
+  identity: { user: string; session: string },
+  derivative: Derivative,
+  issuedAt = Math.floor(Date.now() / 1000),
+) {
+  const fields = [
+    "vault.webp-1600-v1",
+    identity.user,
+    identity.session,
+    derivative.p_source,
+    derivative.p_source_object,
+    derivative.p_source_version,
+    derivative.p_object,
+    derivative.p_version,
+    derivative.p_sha256,
+    derivative.p_bytes,
+    derivative.p_width,
+    derivative.p_height,
+    issuedAt,
+  ];
+  return { ...derivative, p_issued: issuedAt, p_proof: sign(key, fields) };
 }

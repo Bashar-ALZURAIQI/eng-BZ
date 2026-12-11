@@ -49,7 +49,11 @@ export function vaultContentDisposition(
 }
 
 const deliverySchema = z.object({
-  bucket: z.enum(["eng-bz-originals", "eng-bz-portraits"]),
+  bucket: z.enum([
+    "eng-bz-originals",
+    "eng-bz-portraits",
+    "eng-bz-public-media",
+  ]),
   path: z.string().min(1),
   mimeType: z.string(),
   filename: z.string().nullable(),

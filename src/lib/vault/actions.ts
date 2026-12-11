@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { AdminResult } from "../admin/actions";
 import type { Locale } from "../locales";
 import { ownerMutation } from "../owner/authorization";
+import { persistVaultDerivative } from "./derivatives";
 
 const uuid = z.uuid();
 const timestamp = z.iso.datetime({ offset: true });
@@ -20,6 +21,20 @@ function failure(code?: string): AdminResult {
 function refresh(locale: Locale, id: string) {
   revalidatePath(`/${locale}/owner/admin/vault`);
   revalidatePath(`/${locale}/owner/admin/vault/${id}`);
+}
+
+export async function generateVaultDerivative(
+  locale: Locale,
+  _previous: AdminResult,
+  formData: FormData,
+): Promise<AdminResult> {
+  const id = uuid.safeParse(formData.get("id"));
+  if (!id.success) return { state: "invalid" };
+  const owner = await ownerMutation("aal2");
+  if (!owner) return { state: "blocked" };
+  const state = await persistVaultDerivative(owner.client, id.data);
+  if (state === "saved") refresh(locale, id.data);
+  return { state };
 }
 
 export async function renameVaultAsset(

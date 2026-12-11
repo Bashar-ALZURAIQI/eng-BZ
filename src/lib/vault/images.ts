@@ -28,8 +28,8 @@ export async function decodeVaultImage(
     if (
       metadata.format !== format ||
       (metadata.pages ?? 1) !== 1 ||
-      metadata.width < 16 ||
-      metadata.height < 16 ||
+      metadata.width < (expected ? 16 : 1) ||
+      metadata.height < (expected ? 16 : 1) ||
       metadata.width > 8192 ||
       metadata.height > 8192 ||
       (expected &&
@@ -49,7 +49,15 @@ export async function decodeVaultImage(
 }
 
 export async function renderVaultPreview(bytes: Uint8Array, mime: string) {
-  const image = await decodeVaultImage(bytes, mime);
+  return (await renderVaultWebp(bytes, mime))?.data ?? null;
+}
+
+export async function renderVaultWebp(
+  bytes: Uint8Array,
+  mime: string,
+  expected?: { width: number; height: number },
+) {
+  const image = await decodeVaultImage(bytes, mime, expected);
   if (!image) return null;
 
   try {
@@ -57,7 +65,7 @@ export async function renderVaultPreview(bytes: Uint8Array, mime: string) {
       .autoOrient()
       .resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
       .webp({ quality: 82 })
-      .toBuffer();
+      .toBuffer({ resolveWithObject: true });
   } catch {
     return null;
   }

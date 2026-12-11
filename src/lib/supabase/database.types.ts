@@ -1428,6 +1428,7 @@ export type Database = {
           created_by: string | null;
           attested_storage_id: string | null;
           attested_storage_version: string | null;
+          derivative_preset: string | null;
         };
         Insert: {
           id?: string;
@@ -1453,6 +1454,7 @@ export type Database = {
           created_by?: string | null;
           attested_storage_id?: string | null;
           attested_storage_version?: string | null;
+          derivative_preset?: string | null;
         };
         Update: {
           id?: string;
@@ -1478,6 +1480,7 @@ export type Database = {
           created_by?: string | null;
           attested_storage_id?: string | null;
           attested_storage_version?: string | null;
+          derivative_preset?: string | null;
         };
         Relationships: [
           {
@@ -2640,6 +2643,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_vault_derivative_source: {
+        Args: {
+          p_source: string;
+        };
+        Returns: Json;
+      };
       admin_vault_details: {
         Args: {
           p_id: string;
@@ -2676,6 +2685,22 @@ export type Database = {
           p_limit?: number;
         };
         Returns: Json;
+      };
+      admin_vault_register_derivative: {
+        Args: {
+          p_source: string;
+          p_source_object: string;
+          p_source_version: string;
+          p_object: string;
+          p_version: string;
+          p_sha256: string;
+          p_bytes: number;
+          p_width: number;
+          p_height: number;
+          p_issued: number;
+          p_proof: string;
+        };
+        Returns: string;
       };
       admin_vault_rename: {
         Args: {
@@ -2877,6 +2902,12 @@ export type Database = {
           [_ in never]: never;
         };
         Returns: unknown;
+      };
+      vault_derivative_id: {
+        Args: {
+          p_source: string;
+        };
+        Returns: string;
       };
       vault_managed_upload_path: {
         Args: {
@@ -3495,6 +3526,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_vault_derivative_source: {
+        Args: {
+          p_source: string;
+        };
+        Returns: Json;
+      };
       admin_vault_details: {
         Args: {
           p_id: string;
@@ -3531,6 +3568,22 @@ export type Database = {
           p_limit?: number;
         };
         Returns: Json;
+      };
+      admin_vault_register_derivative: {
+        Args: {
+          p_source: string;
+          p_source_object: string;
+          p_source_version: string;
+          p_object: string;
+          p_version: string;
+          p_sha256: string;
+          p_bytes: number;
+          p_width: number;
+          p_height: number;
+          p_issued: number;
+          p_proof: string;
+        };
+        Returns: string;
       };
       admin_vault_rename: {
         Args: {

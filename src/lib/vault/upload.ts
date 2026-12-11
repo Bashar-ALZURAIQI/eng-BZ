@@ -5,7 +5,11 @@ import type { createOwnerClient } from "../owner/client";
 import { attestVaultUpload } from "./attestation";
 import { validateVaultUpload, type VaultIssue, type VaultKind } from "./files";
 import { decodeVaultImage, isVaultImageMime } from "./images";
-import { vaultChecksum, verifyVaultUpload } from "./integrity";
+import {
+  isVaultDuplicate,
+  vaultChecksum,
+  verifyVaultUpload,
+} from "./integrity";
 
 type OwnerClient = ReturnType<typeof createOwnerClient>;
 
@@ -22,15 +26,6 @@ function outcomeFor(code?: string): VaultUploadOutcome {
   if (code === "54000") return { state: "quota" };
   if (code === "23505") return { state: "conflict" };
   return { state: "unavailable" };
-}
-
-function isDuplicate(error: { status?: number; statusCode?: string } | null) {
-  return (
-    error?.status === 409 ||
-    error?.statusCode === "409" ||
-    error?.statusCode === "Duplicate" ||
-    error?.statusCode === "ResourceAlreadyExists"
-  );
 }
 
 export function isVaultUploadId(value: unknown): value is string {
@@ -85,7 +80,7 @@ export async function storeVaultUpload(
     cacheControl: "0",
     upsert: false,
   });
-  if (upload.error && !isDuplicate(upload.error))
+  if (upload.error && !isVaultDuplicate(upload.error))
     return { state: "unavailable" };
 
   const before = await storage.info(path);

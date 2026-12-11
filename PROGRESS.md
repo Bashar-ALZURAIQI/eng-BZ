@@ -49,6 +49,8 @@
 - Resumed at `98c3f9a` and verified [Quality 48853249962](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48853249962). Migration 28 makes finalization require a short-lived server HMAC tied to the active AAL2 session, checked metadata, Storage ID and version. It serializes registration and blocks authenticated replacement or unstaged removal of managed paths. The server reads and hashes stored bytes between two identity checks. PDF uploads now require a valid version line and a final EOF marker, with attachment-only delivery and the existing unavailable malware scan state.
 - The isolated native stack passed all 28 migrations, the exact Storage replacement and replay checks, concurrent finalization and prior Auth, Vault, editorial and portrait regression cases. PGlite database, admin and Vault checks passed. The combined authenticated Chromium Vault and existing Studio exercise passed with the server attestation enabled. Hosted migrations were unchanged during this increment.
 
+- Recovered the unpublished migration 29 increment from `f58a3b3`. The native Chromium exercise confirmed a persisted private WebP draft with transparency and stripped EXIF, matching stored checksum, unchanged original, anonymous denial and fixture cleanup. Explicit review and the full Portrait Studio publication lifecycle remain open.
+
 ## Phase 06.1 — Administrative completeness and runtime integration
 
 ### Latest verification and publication state

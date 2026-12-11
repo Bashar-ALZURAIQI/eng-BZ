@@ -5,8 +5,12 @@ import { VaultReview } from "../../../../../../components/admin/vault-review";
 import { adminRead } from "../../../../../../lib/admin/data";
 import { adminHref, phrase } from "../../../../../../lib/admin/labels";
 import { ownerLocale } from "../../../../../../lib/owner/pages";
-import { renameVaultAsset } from "../../../../../../lib/vault/actions";
+import {
+  generateVaultDerivative,
+  renameVaultAsset,
+} from "../../../../../../lib/vault/actions";
 import { readVaultDetails } from "../../../../../../lib/vault/data";
+import { readVaultDerivativeSource } from "../../../../../../lib/vault/derivatives";
 import {
   formatBytes,
   formatDate,
@@ -30,6 +34,10 @@ export default async function VaultAsset({
   if (!details) notFound();
   const { asset } = details;
   const isImage = asset.mimeType.startsWith("image/");
+  const derivative =
+    isImage && asset.isOriginal && asset.status === "approved"
+      ? await readVaultDerivativeSource(client, asset.id)
+      : null;
   const alt =
     details.translations.find((entry) => entry.locale === locale)?.altText ??
     asset.filename ??
@@ -113,6 +121,65 @@ export default async function VaultAsset({
           </span>
         </div>
       </section>
+
+      {derivative && (
+        <section
+          className="admin-card vault-detail"
+          aria-labelledby="vault-derivative-title"
+        >
+          <h2 id="vault-derivative-title">
+            {phrase(
+              locale,
+              "WebP derivative",
+              "نسخة WebP مشتقة",
+              "WebP türevi",
+            )}
+          </h2>
+          {derivative.registered ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="vault-preview"
+                src={`/api/owner/vault/${derivative.derivativeId}/preview`}
+                alt={phrase(
+                  locale,
+                  "Private derivative preview",
+                  "معاينة خاصة للنسخة المشتقة",
+                  "Özel türev önizlemesi",
+                )}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
+              <a
+                className="ui-link"
+                href={`/api/owner/vault/${derivative.derivativeId}/download`}
+                download
+              >
+                {phrase(
+                  locale,
+                  "Download private derivative",
+                  "تنزيل النسخة المشتقة الخاصة",
+                  "Özel türevi indir",
+                )}
+              </a>
+            </>
+          ) : (
+            <AdminForm
+              action={generateVaultDerivative.bind(null, locale)}
+              locale={locale}
+              submit={phrase(
+                locale,
+                "Generate private WebP",
+                "إنشاء نسخة WebP خاصة",
+                "Özel WebP oluştur",
+              )}
+              secondary
+            >
+              <input type="hidden" name="id" value={asset.id} />
+            </AdminForm>
+          )}
+        </section>
+      )}
 
       <section className="admin-card" aria-labelledby="vault-meta-title">
         <h2 id="vault-meta-title">

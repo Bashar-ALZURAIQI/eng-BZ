@@ -15,6 +15,8 @@ export async function exerciseVaultUpload({
   sql,
 }) {
   const id = randomUUID();
+  const derivativeId = sql(`select app.vault_derivative_id('${id}')`);
+  assert.match(derivativeId, /^[0-9a-f-]{36}$/);
   const bucket = "eng-bz-originals";
   const path = `${ownerId}/${id}.png`;
   const png = (background) =>
@@ -179,6 +181,35 @@ export async function exerciseVaultUpload({
       ),
       "approved:private",
     );
+    await page.getByRole("button", { name: "Generate private WebP" }).click();
+    await expect(
+      page.getByRole("link", { name: "Download private derivative" }),
+    ).toBeVisible();
+    const rendition = await context.request.get(
+      `${origin}/api/owner/vault/${derivativeId}/download`,
+    );
+    assert.equal(rendition.status(), 200);
+    const derivativeBytes = await rendition.body();
+    const derivativeInfo = await sharp(derivativeBytes).metadata();
+    assert.equal(derivativeInfo.format, "webp");
+    assert.equal(derivativeInfo.hasAlpha, true);
+    assert.equal(derivativeInfo.exif, undefined);
+    assert.equal(
+      sql(
+        `select checksum_sha256 from app.media_asset where id='${derivativeId}' and derivative_of='${id}' and status='draft' and visibility='private'`,
+      ),
+      createHash("sha256").update(derivativeBytes).digest("hex"),
+    );
+    assert.equal(
+      (await fetch(`${origin}/api/media/${derivativeId}`)).status,
+      404,
+    );
+    assert.deepEqual(
+      await (
+        await context.request.get(`${origin}/api/owner/vault/${id}/download`)
+      ).body(),
+      original,
+    );
     await page.getByRole("button", { name: "Reject", exact: true }).click();
     await page.getByRole("button", { name: "Confirm rejection" }).click();
     await expect(
@@ -191,10 +222,24 @@ export async function exerciseVaultUpload({
       "draft:private",
     );
   } finally {
+    const renditionPath = `${ownerId}/${derivativeId}.webp`;
+    const removedDerivative = await service.storage
+      .from("eng-bz-public-media")
+      .remove([renditionPath]);
+    assert.ok(
+      !removedDerivative.error,
+      "Remove the synthetic derivative Storage object",
+    );
     const removed = await service.storage.from(bucket).remove([path]);
     assert.ok(!removed.error, "Remove the synthetic Storage object");
     sql(
-      `begin; delete from app.audit_event where entity_id='${id}'; delete from app.media_asset where id='${id}'; commit;`,
+      `begin; delete from app.audit_event where entity_id in ('${id}','${derivativeId}'); delete from app.media_asset where id='${derivativeId}'; delete from app.media_asset where id='${id}'; commit;`,
+    );
+    assert.equal(
+      sql(
+        `select count(*) from storage.objects where bucket_id='eng-bz-public-media' and name='${renditionPath}'`,
+      ),
+      "0",
     );
     assert.equal(
       sql(
@@ -204,6 +249,6 @@ export async function exerciseVaultUpload({
     );
   }
   console.log(
-    "Live AAL2 Vault upload, corrupt rejection, duplicate retries, byte integrity, transparent WebP preview, original download and cleanup passed.",
+    "Live AAL2 Vault upload, corrupt rejection, duplicate retries, byte integrity, private derivative generation, original download and cleanup passed.",
   );
 }
