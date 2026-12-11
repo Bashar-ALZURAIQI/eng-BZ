@@ -21,8 +21,28 @@ function outcomeFor(code?: string): VaultUploadOutcome {
   return { state: "unavailable" };
 }
 
+// Only a rejection with a known SQLSTATE proves the new object was not
+// recorded. Ambiguous failures leave the object in place so a retry can reuse
+// it instead of losing the bytes or deleting another attempt's object.
+const definitiveRejection = new Set([
+  "22023",
+  "42501",
+  "54000",
+  "55000",
+  "P0001",
+]);
+
 function isDuplicate(error: { statusCode?: string } | null) {
   return error?.statusCode === "409";
+}
+
+export function isVaultUploadId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      value,
+    )
+  );
 }
 
 export async function storeVaultUpload(
@@ -32,6 +52,7 @@ export async function storeVaultUpload(
     readonly filename: string;
     readonly declaredMime: string;
     readonly kind: VaultKind;
+    readonly uploadId?: string;
   },
 ): Promise<VaultUploadOutcome> {
   const checked = validateVaultUpload(input);
@@ -41,7 +62,9 @@ export async function storeVaultUpload(
   const current = await client.auth.getUser();
   if (current.error || !current.data.user) return { state: "unavailable" };
 
-  const id = randomUUID();
+  // A caller-supplied id makes retrying the same logical upload idempotent:
+  // the deterministic path is reused and finalize returns the existing row.
+  const id = input.uploadId ?? randomUUID();
   const bucket =
     input.kind === "portrait" ? "eng-bz-portraits" : "eng-bz-originals";
   const path = `${current.data.user.id}/${id}.${file.extension}`;
@@ -68,9 +91,12 @@ export async function storeVaultUpload(
     p_height: file.height ?? undefined,
   });
   if (result.error) {
-    // A fresh object without metadata must not linger. A duplicate path belongs
-    // to an earlier attempt and is never removed here.
-    if (!upload.error) await client.storage.from(bucket).remove([path]);
+    // Remove the object only when this attempt created it and the database
+    // definitively rejected the metadata row. A duplicate path or an unknown
+    // error may belong to a concurrent or earlier attempt and is preserved.
+    if (!upload.error && definitiveRejection.has(result.error.code ?? "")) {
+      await client.storage.from(bucket).remove([path]);
+    }
     return outcomeFor(result.error.code);
   }
   return { state: "uploaded", id: result.data };

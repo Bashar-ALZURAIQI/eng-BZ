@@ -16,6 +16,7 @@ export const modules = [
   ["content", "Content", "المحتوى", "İçerik"],
   ["appearance", "Appearance & motion", "المظهر والحركة", "Görünüm ve hareket"],
   ["portrait", "Portrait", "الصورة الشخصية", "Portre"],
+  ["vault", "Private Vault", "الخزنة الخاصة", "Özel kasa"],
   ["seo", "SEO", "تهيئة البحث", "SEO"],
   ["activity", "Activity", "النشاط", "Etkinlik"],
   ["settings", "Settings", "الإعدادات", "Ayarlar"],
@@ -26,7 +27,6 @@ export function adminHref(locale: Locale, section = "") {
 }
 
 export const futureModules = [
-  ["07", "Private Vault", "الخزنة الخاصة", "Özel kasa"],
   ["08", "CV Studio", "استوديو السيرة الذاتية", "Özgeçmiş stüdyosu"],
   ["09", "Expanded profiles", "الملفات الموسّعة", "Genişletilmiş profiller"],
   [

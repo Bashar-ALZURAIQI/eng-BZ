@@ -32,8 +32,49 @@ const png = randomUUID();
 const pdf = randomUUID();
 const pngPath = `${ownerUser}/${png}.png`;
 const pdfPath = `${ownerUser}/${pdf}.pdf`;
-const checksum = "a".repeat(64);
+const imageChecksum = "a".repeat(64);
 const pdfChecksum = "b".repeat(64);
+const extensions = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "application/pdf": "pdf",
+};
+
+// The managed Storage service creates the object before the server finalizes
+// metadata. This helper mirrors the exact owner, path, size and MIME values.
+async function putObject({
+  id = png,
+  bucket = "eng-bz-originals",
+  mime = "image/png",
+  size = 1024,
+  owner = ownerUser,
+  metadataMime = mime,
+} = {}) {
+  await as("postgres");
+  await db.query(
+    `insert into storage.objects (bucket_id,name,owner,metadata)
+     values ($1,$2,$3,$4::jsonb)`,
+    [
+      bucket,
+      `${ownerUser}/${id}.${extensions[mime]}`,
+      owner,
+      JSON.stringify({ size, mimetype: metadataMime }),
+    ],
+  );
+  await as("authenticated", ownerUser, "aal2");
+}
+
+async function dropObjects(ids) {
+  await as("postgres");
+  await db.query(
+    `delete from storage.objects
+     where bucket_id in ('eng-bz-originals','eng-bz-portraits')
+       and name like any ($1::text[])`,
+    [ids.map((id) => `${ownerUser}/${id}.%`)],
+  );
+  await as("authenticated", ownerUser, "aal2");
+}
 
 function create(args = {}) {
   const values = {
@@ -43,7 +84,7 @@ function create(args = {}) {
     p_object_path: pngPath,
     p_mime_type: "image/png",
     p_byte_size: 1024,
-    p_checksum_sha256: checksum,
+    p_checksum_sha256: imageChecksum,
     p_original_filename: "synthetic-diagram.png",
     p_width: 320,
     p_height: 240,
@@ -66,6 +107,24 @@ function create(args = {}) {
       values.p_height,
     ],
   );
+}
+
+function emptyUsage() {
+  return {
+    bytes: 0,
+    files: 0,
+    softBytes: 734003200,
+    hardBytes: 838860800,
+    softFiles: 600,
+    hardFiles: 700,
+    storageBytes: 0,
+    storageFiles: 0,
+    pendingBytes: 0,
+    pendingFiles: 0,
+    orphanBytes: 0,
+    orphanFiles: 0,
+    buckets: [],
+  };
 }
 
 try {
@@ -100,27 +159,25 @@ try {
   await as("authenticated", stranger, "aal2");
   assert.equal(await one("select public.admin_vault_usage() result"), null);
   await assert.rejects(() => create(), { code: "42501" });
-
-  await as("authenticated", ownerUser, "aal2");
-  assert.deepEqual(await one("select public.admin_vault_usage() result"), {
-    bytes: 0,
-    files: 0,
-    softBytes: 734003200,
-    hardBytes: 838860800,
-    softFiles: 600,
-    hardFiles: 700,
-    buckets: [],
+  await assert.rejects(() => one("select public.admin_vault_list() result"), {
+    code: "42501",
   });
 
+  await as("authenticated", ownerUser, "aal2");
+  assert.deepEqual(
+    await one("select public.admin_vault_usage() result"),
+    emptyUsage(),
+  );
+
+  await putObject();
   assert.equal(await create(), png);
   assert.equal(await create(), png, "idempotent retry keeps the same asset");
   assert.deepEqual(await one("select public.admin_vault_usage() result"), {
+    ...emptyUsage(),
     bytes: 1024,
     files: 1,
-    softBytes: 734003200,
-    hardBytes: 838860800,
-    softFiles: 600,
-    hardFiles: 700,
+    storageBytes: 1024,
+    storageFiles: 1,
     buckets: [{ bucket: "eng-bz-originals", bytes: 1024, files: 1 }],
   });
   const stored = await db.query(
@@ -143,6 +200,53 @@ try {
     ),
     1,
   );
+
+  // Finalization must prove the object belongs to the live uploader and that
+  // its size and MIME type match, not merely that a path string was sent.
+  const wrongSize = randomUUID();
+  await putObject({ id: wrongSize, size: 2048 });
+  await assert.rejects(
+    () =>
+      create({
+        p_id: wrongSize,
+        p_object_path: `${ownerUser}/${wrongSize}.png`,
+        p_checksum_sha256: "9".repeat(64),
+      }),
+    { code: "P0001" },
+  );
+  const wrongOwner = randomUUID();
+  await putObject({ id: wrongOwner, owner: stranger });
+  await assert.rejects(
+    () =>
+      create({
+        p_id: wrongOwner,
+        p_object_path: `${ownerUser}/${wrongOwner}.png`,
+        p_checksum_sha256: "9".repeat(64),
+      }),
+    { code: "P0001" },
+  );
+  const wrongMime = randomUUID();
+  await putObject({ id: wrongMime, metadataMime: "image/jpeg" });
+  await assert.rejects(
+    () =>
+      create({
+        p_id: wrongMime,
+        p_object_path: `${ownerUser}/${wrongMime}.png`,
+        p_checksum_sha256: "9".repeat(64),
+      }),
+    { code: "P0001" },
+  );
+  const missingObject = randomUUID();
+  await assert.rejects(
+    () =>
+      create({
+        p_id: missingObject,
+        p_object_path: `${ownerUser}/${missingObject}.png`,
+        p_checksum_sha256: "9".repeat(64),
+      }),
+    { code: "P0001" },
+  );
+  await dropObjects([wrongSize, wrongOwner, wrongMime]);
 
   await as("anon");
   assert.equal(
@@ -189,6 +293,11 @@ try {
     code: "22023",
   });
 
+  await putObject({
+    id: pdf,
+    mime: "application/pdf",
+    size: 2048,
+  });
   assert.equal(
     await create({
       p_id: pdf,
@@ -220,6 +329,123 @@ try {
     { code: "22023" },
   );
 
+  // Vault listing, search, details, rename and review are owner-only.
+  const list = await one(
+    "select public.admin_vault_list('synthetic-diagram','','','','newest',0,20) result",
+  );
+  assert.equal(list.total, 1);
+  assert.equal(list.records[0].filename, "synthetic-diagram.png");
+  assert.equal(list.records[0].scanState, "unavailable");
+  assert.equal(list.records[0].attachments, 0);
+
+  const all = await one("select public.admin_vault_list() result");
+  assert.equal(all.total, 2);
+  assert.ok(!JSON.stringify(all).includes("object_path"));
+  assert.ok(!JSON.stringify(all).includes("bucket"));
+  await assert.rejects(
+    () => one("select public.admin_vault_list('','','','','sideways') result"),
+    { code: "22023" },
+  );
+
+  const details = await one("select public.admin_vault_details($1) result", [
+    png,
+  ]);
+  assert.equal(details.asset.filename, "synthetic-diagram.png");
+  assert.equal(details.asset.visibility, "private");
+  assert.equal(details.asset.validationState, "validated");
+  assert.deepEqual(details.translations, []);
+  assert.deepEqual(details.dependencies, {
+    content: 0,
+    documents: 0,
+    shares: 0,
+    portraitOriginal: 0,
+    portraitDerivative: 0,
+  });
+
+  let updatedAt = (
+    await db.query("select updated_at from app.media_asset where id=$1", [png])
+  ).rows[0].updated_at;
+  await as("authenticated", ownerUser, "aal2");
+  await assert.rejects(
+    () =>
+      one(
+        "select public.admin_vault_rename($1,'stale.png','2000-01-01T00:00:00Z') result",
+        [png],
+      ),
+    { code: "40001" },
+  );
+  const renamed = await one(
+    "select public.admin_vault_rename($1,'renamed-diagram.png',$2) result",
+    [png, updatedAt],
+  );
+  assert.ok(renamed.updatedAt);
+  updatedAt = renamed.updatedAt;
+  assert.equal(
+    await one(
+      "select original_filename result from app.media_asset where id=$1",
+      [png],
+    ),
+    "renamed-diagram.png",
+  );
+
+  const approved = await one(
+    "select public.admin_vault_review($1,'approve',$2) result",
+    [png, updatedAt],
+  );
+  assert.equal(approved.status, "approved");
+  assert.equal(approved.validationState, "validated");
+  assert.equal(
+    await one(
+      "select visibility::text result from app.media_asset where id=$1",
+      [png],
+    ),
+    "private",
+  );
+
+  const rejected = await one(
+    "select public.admin_vault_review($1,'reject',$2) result",
+    [png, approved.updatedAt],
+  );
+  assert.equal(rejected.status, "draft");
+  assert.equal(rejected.validationState, "rejected");
+  assert.deepEqual(
+    await one(
+      "select jsonb_build_object('approved_at', approved_at, 'approved_by', approved_by) result from app.media_asset where id=$1",
+      [png],
+    ),
+    { approved_at: null, approved_by: null },
+  );
+  assert.equal(
+    await one(
+      "select count(*)::int result from app.audit_event where entity_id=$1 and action in ('vault.update','vault.approve','vault.reject')",
+      [png],
+    ),
+    3,
+  );
+  await assert.rejects(
+    () =>
+      one("select public.admin_vault_review($1,'maybe',$2) result", [
+        png,
+        rejected.updatedAt,
+      ]),
+    { code: "22023" },
+  );
+
+  await as("postgres");
+  await db.query(
+    "update app.media_asset set validation_state='deletion_pending' where id=$1",
+    [pdf],
+  );
+  await as("authenticated", ownerUser, "aal2");
+  await assert.rejects(
+    () =>
+      one("select public.admin_vault_rename($1,'late.pdf',$2) result", [
+        pdf,
+        updatedAt,
+      ]),
+    { code: "55000" },
+  );
+
   await as("postgres");
   await db.query(
     "update app.site_setting set value='true'::jsonb where key='admin_maintenance_mode'",
@@ -243,8 +469,8 @@ try {
   await db.query("update app.media_asset set byte_size=838860800 where id=$1", [
     png,
   ]);
-  await as("authenticated", ownerUser, "aal2");
   const overflowing = randomUUID();
+  await putObject({ id: overflowing });
   await assert.rejects(
     () =>
       create({
@@ -255,22 +481,27 @@ try {
     { code: "54000" },
   );
 
+  // A rejected finalize leaves a real orphaned object. Usage must count it so
+  // storage budgets never hide uploads that lack metadata.
+  await as("authenticated", ownerUser, "aal2");
+  const usageWithOrphan = await one("select public.admin_vault_usage() result");
+  assert.equal(usageWithOrphan.orphanFiles, 1);
+  assert.equal(usageWithOrphan.orphanBytes, 1024);
+
   await as("postgres");
   await db.query("update app.media_asset set byte_size=1024 where id=$1", [
     png,
   ]);
-  await db.query(
-    "update app.media_asset set validation_state='deletion_pending' where id=$1",
-    [pdf],
-  );
   await as("authenticated", ownerUser, "aal2");
+  await dropObjects([overflowing]);
   assert.deepEqual(await one("select public.admin_vault_usage() result"), {
+    ...emptyUsage(),
     bytes: 1024,
     files: 1,
-    softBytes: 734003200,
-    hardBytes: 838860800,
-    softFiles: 600,
-    hardFiles: 700,
+    storageBytes: 3072,
+    storageFiles: 2,
+    pendingBytes: 2048,
+    pendingFiles: 1,
     buckets: [{ bucket: "eng-bz-originals", bytes: 1024, files: 1 }],
   });
 
@@ -300,7 +531,7 @@ try {
   await db.query("delete from app.media_asset where id=$1", [pendingId]);
 
   console.log(
-    "Vault SQL verified AAL2/owner isolation, private originals, idempotent finalize, path/format/size/quota rejection, maintenance and audit.",
+    "Vault SQL verified AAL2/owner isolation, storage-backed finalize, private originals, list/details/rename/review, orphan-aware budgets, path/format/size rejection, maintenance and audit.",
   );
 } finally {
   await db.close();

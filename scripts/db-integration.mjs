@@ -630,11 +630,126 @@ assert.equal(
   ),
   vaultAsset,
 );
-for (const reader of [anonymous, unrelated.client])
+const vaultList = checked(
+  await owner.client.rpc("admin_vault_list", {
+    p_query: "synthetic-vault",
+    p_kind: "",
+    p_status: "",
+    p_validation: "",
+    p_sort: "newest",
+    p_offset: 0,
+    p_limit: 20,
+  }),
+  "vault list",
+);
+assert.ok(
+  vaultList.records.some((record) => record.id === vaultAsset),
+  "vault list returns the finalized asset",
+);
+assert.ok(!JSON.stringify(vaultList).includes(vaultPath));
+const vaultDelivery = checked(
+  await owner.client.rpc("admin_vault_delivery", { p_id: vaultAsset }),
+  "vault delivery",
+);
+assert.equal(vaultDelivery.bucket, vaultBucket);
+assert.equal(vaultDelivery.path, vaultPath);
+assert.equal(vaultDelivery.mimeType, "image/png");
+const deliveredVault = checked(
+  await owner.client.storage.from(vaultBucket).download(vaultPath),
+  "vault delivery download",
+);
+assert.equal(deliveredVault.size, vaultImage.length);
+const vaultDetails = checked(
+  await owner.client.rpc("admin_vault_details", { p_id: vaultAsset }),
+  "vault details",
+);
+assert.equal(vaultDetails.asset.filename, "synthetic-vault.png");
+assert.equal(vaultDetails.asset.scanState, "unavailable");
+const renamedVault = checked(
+  await owner.client.rpc("admin_vault_rename", {
+    p_id: vaultAsset,
+    p_filename: "renamed-vault.png",
+    p_expected_updated_at: vaultDetails.asset.updatedAt,
+  }),
+  "vault rename",
+);
+const approvedVault = checked(
+  await owner.client.rpc("admin_vault_review", {
+    p_id: vaultAsset,
+    p_decision: "approve",
+    p_expected_updated_at: renamedVault.updatedAt,
+  }),
+  "vault approve",
+);
+assert.equal(approvedVault.status, "approved");
+const rejectedVault = checked(
+  await owner.client.rpc("admin_vault_review", {
+    p_id: vaultAsset,
+    p_decision: "reject",
+    p_expected_updated_at: approvedVault.updatedAt,
+  }),
+  "vault reject",
+);
+assert.equal(rejectedVault.status, "draft");
+assert.equal(rejectedVault.validationState, "rejected");
+const staleVault = await owner.client.rpc("admin_vault_review", {
+  p_id: vaultAsset,
+  p_decision: "approve",
+  p_expected_updated_at: vaultDetails.asset.updatedAt,
+});
+assert.equal(staleVault.error?.code, "40001");
+const mismatched = randomUUID();
+const mismatchedPath = `${owner.id}/${mismatched}.png`;
+checked(
+  await owner.client.storage
+    .from(vaultBucket)
+    .upload(mismatchedPath, vaultImage, {
+      contentType: "image/png",
+      cacheControl: "0",
+    }),
+  "upload mismatched synthetic object",
+);
+const mismatchVault = await owner.client.rpc(
+  "admin_vault_create_asset",
+  vaultArgs({
+    p_id: mismatched,
+    p_object_path: mismatchedPath,
+    p_byte_size: vaultImage.length + 1,
+    p_checksum_sha256: "f".repeat(64),
+  }),
+);
+assert.equal(mismatchVault.error?.code, "P0001");
+checked(
+  await owner.client.storage.from(vaultBucket).remove([mismatchedPath]),
+  "remove mismatched synthetic object",
+);
+for (const reader of [anonymous, unrelated.client]) {
   assert.ok(
     (await reader.storage.from(vaultBucket).download(vaultPath)).error,
     "vault original denied",
   );
+  for (const rpc of [
+    "admin_vault_list",
+    "admin_vault_details",
+    "admin_vault_delivery",
+  ]) {
+    const denied = await reader.rpc(
+      rpc,
+      rpc === "admin_vault_list"
+        ? {
+            p_query: "",
+            p_kind: "",
+            p_status: "",
+            p_validation: "",
+            p_sort: "newest",
+            p_offset: 0,
+            p_limit: 20,
+          }
+        : { p_id: vaultAsset },
+    );
+    assert.equal(denied.error?.code, "42501", `${rpc} denied`);
+  }
+}
 assert.deepEqual(
   checked(
     await anonymous.from("public_media").select("id").eq("id", vaultAsset),
@@ -690,7 +805,7 @@ checked(
   "remove synthetic vault object",
 );
 console.log(
-  "Vault upload, idempotent finalize, AAL1/unrelated/anonymous denial and private originality passed.",
+  "Vault upload, idempotent finalize, list/details/rename/review, delivery lookup, AAL1/unrelated/anonymous denial and private originality passed.",
 );
 
 const adminCreated = {

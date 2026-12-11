@@ -1,9 +1,10 @@
 # Phase 07 — Private Vault, secure assets and controlled sharing
 
 Status: implementation baseline. The owner accepted Phase 06.1 and authorized
-Phase 07. This document is the Phase 07.01 architecture and threat model. It
-reuses the Phase 04–06.1 database, Storage, authorization and Admin Command
-Center contracts; it does not introduce a second media or document system.
+Phase 07. This document is the Phase 07.01 architecture and threat model, updated
+with the verified 07.02 upload pipeline and 07.03 review interface. It reuses the
+Phase 04–06.1 database, Storage, authorization and Admin Command Center
+contracts; it does not introduce a second media or document system.
 
 Related requirements: VAULT-01, VAULT-02, PRIV-01, PRIV-02, POR-04, POR-05,
 POR-06, ADM-02, AUTH-01, SEC-03, PUB-04. All 67 requirement IDs remain in
@@ -85,14 +86,17 @@ owner/AAL2/live-session gate and the four visibility modes.
 ## 4. File policy
 
 The pipeline validates the filename, declared MIME, actual signature, derived
-extension, size, decoding and dimensions. Browser values are never trusted.
+extension, size and bounded header-derived image dimensions. Full image decoding
+and derivative generation belong to 07.04, so this increment does not claim
+decompression protection beyond the byte and dimension limits. Browser values
+are never trusted.
 
 | Format | Accepted MIME     | Signature check                 | Application maximum | Dimensions / structure                         |
 | ------ | ----------------- | ------------------------------- | ------------------- | ---------------------------------------------- |
 | PDF    | `application/pdf` | `%PDF-` header, bounded trailer | 20 MiB              | Valid header, no encrypted/executable delivery |
-| JPEG   | `image/jpeg`      | `FF D8 FF`                      | 10 MiB              | Decodable, 16–8192 px per side                 |
-| PNG    | `image/png`       | `89 50 4E 47 0D 0A 1A 0A`       | 15 MiB              | Decodable, 16–8192 px per side                 |
-| WebP   | `image/webp`      | `RIFF....WEBP`                  | 10 MiB              | Decodable, 16–8192 px per side                 |
+| JPEG   | `image/jpeg`      | `FF D8 FF`                      | 10 MiB              | Header dimensions, 16–8192 px per side         |
+| PNG    | `image/png`       | `89 50 4E 47 0D 0A 1A 0A`       | 15 MiB              | Header dimensions, 16–8192 px per side         |
+| WebP   | `image/webp`      | `RIFF....WEBP`                  | 10 MiB              | Header dimensions, 16–8192 px per side         |
 
 Rejected by default: SVG, HTML, XML, JavaScript, executables/scripts, archives
 (ZIP/RAR/7z), office macro formats, TIFF, HEIC/HEIF, AVIF uploads, animated
@@ -108,7 +112,9 @@ Storage bucket limits remain the existing `eng-bz-originals` 25 MiB,
 ## 5. Quotas and safety budgets
 
 Application quotas are calculated from `sum(media_asset.byte_size)` for
-non-deleted rows, never from client claims:
+non-deleted rows, never from client claims. Finalization also compares the
+Storage-object total for both private buckets, so orphaned objects and
+incomplete deletions cannot hide outside the budget:
 
 - Soft warning at 700 MiB total and 600 files.
 - Hard application block at 800 MiB total, leaving provider headroom for
@@ -129,18 +135,23 @@ purchased automatically.
 1. **Preflight (server):** authenticate owner/AAL2/session, trusted origin,
    size limit, quota check, declared MIME and extension checks, CSRF-safe
    request.
-2. **Staging:** read a bounded byte buffer, compute SHA-256, verify the actual
-   signature, parse bounded image dimensions/decoding, reject unsafe content.
+2. **Staging:** stream the request body with a real byte ceiling (Content-Length
+   is advisory only), then compute SHA-256, verify the actual signature, parse
+   bounded header-derived image dimensions and reject unsafe content. The
+   UI-generated upload UUID is reused on retry so the same logical upload stays
+   idempotent.
 3. **Object write:** generate an opaque path
    `{auth-user-id}/{uuid}.{derived-extension}` in the correct private bucket.
    The folder is the live Supabase Auth user id because Storage policies key on
    `auth.uid()`; it is not the application `owner_account` id. The asset UUID is
    generated before upload; retries reuse it.
-4. **Metadata finalize:** insert `media_asset` as `status = draft`,
-   `validation_state = validated`, `is_original = true`, private visibility,
-   with checksum, size, MIME, dimensions and display filename. If the metadata
-   write fails, the staged object is removed or marked orphaned by a bounded
-   sweep.
+4. **Metadata finalize:** prove the Storage object exists with the same bucket,
+   path, owning Auth user, byte size and MIME type, then insert `media_asset` as
+   `status = draft`, `validation_state = validated`, `is_original = true`,
+   private visibility, with checksum, size, MIME, dimensions and display
+   filename. A definitive rejection removes only an object created by this
+   attempt; duplicate paths and ambiguous failures are preserved for retry, and
+   orphaned objects remain visible in usage.
 5. **Review:** owner approves or rejects in the Vault. Approval records
    `approved_at`, `approved_by` and an audit event. Rejection/archival never
    exposes the object.
@@ -265,8 +276,8 @@ recipient personal data beyond a hash.
 
 ## 13. Planned schema changes (focused forward migrations)
 
-No applied migration is edited. The initial Phase 07 migration adds only what
-the UI and lifecycle need, without duplicating existing tables:
+No applied migration is edited. Migrations 25 and 26 add only what the UI and
+lifecycle need, without duplicating existing tables:
 
 - `app.media_asset.original_filename text` (display-only, sanitized, bounded).
 - `app.media_asset.validation_state text` with `pending`, `validated`,
@@ -275,13 +286,17 @@ the UI and lifecycle need, without duplicating existing tables:
   `scanned_clean` (default `not_scanned`; no value is claimed without a real
   scanner).
 - `app.media_asset.created_by uuid` referencing `app.owner_account`.
-- Optional indexes for Vault search/filter and `content_media` lookups.
-- Owner RPCs for vault listing/details, upload finalize, approve/reject,
-  metadata rename, archive/restore, derivative registration, dependency
-  inspection, staged delete, share create/list/revoke and usage statistics.
-- Share creation/registration RPC validates restricted document and approved
-  restricted media; hashes are computed outside the database, so plaintext
-  tokens never reach PostgreSQL logs.
+- Vault path-shape constraint and search/filter indexes.
+- `app.admin_vault_create_asset`, `admin_vault_list`, `admin_vault_details`,
+  `admin_vault_delivery`, `admin_vault_rename`, `admin_vault_review` and the
+  owner-only `admin_vault_usage` projection, each with thin `public`
+  `security invoker` wrappers.
+- Later focused migrations add archive/restore, derivative registration,
+  dependency inspection, staged delete and share create/list/revoke.
+
+Share creation still validates restricted document and approved restricted
+media; hashes are computed outside the database, so plaintext tokens never reach
+PostgreSQL logs.
 
 The existing `share_link.document_id` contract is preserved; shareable assets
 are represented by a `document` row (kind `asset`), so no parallel share table
@@ -297,10 +312,15 @@ Focused automated tests:
 - PGlite `db:verify` / `db:verify:admin`: migration replay, RLS, function
   privileges, validation states, archive/restore, dependency-blocked delete,
   staged delete and share creation constraints.
+- `db:verify:vault`: storage-backed finalize, mismatched owner/size/MIME and
+  missing-object rejection, list/search/sort validation, details/rename/review,
+  orphan-aware budgets, filename constraints and audit rows.
 - Native `db:integration`: real Auth owner, AAL1 denial, AAL2 upload, private
-  original denial, anonymous/unrelated denial, approved derivative delivery,
-  publication/withdrawal, share expiry/revocation/limits, concurrent
-  redemption, deletion dependencies and cleanup.
+  original denial, anonymous/unrelated denial, storage-backed finalize,
+  list/details/rename/review, owner-only delivery lookup with byte comparison,
+  approved derivative delivery, publication/withdrawal, share
+  expiry/revocation/limits, concurrent redemption, deletion dependencies and
+  cleanup.
 - Hosted `db:hosted` (read-only by default; `--exercise` only with synthetic
   data and the isolated profile): schema parity, policies, advisors and
   cleanup.

@@ -2628,6 +2628,46 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_vault_delivery: {
+        Args: {
+          p_id: string;
+        };
+        Returns: Json;
+      };
+      admin_vault_details: {
+        Args: {
+          p_id: string;
+        };
+        Returns: Json;
+      };
+      admin_vault_list: {
+        Args: {
+          p_query?: string;
+          p_kind?: string;
+          p_status?: string;
+          p_validation?: string;
+          p_sort?: string;
+          p_offset?: number;
+          p_limit?: number;
+        };
+        Returns: Json;
+      };
+      admin_vault_rename: {
+        Args: {
+          p_id: string;
+          p_filename: string;
+          p_expected_updated_at: string;
+        };
+        Returns: Json;
+      };
+      admin_vault_review: {
+        Args: {
+          p_id: string;
+          p_decision: string;
+          p_expected_updated_at: string;
+        };
+        Returns: Json;
+      };
       assert_content_kind: {
         Args: {
           [_ in never]: never;
@@ -3416,6 +3456,46 @@ export type Database = {
           p_height?: number;
         };
         Returns: string;
+      };
+      admin_vault_delivery: {
+        Args: {
+          p_id: string;
+        };
+        Returns: Json;
+      };
+      admin_vault_details: {
+        Args: {
+          p_id: string;
+        };
+        Returns: Json;
+      };
+      admin_vault_list: {
+        Args: {
+          p_query?: string;
+          p_kind?: string;
+          p_status?: string;
+          p_validation?: string;
+          p_sort?: string;
+          p_offset?: number;
+          p_limit?: number;
+        };
+        Returns: Json;
+      };
+      admin_vault_rename: {
+        Args: {
+          p_id: string;
+          p_filename: string;
+          p_expected_updated_at: string;
+        };
+        Returns: Json;
+      };
+      admin_vault_review: {
+        Args: {
+          p_id: string;
+          p_decision: string;
+          p_expected_updated_at: string;
+        };
+        Returns: Json;
       };
       admin_vault_usage: {
         Args: {

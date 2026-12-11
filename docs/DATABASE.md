@@ -100,6 +100,7 @@ The local verification harness creates minimal stand-ins for `auth.uid()` and th
 | 23    | `20261209031124_admin_editorial.sql`                     | Editorial drafts, shared metadata, revision-aware review and guarded mutations                                   |
 | 24    | `20261209031126_admin_studios.sql`                       | Versioned studios, portrait bindings, assets, activity and maintenance                                           |
 | 25    | `20261210120000_vault_upload.sql`                        | Phase 07 Vault originals: signature-backed format guard, private draft metadata, quota-scoped finalize and usage |
+| 26    | `20261210130000_vault_review.sql`                        | Storage-backed finalize, Vault list/details/rename/review, delivery lookup and orphan-aware budgets              |
 
 ## Schema dictionary
 
@@ -140,7 +141,9 @@ Public views join the item, its publication revision and its translation. The tr
 
 Phase 07 keeps private originals in `eng-bz-originals`/`eng-bz-portraits` and only records metadata through `app.admin_vault_create_asset`. The database re-checks the derived extension, the server-generated path `{auth.uid()}/{asset-uuid}.{extension}`, the MIME/kind pairing, per-format byte limits, image dimensions, the SHA-256 checksum shape and a sanitized display filename. A row starts as `draft`, `private`, `is_original = true` and `validation_state = 'validated'`; approval, derivatives and publication remain separate owner actions, so an upload can never publish itself.
 
-Finalization is idempotent for the same actor, path and checksum and returns the existing asset id; a conflicting retry raises `23505`. Quota decisions take `pg_advisory_xact_lock` before summing `media_asset` bytes and files, so concurrent uploads cannot overshoot the 800 MiB/700 file ceiling; `deletion_pending` rows are excluded from both usage and quota. `public.admin_vault_usage()` is a `security_invoker` projection that returns `null` for non-owners. `scan_state = 'unavailable'` records honestly that no malware scanner exists; signature and dimension checks are not scanning.
+Finalization is idempotent for the same actor, path and checksum and returns the existing asset id; a conflicting retry raises `23505`. Before writing metadata it re-reads `storage.objects` and requires the exact bucket, path, owning live Auth user, byte size and MIME type, so a fabricated path or mismatched object cannot create a row. Quota decisions take `pg_advisory_xact_lock` and compare both non-deleted metadata bytes/files and the real Storage-object totals for `eng-bz-originals`/`eng-bz-portraits`; orphaned objects and `deletion_pending` rows therefore remain inside the 800 MiB/700 file ceiling. `public.admin_vault_usage()` is a `security_invoker` projection that returns `null` for non-owners and reports live, pending-deletion, storage and orphan totals.
+
+`public.admin_vault_list()` supports bounded search, kind/status/validation filters, newest/oldest/largest/name sorting and pagination without returning bucket or object paths. `admin_vault_details()` returns review metadata and dependency counts, `admin_vault_rename()` is timestamp-checked, `admin_vault_review()` approves or rejects without changing visibility, and `admin_vault_delivery()` resolves one object only for an AAL2 owner so the server can stream it. Delivery is attachment-only for PDFs; no signed URL or path appears in a response. `scan_state = 'unavailable'` records honestly that no malware scanner exists; signature, size and dimension checks are not scanning.
 
 ## Grants, RLS and storage
 
