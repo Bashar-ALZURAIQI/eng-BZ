@@ -1,5 +1,9 @@
 # Progress
 
+## Phase 08 — Professional CV Studio
+
+- The owner accepted Phase 07 and authorized Phase 08. The starting revision is `e03f8a4`, with 41 migrations in the preserved native stack. The first increment defines the canonical data, rendering, security and verification plan in [CV Studio](docs/CV_STUDIO.md).
+
 ## Phase 07 — Private Vault, secure assets and controlled sharing
 
 - Recovered unpublished lifecycle, inventory and PDF rendition work from `8252ca1`. The native ledger already contained all 38 migrations. Native integration and all three database verification suites passed the recovered work. The recovered PDF authoring path and its review and restricted-share creation are verified locally. Public PDF attachment authorization and hosted parity remain open.

@@ -4,6 +4,8 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+- Phase 08 is authorized. Codex verified clean local and remote main at `e03f8a4` and the isolated native ledger at 41. The [CV Studio architecture](docs/CV_STUDIO.md) is the first increment. The next increment implements the forward CV versioning and authorization contracts.
+
 - Native and verified personal hosted migration histories now match at 41. Hosted integration verified HMAC finalization and prepared PDF registration, restricted download through the scoped server fallback, original denial, grant revocation, editorial concurrency, portrait withdrawal, session revocation and clean fixture removal. Clean-state Security and Health Advisors reported zero issues. Performance reported one multiple-permissive-policies warning. The existing Free-plan Auth leaked-password warning appeared while synthetic accounts were active.
 - Full native integration and Chromium passed on migration 41. Chromium exercised real Vault and PDF preparation, Portrait Studio and editorial regressions, restricted sharing, archive/restore and permanent deletion with a fresh authenticator challenge. The native suite verified removal of its Auth, asset and Storage fixtures. The isolated signing and Storage settings were saved encrypted outside Git. The service was not deployed. See [Arabic owner handover](docs/PHASE_07_OWNER_AR.md).
 - The first recovered commit's [Quality run](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48938951360) detected stale generated types. The regenerated types passed [Quality 48940076489](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48940076489) on `c406fb5`.
