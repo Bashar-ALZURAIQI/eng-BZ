@@ -1,5 +1,16 @@
 # Deployment
 
+## CV PDF runtime
+
+Phase 08 PDF generation needs a Node.js server process with the pinned
+Playwright Chromium executable, its system libraries, and readable Inter and
+Cairo font package assets. Keep the browser revision aligned with the lockfile
+and test actual A4 export in the candidate runtime. The renderer uses an
+isolated browser context with JavaScript disabled and network requests blocked.
+The existing Vault processing secret is required to register private exports
+in Supabase. The optional wording model requires an independently configured
+offline loopback service. [CV Studio](CV_STUDIO.md).
+
 The Phase 00 deliverable is the local preview and public GitHub source under `Bashar-ALZURAIQI/eng-BZ` on `main`. GitHub Actions verifies source quality. Preview pages use noindex until explicitly released.
 
 For Phase 14, verify a Node-compatible Next.js runtime for the owner proxy and server actions, an exact `ENG_BZ_AUTH_ORIGIN`, unmodified `Set-Cookie` headers, and shared-cache bypass for `/api/owner/*` and each localized `/owner` route. Keep `ENG_BZ_AUTH_LOCAL` off in every hosted runtime. Rehearse sign-in, refresh, TOTP, private responses, HSTS and ingress throttling on the selected provider before changing public DNS. Callback URLs require separate validation if any email-based recovery flow is added. [Owner runtime contract](OWNER_AUTH.md#runtime-and-sessions).

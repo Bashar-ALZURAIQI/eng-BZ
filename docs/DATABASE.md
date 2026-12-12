@@ -211,3 +211,11 @@ The hosted synthetic exercise (`npm run db:hosted -- --exercise`) verified Postg
 ## Backup and recovery
 
 Publication and audit writes are transactional. `backup_record` tracks full, schema, content and media backups with status and checksums. Restore uses the ordered migrations, then a verified backup, then the publication pointers. Both the accepted Phase 03.3 appearance baseline and the Phase 04 non-indexable SEO baseline are stored as code-level JSON contracts and published initial database revisions, so they can be restored atomically at any time. A real backup and restore drill remains pending with the verified remote project.
+
+## CV Studio migrations 42–48
+
+The CV contracts pin reviewed content and a private Storage object to an
+immutable approved revision. Live active-owner AAL2 governs authoring and
+download. The quota lock serializes export registration. Restricted sharing
+reuses Vault grants, and public verification returns only whether an opt-in
+code and checksum match. Confirmed native and hosted migration parity is 48.

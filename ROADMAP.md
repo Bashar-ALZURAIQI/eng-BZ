@@ -39,7 +39,7 @@ the push; see
 upload/processing, unsupported portrait audiences, physical-device review,
 Lighthouse remeasurement, deployment and indexing remain outside this phase.
 
-Phase 07 is owner-authorized and in progress. The architecture and threat
+The owner accepted Phase 07 and authorized Phase 08. The architecture and threat
 model are documented in
 [PHASE_07_PRIVATE_VAULT.md](docs/PHASE_07_PRIVATE_VAULT.md); it reuses the
 existing media, document, share-link, Storage and owner-authorization
@@ -54,5 +54,6 @@ and Storage verified generated portrait renditions, revision-bound attachments
 and withdrawal. Native verification covers restricted WebP and PDF delivery,
 prepared PDF renditions, archive and restore, dependency-aware deletion, and
 orphan reconciliation across the five buckets. Native and hosted migration
-histories match at 41. Phase 07 is ready for owner acceptance. See the
+histories match at 41. Phase 07 acceptance is recorded. See the
 [Arabic owner handover](docs/PHASE_07_OWNER_AR.md) and [verification record](PROGRESS.md).
+Phase 08 implements localized CV drafting, review, versioning, six templates, private PDF export, restricted sharing and revocable verification. The known PDF reader differences and offline wording provider boundary are documented in the [Arabic owner guide](docs/PHASE_08_OWNER_AR.md) and [verification record](PROGRESS.md).

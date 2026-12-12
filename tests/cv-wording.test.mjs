@@ -14,6 +14,14 @@ test("wording keeps dates, identities and claims in order", async () => {
   assert(!preservesCvWords(text, "Deniz Örnek 2025 çalıştı."));
   assert(!preservesCvWords(text, "Deniz Örnek 2024 yönetici olarak çalıştı."));
   assert(!preservesCvWords("عملت في ٢٠٢٤", "عملت في ٢٠٢٥"));
+  assert(!preservesCvWords("Load −2.5 kN.", "Load +2.5 kN."));
+  assert(!preservesCvWords("Budget €2,500.", "Budget $2,500."));
+  assert(!preservesCvWords("From 2022–2024.", "From 2022/2024."));
+  assert(!preservesCvWords("Dial extension #42.", "Dial extension 42."));
+  assert(!preservesCvWords("Use C++ and F#.", "Use C and F."));
+  assert(
+    !preservesCvWords("Keep alice@example.com.", "Keep alice@example.org."),
+  );
 });
 
 test("local provider refuses remote models and altered facts", async () => {

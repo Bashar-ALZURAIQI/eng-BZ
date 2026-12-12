@@ -2,6 +2,9 @@
 
 ## Phase 08 — Professional CV Studio
 
+- Recovery verified `787ab18` on canonical main and preserved the sole unpublished test change. The authorized hosted dry-run and apply covered migrations 46–48. Native and hosted match at 48, with 60 RLS tables, 91 validated foreign keys, 32 security-invoker views and five private Storage buckets. Real hosted verification passed CV approval, attested private PDF registration, exact bytes, anonymous and unrelated denial, scoped restricted grants, opt-in verification, revocation and zero remaining synthetic records. Clean-state Security and Health each reported zero issues. Performance reported one grouped `multiple_permissive_policies` warning.
+- Final wording checks reject modifications to signs, decimals, currencies, date delimiters, contact data and technical identifiers. The provider contract passed with synthetic responses. No local Ollama inference was exercised because no installed executable was found.
+
 - The localized owner workspace supports draft preview and approved revision history. Typecheck, lint and authenticated native Chromium passed. Six templates in EN/AR/TR and three overflow samples were rendered and visually reviewed using synthetic records.
 
 - Migration 43 binds stored private PDF exports to the exact approved revision. The server checks the bytes, file size, MIME type and Storage object identity before attesting registration, then checks them again at delivery. Authenticated native Chromium passed concurrent generation, consistent repeat downloads and synthetic Storage cleanup.

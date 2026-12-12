@@ -77,6 +77,22 @@ local where no external provider has been authorized.
 
 ### Increments and evidence
 
+The implementation uses the exact approved revision for previews and stored
+exports. Phase 08 introduced migrations 42–48. The synthetic matrix contains
+18 template-language combinations and three four-page overflow files. All
+45 pages were inspected visually. Poppler confirmed tagged A4 and embedded
+Unicode fonts. It reconstructed the Arabic title in logical word order and
+reported some internal character and punctuation ordering differences. pypdf
+presented some Arabic words in visual order. A trial with the installed Noto
+Arabic font introduced spurious spaces within words in Poppler. The renderer
+retains Cairo and its verified visual shaping.
+
+A mixed-script A4 sample verified selectable `AISC 360`, `Bridge-01` and
+`12.5`. Poppler emitted `17-05-2024` for the source date
+`2024-05-17` in an RTL paragraph and moved the unit and punctuation within
+the extracted line. Those differences matter for automated ingestion even
+where the rendered page communicates the intended content.
+
 | Increment | Deliverable                                        | Verification                                                         |
 | --------- | -------------------------------------------------- | -------------------------------------------------------------------- |
 | 08.01     | Contracts, version binding and grants              | Migration replay, RLS and concurrency checks                         |

@@ -89,3 +89,13 @@ ignored `test-results/phase07-native` directory.
 ### Hosted integration verification
 
 `npm run db:hosted` (`scripts/db-hosted-integration.mjs`) executes against the verified personal project `eng-bz-platform` (`dmzpwdivmcpdujscsnow`) using the isolated `SUPABASE_HOME` profile YAML and direct Windows-safe CLI execution (no `shell: true`). By default it uses read-only queries and verifies all 26 hosted migrations, 58 RLS tables, 84 validated foreign keys, 31 `security_invoker` views, 5 private buckets, all `app` functions with `search_path = ''`, cleanup and advisors. With separate authorization for synthetic writes, `npm run db:hosted -- --exercise` exercises Auth/Data API/Storage isolation, atomic EN/AR/TR publication and withdrawal, appearance/SEO baseline restoration, CDN and signed-URL lifetime on withdrawal, Security/Health/Performance Advisors, application connectivity (`readSupabaseEnvironment`, project-reference guard, `createSupabasePublicReader`, `fetchPublishedAppearance`, `fetchPublishedSeo`), and FK-ordered cleanup back to zero synthetic records.
+
+## Phase 08 verification
+
+Run the production Chromium exercise with `ENG_BZ_TEST_ADMIN=true`,
+`ENG_BZ_TEST_VAULT=true` and `ENG_BZ_TEST_CV=true` against the preserved
+isolated native stack. The hosted exercise verifies attestation, stored bytes,
+scope, revocation and cleanup in the authorized personal project. Run
+`node scripts/cv-render-evidence.mjs <output-directory>` to reproduce the
+synthetic PDF matrix. Use Poppler and a second extraction reader plus visual
+inspection, and keep PDF evidence outside Git.

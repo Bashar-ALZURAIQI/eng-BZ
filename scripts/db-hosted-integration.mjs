@@ -1074,6 +1074,8 @@ try {
     };
     const cvInput = {
       p_action: "create",
+      p_id: "00000000-0000-0000-0000-000000000000",
+      p_expected: "1970-01-01T00:00:00Z",
       p_values: {
         name: "Synthetic hosted CV",
         target: "Synthetic target",
