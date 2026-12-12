@@ -330,6 +330,49 @@ try {
       stage = "CV Studio owner profile lifecycle";
       const root = `${browserOrigin}/tr/owner/admin/cv`;
       try {
+        await page.setViewportSize({ width: 390, height: 850 });
+        await page.goto(`${browserOrigin}/ar/owner/admin/cv`);
+        const mobileCv = await new AxeBuilder({ page })
+          .include("main")
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+          .analyze();
+        assert.deepEqual(
+          mobileCv.violations.map(({ id }) => id),
+          [],
+          "Arabic mobile CV workspace accessibility",
+        );
+        assert.equal(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+          true,
+        );
+        await page.setViewportSize({ width: 1440, height: 950 });
+        const fixtureSlug = `cv-reviewed-${run}`;
+        await page.goto(`${browserOrigin}/en/owner/admin/content?create=1`);
+        const sourceId = await page
+          .locator('form input[name="id"]')
+          .inputValue();
+        adminRecords.push(sourceId);
+        await page.getByLabel("URL identifier").fill(fixtureSlug);
+        await page
+          .getByRole("button", { name: "Create draft", exact: true })
+          .click();
+        await expect(page).toHaveURL(new RegExp(`/content/${sourceId}$`));
+        await page
+          .getByLabel("Title", { exact: true })
+          .fill("Fictional project");
+        await page
+          .getByLabel("Summary", { exact: true })
+          .fill("Synthetic catalog evidence.");
+        await page
+          .getByRole("button", { name: "Save draft", exact: true })
+          .click();
+        await expect(page).toHaveURL(/saved=save$/);
+        await page
+          .getByRole("button", { name: "Approve this language", exact: true })
+          .click();
+        await expect(page).toHaveURL(/saved=review$/);
         await page.goto(root);
         await page.getByLabel("Özgeçmiş adı").fill("Sentetik özgeçmiş");
         await page
@@ -349,6 +392,25 @@ try {
         await page.getByRole("button", { name: "Profil oluştur" }).click();
         await expect(page).toHaveURL(/cv\?id=/);
         const original = page.url();
+        await page.getByLabel(fixtureSlug, { exact: true }).check();
+        const manual = page.getByRole("group", {
+          name: "Bu kaydı seçili özgeçmiş dilinde tamamlayın",
+        });
+        await manual.getByLabel("Başlık").fill("Kurgusal proje");
+        await manual.getByLabel("Açıklama").fill("Sentetik kayıt açıklaması.");
+        await manual.getByLabel("Bu dildeki metni inceledim").check();
+        await page
+          .getByRole("button", { name: "Taslağı kaydet", exact: true })
+          .click();
+        await page
+          .getByRole("link", { name: "Kaydedilmiş taslağı önizle" })
+          .click();
+        await expect(
+          page
+            .frameLocator("iframe.admin-cv-preview")
+            .getByText("Kurgusal proje", { exact: true }),
+        ).toBeVisible();
+        await page.goto(original);
         await page
           .getByRole("button", { name: "Kaydedilmiş taslağı onayla" })
           .click();
@@ -415,6 +477,15 @@ try {
         const verifier = await page.context().newPage();
         try {
           await verifier.goto(`${browserOrigin}/tr/cv-verify`);
+          const verificationAxe = await new AxeBuilder({ page: verifier })
+            .include("main")
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+            .analyze();
+          assert.deepEqual(
+            verificationAxe.violations.map(({ id }) => id),
+            [],
+            "Public CV verifier accessibility",
+          );
           await verifier.getByLabel("Doğrulama kodu").fill(code);
           await verifier.getByLabel("PDF dosyası").setInputFiles({
             name: "synthetic.pdf",

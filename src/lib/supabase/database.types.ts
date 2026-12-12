@@ -3059,6 +3059,12 @@ export type Database = {
         };
         Returns: unknown;
       };
+      cv_professional_sources: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
+      };
       cv_register_export: {
         Args: {
           p_profile: string;
@@ -3073,6 +3079,14 @@ export type Database = {
         };
         Returns: string;
       };
+      cv_resolve_records: {
+        Args: {
+          p_locale: Database["app"]["Enums"]["locale"];
+          p_records: Json;
+          p_manual: Json;
+        };
+        Returns: Json;
+      };
       cv_revoke_archived_exports: {
         Args: {
           [_ in never]: never;
@@ -3084,6 +3098,12 @@ export type Database = {
           p_asset: string;
         };
         Returns: boolean;
+      };
+      cv_source_rows: {
+        Args: {
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: unknown;
       };
       cv_verify_pdf: {
         Args: {
@@ -4256,6 +4276,12 @@ export type Database = {
           p_hash?: string;
         };
         Returns: boolean;
+      };
+      cv_content_choices: {
+        Args: {
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: Json;
       };
       cv_delete_archived_draft: {
         Args: {

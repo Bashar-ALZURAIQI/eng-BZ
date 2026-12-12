@@ -651,6 +651,25 @@
   font-family: var(--font-metadata);
 }
 
+.cv-verify-form {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 34rem;
+}
+
+.cv-verify-form label {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.cv-verify-form input {
+  max-inline-size: 100%;
+}
+
+.cv-verify-form button {
+  justify-self: start;
+}
+
 .contact-grid {
   max-inline-size: 49rem;
   display: grid;

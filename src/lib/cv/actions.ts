@@ -50,6 +50,10 @@ export async function changeCv(
   if (["create", "save"].includes(action.data) && !values.success)
     return { state: "invalid" };
   const records = z.array(z.uuid()).max(100).safeParse(form.getAll("records"));
+  const professional = z
+    .array(z.uuid())
+    .max(12)
+    .safeParse(form.getAll("professionalLinks"));
   const typedSections = sectionKeys.map((key) => ({
     key,
     visible: form.has(`include-${key}`),
@@ -73,6 +77,7 @@ export async function changeCv(
   if (
     values.success &&
     (!records.success ||
+      !professional.success ||
       (textField("contactEmail") && !email.success) ||
       (textField("contactPhone") && !telephone.success) ||
       (textField("contactWebsite") && !website.success))
@@ -97,6 +102,31 @@ export async function changeCv(
       ...(website.success ? [{ label: website.data, url: website.data }] : []),
     ],
     sectionLayout: layout,
+    professionalLinkIds: professional.success
+      ? [...new Set(professional.data)]
+      : [],
+    manualRecords:
+      records.success &&
+      values.success &&
+      form.get("sourceLocale") === values.data.locale
+        ? Object.fromEntries(
+            records.data.flatMap((id) =>
+              form.has(`reviewed-${id}`)
+                ? [
+                    [
+                      id,
+                      {
+                        locale: values.data.locale,
+                        title: textField(`title-${id}`),
+                        summary: textField(`manual-${id}`),
+                        reviewed: true,
+                      },
+                    ],
+                  ]
+                : [],
+            ),
+          )
+        : {},
     descriptions:
       records.success &&
       values.success &&

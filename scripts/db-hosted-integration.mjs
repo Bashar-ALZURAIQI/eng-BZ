@@ -25,6 +25,7 @@ import { dirname, join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { postgresClaims, reachSyntheticAal2 } from "./synthetic-totp.mjs";
 import {
+  attestCvExport,
   attestVaultDocumentRendition,
   attestVaultUpload,
 } from "../src/lib/vault/attestation.ts";
@@ -1071,6 +1072,163 @@ try {
         "hosted PDF Storage identity",
       );
     };
+    const cvInput = {
+      p_action: "create",
+      p_values: {
+        name: "Synthetic hosted CV",
+        target: "Synthetic target",
+        locale: "tr",
+        template: "ats",
+        config: { summary: "Sentetik özet", recordIds: [] },
+      },
+    };
+    assert.equal(
+      (await unrelated.client.rpc("cv_change_profile", cvInput)).error?.code,
+      "42501",
+    );
+    const cvProfile = checked(
+      await owner.client.rpc("cv_change_profile", cvInput),
+      "Create hosted CV",
+    );
+    assert.match(cvProfile, /^[a-f0-9-]{36}$/);
+    const cvDetail = checked(
+      await owner.client.rpc("cv_profile_detail", { p_id: cvProfile }),
+      "Read hosted CV",
+    );
+    const cvVersion = checked(
+      await owner.client.rpc("cv_approve", {
+        p_id: cvProfile,
+        p_expected: cvDetail.profile.updated_at,
+      }),
+      "Approve hosted CV",
+    );
+    const cvAsset = randomUUID();
+    const cvBucket = "eng-bz-private-exports";
+    const cvPath = `${owner.id}/${cvAsset}.pdf`;
+    created.mediaAssetIds.push(cvAsset);
+    const cvObject = await uploadPdf(cvBucket, cvPath, prepared);
+    const cvArgs = { p_profile: cvProfile, p_revision: cvVersion };
+    const cvProof = attestCvExport(vaultKey, identity, {
+      ...cvArgs,
+      p_asset: cvAsset,
+      p_object: cvObject.id,
+      p_version: cvObject.version,
+      p_sha256: preparedHash,
+      p_bytes: prepared.length,
+    });
+    const forged = await owner.client.rpc("cv_register_export", {
+      ...cvProof,
+      p_proof: "0".repeat(64),
+    });
+    assert.equal(forged.error?.code, "42501");
+    checked(
+      await owner.client.rpc("cv_register_export", cvProof),
+      "Verify hosted CV export attestation",
+    );
+    const exportRef = checked(
+      await owner.client.rpc("cv_private_export", cvArgs),
+      "Read hosted private export proof",
+    );
+    assert.equal(exportRef.sha256, preparedHash);
+    assert.equal(exportRef.path, cvPath);
+    assert.ok((await anonymous.storage.from(cvBucket).download(cvPath)).error);
+    assert.equal(
+      (await unrelated.client.rpc("cv_private_export", cvArgs)).data,
+      null,
+    );
+    const cvVerify = {
+      p_hash: createHash("sha256").update(randomBytes(32)).digest("hex"),
+      p_checksum: preparedHash,
+    };
+    assert.equal(
+      checked(
+        await anonymous.rpc("cv_verify_pdf", cvVerify),
+        "CV verification before opt-in",
+      ),
+      false,
+    );
+    checked(
+      await owner.client.rpc("cv_change_verification", {
+        p_asset: cvAsset,
+        p_hash: cvVerify.p_hash,
+      }),
+      "Enable hosted verification",
+    );
+    assert.equal(
+      checked(
+        await anonymous.rpc("cv_verify_pdf", cvVerify),
+        "Verify hosted CV checksum",
+      ),
+      true,
+    );
+    checked(
+      await owner.client.rpc("cv_change_verification", { p_asset: cvAsset }),
+      "Disable hosted verification",
+    );
+    assert.equal(
+      checked(
+        await anonymous.rpc("cv_verify_pdf", cvVerify),
+        "Hosted CV code revocation",
+      ),
+      false,
+    );
+    const cvShareHash = createHash("sha256")
+      .update(randomBytes(32))
+      .digest("hex");
+    const cvGrantHash = createHash("sha256")
+      .update(randomBytes(32))
+      .digest("hex");
+    const cvShare = checked(
+      await owner.client.rpc("admin_create_share", {
+        p_asset: cvAsset,
+        p_hash: cvShareHash,
+        p_expires: new Date(Date.now() + 3600000).toISOString(),
+        p_access: "download",
+      }),
+      "Create hosted restricted CV link",
+    );
+    const cvDocument = checked(
+      await anonymous.rpc("redeem_vault_share", {
+        p_hash: cvShareHash,
+        p_grant_hash: cvGrantHash,
+        p_access: "download",
+      }),
+      "Redeem hosted restricted CV link",
+    );
+    assert.deepEqual(cvDocument, {
+      bucket: cvBucket,
+      path: cvPath,
+      mime: "application/pdf",
+      bytes: prepared.length,
+      checksum: preparedHash,
+    });
+    const cvGrant = { p_hash: cvGrantHash, p_bucket: cvBucket, p_path: cvPath };
+    assert.equal(
+      checked(
+        await anonymous.rpc("check_vault_share_grant", cvGrant),
+        "Validate scoped CV grant",
+      ),
+      true,
+    );
+    const deliveredCv = checked(
+      await service.storage.from(cvBucket).download(cvPath),
+      "Read the authorized hosted CV bytes after the scoped grant check",
+    );
+    assert.deepEqual(Buffer.from(await deliveredCv.arrayBuffer()), prepared);
+    checked(
+      await owner.client.rpc("admin_revoke_share", { p_link: cvShare }),
+      "Revoke hosted CV link",
+    );
+    assert.equal(
+      checked(
+        await anonymous.rpc("check_vault_share_grant", cvGrant),
+        "Deny revoked hosted CV grant",
+      ),
+      false,
+    );
+    console.log(
+      "Hosted CV snapshot, attested private bytes, scoped grants, verification and revocation passed.",
+    );
     const sourceObject = await uploadPdf(originals, sourcePath, pdf);
     checked(
       await owner.client.rpc(
@@ -1300,6 +1458,19 @@ try {
       }
 
       const cleanupStatements = [];
+      if (created.ownerAccountId) {
+        const actor = created.ownerAccountId;
+        cleanupStatements.push(
+          `delete from app.share_link where document_id in (
+            select d.id from app.document d join app.media_asset a on a.id=d.media_asset_id
+            where a.created_by='${actor}' and a.kind='cv_export');`,
+          `delete from app.document where media_asset_id in (
+            select id from app.media_asset where created_by='${actor}' and kind='cv_export');`,
+          `delete from app.cv_export where cv_profile_id in (select id from app.cv_profile where created_by='${actor}');`,
+          `delete from app.cv_version where approved_by='${actor}';`,
+          `delete from app.cv_profile where created_by='${actor}';`,
+        );
+      }
 
       if (created.documentIds.length > 0) {
         const docList = created.documentIds.map((id) => `'${id}'`).join(", ");
@@ -1393,6 +1564,9 @@ try {
         'portraitRevisions', (select count(*) from app.portrait_revision),
         'documents', (select count(*) from app.document),
         'shareLinks', (select count(*) from app.share_link),
+        'cvProfiles', (select count(*) from app.cv_profile),
+        'cvVersions', (select count(*) from app.cv_version),
+        'cvExports', (select count(*) from app.cv_export),
         'auditEvents', (select count(*) from app.audit_event),
         'appearanceRevisions', (select count(*) from app.appearance_revision),
         'seoRevisions', (select count(*) from app.seo_revision),
@@ -1409,6 +1583,9 @@ try {
       assert.equal(counts.portraitRevisions, 0);
       assert.equal(counts.documents, 0);
       assert.equal(counts.shareLinks, 0);
+      assert.equal(counts.cvProfiles, 0);
+      assert.equal(counts.cvVersions, 0);
+      assert.equal(counts.cvExports, 0);
       assert.equal(counts.auditEvents, 0);
       assert.equal(counts.appearanceRevisions, 1);
       assert.equal(counts.seoRevisions, 1);

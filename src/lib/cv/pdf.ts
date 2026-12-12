@@ -17,7 +17,10 @@ export const chromiumCvRenderer: CvPdfRenderer = {
       await context.route("**/*", (route) => route.abort());
       const page = await context.newPage();
       await page.setContent(html, { waitUntil: "load" });
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await page.evaluate(async () => {
+        await Promise.all(Array.from(document.fonts, (face) => face.load()));
+        await document.fonts.ready;
+      });
       return await page.pdf({
         format: "A4",
         preferCSSPageSize: true,

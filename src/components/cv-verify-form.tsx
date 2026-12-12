@@ -55,7 +55,7 @@ export function CvVerifyForm({ locale }: { locale: Locale }) {
     ),
   };
   return (
-    <form action={action} className="admin-form">
+    <form action={action} className="cv-verify-form">
       <p>
         {t(
           "The browser checks the PDF without uploading the file.",

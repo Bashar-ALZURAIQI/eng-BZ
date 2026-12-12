@@ -96,26 +96,29 @@ const fontFiles = [
     "@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2",
     "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF",
     "100 900",
+    "CV Inter",
   ],
   [
     "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
     "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
     "100 900",
+    "CV Inter",
   ],
   [
     "@fontsource-variable/cairo/files/cairo-arabic-wght-normal.woff2",
     "U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC",
     "200 1000",
+    "CV Cairo",
   ],
 ] as const;
 let fontCss: Promise<string> | undefined;
 function embeddedFonts() {
   fontCss ??= Promise.all(
-    fontFiles.map(async ([file, range, weights]) => {
+    fontFiles.map(async ([file, range, weights, family]) => {
       const bytes = await readFile(
         resolve(process.cwd(), "node_modules", file),
       );
-      return `@font-face{font-family:CV;src:url(data:font/woff2;base64,${bytes.toString("base64")}) format("woff2");font-weight:${weights};unicode-range:${range}}`;
+      return `@font-face{font-family:"${family}";src:url(data:font/woff2;base64,${bytes.toString("base64")}) format("woff2");font-weight:${weights};unicode-range:${range}}`;
     }),
   ).then((rules) => rules.join("\n"));
   return fontCss;
@@ -146,7 +149,10 @@ export async function renderCvHtml(data: CvDocument) {
       ];
     })
     .join("");
-  const links = data.config.links ?? [];
+  const links = [
+    ...(data.config.links ?? []),
+    ...(data.config.resolvedLinks ?? []),
+  ];
   const summary = ["Professional Summary", "الملخص المهني", "Mesleki Özet"][
     language
   ];
@@ -154,7 +160,7 @@ export async function renderCvHtml(data: CvDocument) {
 <meta charset="utf-8"><title>${escape(data.name)}</title><style>
 ${await embeddedFonts()}
 @page{size:A4;margin:16mm}
-*{box-sizing:border-box}body{font:10.5pt/1.45 CV,sans-serif;color:#18232a;margin:0;overflow-wrap:anywhere}
+*{box-sizing:border-box}body{font:10.5pt/1.45 "CV Inter","CV Cairo",sans-serif;color:#18232a;margin:0;overflow-wrap:anywhere}
 h1,h2,h3,p{margin:0} h1{font-size:25pt;line-height:1.2}h2{font-size:13pt;margin-block:10pt 4pt;break-after:avoid}
 h3{font-size:10.5pt;break-after:avoid}p{white-space:pre-wrap;orphans:3;widows:3}
 header{padding-bottom:8pt;break-inside:avoid}article{margin-block:0 6pt;break-inside:avoid}a{color:inherit;text-decoration:underline}

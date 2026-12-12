@@ -16,6 +16,8 @@
 
 - Native migration 47 preserves approved history while restoring or duplicating an approved version into a new draft state. Dependency-safe permanent deletion requires an archived draft and fresh MFA. Native Chromium verified stable stored bytes and deletion. The optional wording workflow proposes changes only after an explicit request and applies text only on owner acceptance.
 
+- Native migration 48 resolves the approved canonical source and exact language. The owner can manually review missing CV-only text, and can select approved professional links. Replay verified rejection of missing localized data and immutable history after a canonical change. Production Chromium passed the selected-record workflow, Arabic mobile and public verifier accessibility, and the Phase 07 Vault regression. The [Arabic owner guide](docs/PHASE_08_OWNER_AR.md) covers all implemented controls.
+
 - Migration 42 retains the existing CV tables and adds an owner-only version relation and optional exact export-to-version binding for legacy compatibility. AAL2 RPCs manage profiles and approve snapshots under a row lock. The approval lookup requires the exact reviewed owner-manual locale. Database replay, focused admin SQL tests and native integration passed.
 
 - The owner accepted Phase 07 and authorized Phase 08. The starting revision is `e03f8a4`, with 41 migrations in the preserved native stack. The first increment defines the canonical data, rendering, security and verification plan in [CV Studio](docs/CV_STUDIO.md).

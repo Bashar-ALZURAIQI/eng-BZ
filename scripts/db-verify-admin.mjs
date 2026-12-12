@@ -306,6 +306,23 @@ try {
   assert.ok(
     activity.every((entry) => !("before" in entry) && !("after" in entry)),
   );
+  const cvRecord = randomUUID();
+  await edit("create", cvRecord, epoch, {
+    id: cvRecord,
+    kind: "project",
+    slug: "cv-reviewed-fixture",
+  });
+  await edit("save", cvRecord, (await read(cvRecord)).item.updated_at, {
+    metadata: { ...metadata, visibility: "private" },
+    translations: draft,
+  });
+  const ready = await read(cvRecord);
+  await edit("review", cvRecord, ready.item.updated_at, {
+    locale: "en",
+    revision: ready.revision,
+  });
+  const catalog = await one("select public.cv_content_choices('tr') result");
+  assert.equal(catalog.records.find(({ id }) => id === cvRecord).title, null);
   const cv = await one(
     "select public.cv_change_profile('create',null,null,$1) result",
     [
@@ -314,17 +331,61 @@ try {
         target: "Synthetic target",
         locale: "tr",
         template: "ats",
-        config: { summary: "Örnek özet", recordIds: [] },
+        config: { summary: "Örnek özet", recordIds: [cvRecord] },
       },
     ],
   );
   const readCv = () => one("select public.cv_profile_detail($1) result", [cv]);
   const draftCv = await readCv();
-  const version = await one("select public.cv_approve($1,$2) result", [
+  await assert.rejects(
+    () =>
+      one("select public.cv_approve($1,$2) result", [
+        cv,
+        draftCv.profile.updated_at,
+      ]),
+    { code: "22023" },
+  );
+  const manual = {
+    locale: "tr",
+    title: "Örnek proje",
+    summary: "İncelenmiş açıklama",
+    reviewed: true,
+  };
+  await one("select public.cv_change_profile('save',$1,$2,$3) result", [
     cv,
     draftCv.profile.updated_at,
+    {
+      name: "Synthetic CV",
+      target: "Synthetic target",
+      locale: "tr",
+      template: "ats",
+      config: {
+        summary: "Örnek özet",
+        recordIds: [cvRecord],
+        manualRecords: { [cvRecord]: manual },
+      },
+    },
+  ]);
+  const version = await one("select public.cv_approve($1,$2) result", [
+    cv,
+    (await readCv()).profile.updated_at,
   ]);
   assert.equal((await readCv()).versions[0].id, version);
+  assert.equal(
+    (await readCv()).versions[0].snapshot.records[0].title,
+    manual.title,
+  );
+  assert.equal((await readCv()).versions[0].snapshot.records[0].cvManual, true);
+  const changedSource = structuredClone(draft);
+  changedSource.en.title = "Changed canonical project name";
+  await edit("save", cvRecord, (await read(cvRecord)).item.updated_at, {
+    metadata: { ...metadata, visibility: "private" },
+    translations: changedSource,
+  });
+  assert.equal(
+    (await readCv()).versions[0].snapshot.records[0].title,
+    manual.title,
+  );
   assert.equal(
     (await readCv()).versions[0].snapshot.config.summary,
     "Örnek özet",

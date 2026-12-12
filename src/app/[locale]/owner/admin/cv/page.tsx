@@ -18,7 +18,11 @@ import {
   renderCvHtml,
   sectionNames,
 } from "../../../../../lib/cv/document";
-import { cvDraftOptions, sectionKeys } from "../../../../../lib/cv/options";
+import {
+  cvDraftOptions,
+  cvLink,
+  sectionKeys,
+} from "../../../../../lib/cv/options";
 import { cvPhoto } from "../../../../../lib/cv/photo";
 import { ownerLocale } from "../../../../../lib/owner/pages";
 
@@ -108,25 +112,27 @@ export default async function CvStudio({
     ? (await client.rpc("admin_asset_shares", { p_asset: shareAsset })).data
     : null;
   const cvLocale = profile?.locale ?? locale;
-  const response = await client
-    .from("public_content")
-    .select("item_id,title,kind,summary")
-    .eq("locale", cvLocale)
-    .in("kind", [
-      "education",
-      "experience",
-      "project",
-      "credential",
-      "achievement",
-      "research",
-      "publication",
-      "skill",
-      "volunteering",
-      "language",
-    ])
-    .order("sort_order")
-    .limit(100);
-  const items = response.data ?? [];
+  const response = await client.rpc("cv_content_choices", {
+    p_locale: cvLocale,
+  });
+  const choices = z
+    .object({
+      records: z.array(
+        z.object({
+          id: z.uuid(),
+          kind: z.enum(sectionKeys),
+          slug: z.string(),
+          title: z.string().nullable(),
+          summary: z.string().nullable(),
+        }),
+      ),
+      links: z.array(cvLink.extend({ id: z.uuid() })),
+    })
+    .safeParse(response.data);
+  const items = choices.success
+    ? choices.data.records.map(({ id, ...rest }) => ({ ...rest, item_id: id }))
+    : [];
+  const professional = choices.success ? choices.data.links : [];
   const portraitList = z
     .object({
       media: z.array(
@@ -164,11 +170,28 @@ export default async function CvStudio({
       : query.preview === "draft" && profile
         ? {
             ...profile,
+            config: {
+              ...profile.config,
+              resolvedLinks: professional.filter(({ id }) =>
+                profile.config.professionalLinkIds?.includes(id),
+              ),
+            },
             sections: profile.config.sectionLayout,
             records: (profile.config.recordIds ?? []).flatMap((recordId) => {
               const item = items.find(({ item_id }) => item_id === recordId);
-              return item
-                ? [{ ...item, id: recordId, summary: item.summary ?? "" }]
+              const manual = profile.config.manualRecords?.[recordId];
+              if (!item) return [];
+              if (item.title)
+                return [{ ...item, id: recordId, summary: item.summary ?? "" }];
+              return manual?.locale === cvLocale
+                ? [
+                    {
+                      ...item,
+                      id: recordId,
+                      title: manual.title,
+                      summary: manual.summary,
+                    },
+                  ]
                 : [];
             }),
           }
@@ -406,6 +429,28 @@ export default async function CvStudio({
                 />
               </label>
             </fieldset>
+            {professional.length > 0 && (
+              <fieldset>
+                <legend>
+                  {t(
+                    "Approved professional links",
+                    "الروابط المهنية المعتمدة",
+                    "Onaylı profesyonel bağlantılar",
+                  )}
+                </legend>
+                {professional.map(({ id, label }) => (
+                  <label key={id}>
+                    <input
+                      type="checkbox"
+                      name="professionalLinks"
+                      value={id}
+                      defaultChecked={config?.professionalLinkIds?.includes(id)}
+                    />
+                    <bdi>{label}</bdi>
+                  </label>
+                ))}
+              </fieldset>
+            )}
             <fieldset>
               <legend>
                 {t(
@@ -481,7 +526,7 @@ export default async function CvStudio({
                     </label>
                   ))}
                 {items.map(
-                  ({ item_id, title }) =>
+                  ({ item_id, title, slug }) =>
                     item_id && (
                       <div key={item_id}>
                         <label>
@@ -493,21 +538,69 @@ export default async function CvStudio({
                               item_id,
                             )}
                           />{" "}
-                          <bdi>{title}</bdi>
+                          <bdi>{title ?? slug}</bdi>
                         </label>
-                        <label>
-                          {t(
-                            "Optional description override",
-                            "وصف بديل اختياري",
-                            "İsteğe bağlı açıklama değişikliği",
-                          )}
-                          <textarea
-                            name={`description-${item_id}`}
-                            maxLength={2000}
-                            dir="auto"
-                            defaultValue={config?.descriptions?.[item_id]}
-                          />
-                        </label>
+                        {title ? (
+                          <label>
+                            {t(
+                              "Optional description override",
+                              "وصف بديل اختياري",
+                              "İsteğe bağlı açıklama değişikliği",
+                            )}
+                            <textarea
+                              name={`description-${item_id}`}
+                              maxLength={2000}
+                              dir="auto"
+                              defaultValue={config?.descriptions?.[item_id]}
+                            />
+                          </label>
+                        ) : (
+                          <fieldset>
+                            <legend>
+                              {t(
+                                "Complete this record in the selected CV language",
+                                "استكمل هذا السجل باللغة المختارة للسيرة",
+                                "Bu kaydı seçili özgeçmiş dilinde tamamlayın",
+                              )}
+                            </legend>
+                            <label>
+                              {t("Title", "العنوان", "Başlık")}
+                              <input
+                                name={`title-${item_id}`}
+                                maxLength={200}
+                                dir="auto"
+                                defaultValue={
+                                  config?.manualRecords?.[item_id]?.title
+                                }
+                              />
+                            </label>
+                            <label>
+                              {t("Description", "الوصف", "Açıklama")}
+                              <textarea
+                                name={`manual-${item_id}`}
+                                maxLength={2000}
+                                dir="auto"
+                                defaultValue={
+                                  config?.manualRecords?.[item_id]?.summary
+                                }
+                              />
+                            </label>
+                            <label>
+                              <input
+                                type="checkbox"
+                                name={`reviewed-${item_id}`}
+                                defaultChecked={
+                                  config?.manualRecords?.[item_id]?.reviewed
+                                }
+                              />
+                              {t(
+                                "I reviewed the text in this language",
+                                "راجعت النص بهذه اللغة",
+                                "Bu dildeki metni inceledim",
+                              )}
+                            </label>
+                          </fieldset>
+                        )}
                       </div>
                     ),
                 )}

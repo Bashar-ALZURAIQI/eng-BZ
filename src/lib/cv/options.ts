@@ -40,4 +40,17 @@ export const cvDraftOptions = z.object({
   links: z.array(cvLink).max(16).optional(),
   sectionLayout: z.array(cvSection).max(sectionKeys.length).optional(),
   descriptions: z.record(z.uuid(), z.string().max(2000)).optional(),
+  professionalLinkIds: z.array(z.uuid()).max(12).optional(),
+  resolvedLinks: z.array(cvLink).max(12).optional(),
+  manualRecords: z
+    .record(
+      z.uuid(),
+      z.object({
+        locale: z.enum(["en", "ar", "tr"]),
+        title: z.string().trim().min(1).max(200),
+        summary: z.string().trim().min(1).max(2000),
+        reviewed: z.literal(true),
+      }),
+    )
+    .optional(),
 });
