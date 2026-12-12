@@ -366,7 +366,7 @@ try {
     { readOnly: true },
   );
   const catalog = catalogRow.report;
-  assert.equal(catalog.tables, 60);
+  assert.equal(catalog.tables, 62);
   assert.equal(catalog.rls, 62);
   assert.equal(catalog.foreignKeys, 93);
   assert.equal(catalog.invalidForeignKeys, 0);
@@ -712,6 +712,29 @@ try {
       "publish complete EN/AR/TR item",
       `select app.publish_content_item('${item}', 1);`,
     );
+    const portfolio = (audience) =>
+      anonymous.rpc("portfolio_audience_records", {
+        p_audience: audience,
+        p_locale: "tr",
+      });
+    const professional = { p_audience: "professional", p_records: [item] };
+    assert.equal(
+      (await unrelated.client.rpc("portfolio_save", professional)).error?.code,
+      "42501",
+    );
+    checked(
+      await owner.client.rpc("portfolio_save", professional),
+      "Publish professional selection",
+    );
+    assert.equal(
+      checked(await portfolio("professional"), "Read professional selection")[0]
+        .item_id,
+      item,
+    );
+    assert.deepEqual(
+      checked(await portfolio("academic"), "Isolate academic selection"),
+      [],
+    );
 
     for (const reader of [anonymous, unrelated.client, owner.client]) {
       const rows = checked(await published(reader), "published projection");
@@ -729,6 +752,13 @@ try {
     asOwnerSql(
       "withdraw published item",
       `select app.unpublish_content_item('${item}');`,
+    );
+    assert.deepEqual(
+      checked(
+        await portfolio("professional"),
+        "Hide withdrawn portfolio source",
+      ),
+      [],
     );
     assert.deepEqual(
       checked(await published(anonymous), "withdrawn item hidden"),
@@ -1463,6 +1493,9 @@ try {
       if (created.ownerAccountId) {
         const actor = created.ownerAccountId;
         cleanupStatements.push(
+          `delete from app.portfolio_audience_live where revision_id in (
+            select id from app.portfolio_audience_revision where created_by='${actor}');`,
+          `delete from app.portfolio_audience_revision where created_by='${actor}';`,
           `delete from app.share_link where document_id in (
             select d.id from app.document d join app.media_asset a on a.id=d.media_asset_id
             where a.created_by='${actor}' and a.kind='cv_export');`,

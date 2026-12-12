@@ -2,6 +2,8 @@
 
 ## Phase 09 — Professional and academic portfolio
 
+- Hosted migration 49 passed synthetic audience publication and withdrawal assertions with verified cleanup. Native migration 50 makes the RPC-only RLS boundary explicit following two informational hosted Advisor findings. Hosted migration 50 and Advisor recheck are pending.
+
 - Professional and academic routes consume Portrait Studio placement and approved derivative delivery. The draft preview route uses the same public component and the owner-only asset endpoint. Native Chromium verified placeholder preview isolation, publication and withdrawal in both audiences. A derivative-specific browser case remains to verify.
 
 - Native migration 49 adds professional and academic audience selections and the localized owner composition screen. The public routes consume the same canonical published translations and attachment checks. Native Chromium verified publication in one audience, isolation from the other audience and removal after source withdrawal. The Skills route currently lists the published canonical skills and languages. Evidence filtering, portrait consumers, protected previews and hosted parity remain pending.
