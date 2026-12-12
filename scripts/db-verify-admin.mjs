@@ -195,6 +195,84 @@ try {
   assert.equal(live.history.length, 1);
   assert.equal(live.live, 1);
   assert.equal(live.item.status, "published");
+  await as("postgres");
+  const intakeKey = randomUUID().replaceAll("-", "").repeat(2);
+  await db.query(
+    "insert into vault.decrypted_secrets values ('eng_bz_contact_intake_v1',$1)",
+    [intakeKey],
+  );
+  await as("anon");
+  const contact = {
+    id: randomUUID(),
+    locale: "ar",
+    category: "research",
+    name: "مرسل اختباري",
+    email: "synthetic-intake@example.invalid",
+    subject: "طلب اصطناعي",
+    body: "Test\nرسالة اختبار",
+  };
+  const issue = Math.floor(Date.now() / 1000);
+  const deliver = (record, proof = signInquiry(intakeKey, record, issue)) =>
+    one("select public.contact_accept($1,$2,$3,$4,$5,$6,$7,$8,$9) result", [
+      record.id,
+      record.locale,
+      record.category,
+      record.name,
+      record.email,
+      record.subject,
+      record.body,
+      issue,
+      proof,
+    ]);
+  await assert.rejects(() => deliver(contact, "0".repeat(64)), {
+    code: "42501",
+  });
+  assert.equal(await deliver(contact), true);
+  assert.equal(await deliver(contact), true);
+  assert.equal(await deliver({ ...contact, id: randomUUID() }), true);
+  for (const subject of ["Synthetic two", "Synthetic three"])
+    assert.equal(
+      await deliver({ ...contact, id: randomUUID(), subject }),
+      true,
+    );
+  await assert.rejects(
+    () => deliver({ ...contact, id: randomUUID(), subject: "Synthetic four" }),
+    { code: "54000" },
+  );
+  await assert.rejects(
+    () => one("select count(*) result from app.contact_message"),
+    { code: "42501" },
+  );
+  await as("authenticated", user, "aal2");
+  assert.equal(
+    await one(
+      "select count(*)::int result from app.contact_message where email=$1",
+      [contact.email],
+    ),
+    3,
+  );
+  const contactDetails = () =>
+    one("select public.contact_detail($1) result", [contact.id]);
+  const contactOperation = (action, category = null) =>
+    one("select public.contact_manage($1,$2,$3) result", [
+      contact.id,
+      action,
+      category,
+    ]);
+  assert.equal((await contactDetails()).body, contact.body);
+  await as("authenticated", user, "aal1");
+  assert.equal(await contactDetails(), null);
+  await assert.rejects(() => contactOperation("read"), { code: "42501" });
+  await as("authenticated", user, "aal2");
+  assert.equal(await contactOperation("read"), true);
+  assert.equal(
+    await contactOperation("categorize", "project_collaboration"),
+    true,
+  );
+  assert.equal(await contactOperation("archive"), true);
+  assert.equal((await contactDetails()).status, "archived");
+  assert.equal(await contactOperation("restore"), true);
+  assert.equal((await contactDetails()).status, "read");
   await as("anon");
   await assert.rejects(
     () => one("select public.github_begin('synthetic-repo') result"),
@@ -702,3 +780,4 @@ try {
 } finally {
   await db.close();
 }
+import { signInquiry } from "../src/lib/integrations/contact.ts";

@@ -518,6 +518,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      contact_receipt: {
+        Row: {
+          request_id: string;
+          sender_key: string;
+          fingerprint: string;
+          accepted_at: string;
+        };
+        Insert: {
+          request_id: string;
+          sender_key: string;
+          fingerprint: string;
+          accepted_at?: string;
+        };
+        Update: {
+          request_id: string;
+          sender_key: string;
+          fingerprint: string;
+          accepted_at?: string;
+        };
+        Relationships: [];
+      };
       content_item: {
         Row: {
           id: string;
@@ -3128,6 +3149,28 @@ export type Database = {
         };
         Returns: boolean;
       };
+      contact_accept: {
+        Args: {
+          p_id: string;
+          p_locale: Database["app"]["Enums"]["locale"];
+          p_category: string;
+          p_name: string;
+          p_email: string;
+          p_subject: string;
+          p_body: string;
+          p_issued: number;
+          p_proof: string;
+        };
+        Returns: boolean;
+      };
+      contact_manage: {
+        Args: {
+          p_id: string;
+          p_action: string;
+          p_category: string;
+        };
+        Returns: boolean;
+      };
       create_appearance_draft: {
         Args: {
           p_preset_id: string;
@@ -4516,6 +4559,43 @@ export type Database = {
           p_hash: string;
           p_bucket: string;
           p_path: string;
+        };
+        Returns: boolean;
+      };
+      contact_accept: {
+        Args: {
+          p_id: string;
+          p_locale: Database["app"]["Enums"]["locale"];
+          p_category: string;
+          p_name: string;
+          p_email: string;
+          p_subject: string;
+          p_body: string;
+          p_issued: number;
+          p_proof: string;
+        };
+        Returns: boolean;
+      };
+      contact_detail: {
+        Args: {
+          p_id: string;
+        };
+        Returns: Json;
+      };
+      contact_inbox: {
+        Args: {
+          p_query?: string;
+          p_category?: string;
+          p_status?: string;
+          p_offset?: number;
+        };
+        Returns: Json;
+      };
+      contact_manage: {
+        Args: {
+          p_id: string;
+          p_action: string;
+          p_category?: string;
         };
         Returns: boolean;
       };

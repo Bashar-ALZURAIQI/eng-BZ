@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { randomUUID } from "node:crypto";
+import { ContactForm } from "../../../components/public/contact-form";
+import { phrase } from "../../../lib/admin/labels";
 import { PageHeader, SectionIntro } from "../../../components/page-header";
 import { ActionLink, Container, TextLink } from "../../../components/ui";
 import { copy as contentCopy } from "../../../lib/content/copy";
@@ -42,6 +46,10 @@ export default async function ContactPage({
       detail: copy.contact.opportunitiesBody,
     },
   ];
+  const intakeEnabled = /^[a-f0-9]{64}$/.test(
+    process.env.ENG_BZ_CONTACT_INTAKE_KEY ?? "",
+  );
+  if (intakeEnabled) await connection();
 
   return (
     <Container as="main" id="main" tabIndex={-1} className="page">
@@ -67,6 +75,30 @@ export default async function ContactPage({
               </a>
             ))}
         </div>
+      </section>
+
+      <section className="page-section" aria-labelledby="contact-form-title">
+        <SectionIntro
+          id="contact-form-title"
+          title={phrase(
+            locale,
+            "Send an inquiry",
+            "إرسال استفسار",
+            "Mesaj gönder",
+          )}
+        />
+        {intakeEnabled ? (
+          <ContactForm locale={locale} requestId={randomUUID()} />
+        ) : (
+          <p>
+            {phrase(
+              locale,
+              "Use the email link below to send an inquiry.",
+              "استخدم رابط البريد أدناه لإرسال استفسار.",
+              "Mesaj göndermek için aşağıdaki e-posta bağlantısını kullanın.",
+            )}
+          </p>
+        )}
       </section>
 
       <section className="page-section" aria-labelledby="profiles-title">

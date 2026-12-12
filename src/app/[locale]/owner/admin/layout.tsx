@@ -98,6 +98,7 @@ export default async function AdminLayout({
           "cv",
           "portfolio",
           "github",
+          "contact",
           "seo",
           "activity",
           "settings",
