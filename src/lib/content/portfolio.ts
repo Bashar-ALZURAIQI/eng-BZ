@@ -25,7 +25,14 @@ export function recordDetailPath(kind: string | null, slug: string | null) {
     return `/research/${slug}`;
   if (kind === "skill") return `/skills#record-skill-${slug}`;
   if (kind === "gallery") return `/journey/gallery#record-gallery-${slug}`;
-  if (kind === "experience" || kind === "conference" || kind === "journey")
+  if (
+    kind === "experience" ||
+    kind === "conference" ||
+    kind === "journey" ||
+    kind === "education" ||
+    kind === "leadership" ||
+    kind === "volunteering"
+  )
     return `/journey#record-${kind}-${slug}`;
   return null;
 }

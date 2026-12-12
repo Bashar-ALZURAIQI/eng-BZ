@@ -101,3 +101,11 @@ scope, revocation and cleanup in the authorized personal project. Run
 `node scripts/cv-render-evidence.mjs <output-directory>` to reproduce the
 synthetic PDF matrix. Use Poppler and a second extraction reader plus visual
 inspection, and keep PDF evidence outside Git.
+
+## Phase 10 acceptance
+
+- Set `ENG_BZ_TEST_GITHUB=true` to exercise the real local owner review and scheduler endpoints with controlled upstream GitHub responses. The browser harness creates and removes a temporary database attestation key.
+- Set `ENG_BZ_TEST_CONTACT=true` for signed anonymous intake, escaped inbox rendering, optional notification, controlled reply and failed retry, archive and restore. The test uses loopback transport and reserved synthetic addresses.
+- Set `ENG_BZ_TEST_ADMIN=true`, `ENG_BZ_TEST_PORTFOLIO=true`, `ENG_BZ_TEST_CV=true`, `ENG_BZ_TEST_VAULT=true` and `ENG_BZ_TEST_CARD=true` to exercise the production-build native browser regressions, card-only WebP withdrawal, actual QR decoding and vCard field exclusion. The browser suite consumes the isolated loopback status JSON.
+- Run `npm run test:browser -- browser/phase10-search.spec.mjs` for keyboard, mobile, status announcements, cache reset, debounce and bounded search pagination. Run `npm run db:verify:admin` for exact-locale, withdrawal and direct authorization cases including forged staging and delivery proof denial.
+- Run `npm run db:hosted -- --exercise` only after the [personal project identity and migration gate](SUPABASE_ISOLATION.md). It verifies protected RPCs with disposable keys and records, cleanup and hosted advisors.

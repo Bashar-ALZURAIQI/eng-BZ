@@ -63,3 +63,5 @@ The owner accepted Phase 08 and authorized Phase 09. Work and acceptance evidenc
 The Phase 09 technical scope includes protected composition preview and restoration, canonical evidence and chronology, explicit audience CV downloads, and revision-bound Gallery images. Use the [Arabic owner guide](docs/PHASE_09_OWNER_AR.md) for the real-content checklist and the [progress record](PROGRESS.md) for verification and acceptance status.
 
 The verified Phase 09 schema and application are prepared for owner acceptance. Real editorial publication requires supplied and manually approved EN, AR and TR versions. The digital card and later-phase functionality retain their separate authorization gates.
+
+Phase 10 adds reviewed GitHub evidence and scheduled synchronization, private inquiries and replies, separate search projections and a localized digital card. The [integration architecture](docs/PHASE_10_INTEGRATIONS.md), [Arabic owner guide](docs/PHASE_10_OWNER_AR.md) and [verification record](PROGRESS.md) document configuration and acceptance evidence. Production scheduling and activation remain part of the authorized operating setup.

@@ -268,6 +268,14 @@ try {
       cookies.every(({ httpOnly, sameSite }) => httpOnly && sameSite === "Lax"),
   );
   assert.equal((await context.request.get(sessionUrl)).status(), 403);
+  assert.equal(
+    (
+      await context.request.get(
+        `${browserOrigin}/api/owner/search?locale=ar&q=اختبار`,
+      )
+    ).status(),
+    403,
+  );
   await page.goto(`${browserOrigin}/ar/owner/security`);
   await expect(page).toHaveURL(`${browserOrigin}/ar/owner/mfa`);
   await page.getByRole("button", { name: ar.create, exact: true }).click();

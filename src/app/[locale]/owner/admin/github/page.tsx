@@ -48,6 +48,17 @@ const queue = z.array(
         defaultBranch: z.string(),
         archived: z.boolean(),
         readme: z.string().nullable(),
+        releases: z
+          .array(
+            z.object({
+              id: z.number(),
+              tag: z.string(),
+              name: z.string().nullable(),
+              publishedAt: z.iso.datetime().nullable(),
+            }),
+          )
+          .max(8)
+          .default([]),
       })
       .nullable(),
   }),
@@ -225,6 +236,33 @@ export default async function GitHubImports({
                       <pre className="admin-history" dir="auto">
                         {payload.readme}
                       </pre>
+                    </details>
+                  )}
+                  {payload.releases.length > 0 && (
+                    <details>
+                      <summary>
+                        {t(
+                          "Public releases",
+                          "الإصدارات العامة",
+                          "Herkese açık sürümler",
+                        )}
+                      </summary>
+                      <ul>
+                        {payload.releases.map((release) => (
+                          <li key={release.id}>
+                            <bdi>{release.name ?? release.tag}</bdi>
+                            {release.publishedAt && (
+                              <>
+                                {" "}
+                                ·{" "}
+                                <time dateTime={release.publishedAt}>
+                                  {date.format(new Date(release.publishedAt))}
+                                </time>
+                              </>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
                     </details>
                   )}
                 </>

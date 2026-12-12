@@ -1645,6 +1645,16 @@ assert.equal(
   (await replayed.rpc("admin_vault_finalize_attested", vaultProof)).error?.code,
   "42501",
 );
+assert.equal(
+  checked(
+    await replayed.rpc("search_owner", {
+      p_locale: "en",
+      p_query: "Synthetic",
+    }),
+    "Revoked token denied owner search",
+  ),
+  null,
+);
 assert.ok(
   (await replayed.storage.from(privateBucket).download(originalPath)).error,
   "revoked JWT cannot access private Storage",

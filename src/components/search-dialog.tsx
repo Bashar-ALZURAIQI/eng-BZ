@@ -77,6 +77,10 @@ export function SearchDialog({
   }
   function close() {
     setOpen(false);
+    setQuery("");
+    setOffset(0);
+    setResult(null);
+    setProblem(false);
     requestAnimationFrame(() =>
       (previousFocus.current ?? trigger.current)?.focus(),
     );
@@ -188,21 +192,32 @@ export function SearchDialog({
             )}
           </p>
         ) : (
-          <ol>
-            {result.results.map(({ href, title, category, excerpt }, index) => (
-              <li key={`${href}-${index}`}>
-                <a
-                  className="ui-link"
-                  href={href}
-                  onClick={() => dialog.current?.close()}
-                >
-                  <bdi>{title}</bdi>
-                </a>
-                <small>{category}</small>
-                {excerpt && <p dir="auto">{excerpt}</p>}
-              </li>
-            ))}
-          </ol>
+          <>
+            <p className="sr-only" role="status">
+              {t(
+                `Results on this page: ${result.results.length}`,
+                `نتائج هذه الصفحة: ${result.results.length}`,
+                `Bu sayfadaki sonuçlar: ${result.results.length}`,
+              )}
+            </p>
+            <ol>
+              {result.results.map(
+                ({ href, title, category, excerpt }, index) => (
+                  <li key={`${href}-${index}`}>
+                    <a
+                      className="ui-link"
+                      href={href}
+                      onClick={() => dialog.current?.close()}
+                    >
+                      <bdi>{title}</bdi>
+                    </a>
+                    <small>{category}</small>
+                    {excerpt && <p dir="auto">{excerpt}</p>}
+                  </li>
+                ),
+              )}
+            </ol>
+          </>
         )}
         {offset > 0 && (
           <button

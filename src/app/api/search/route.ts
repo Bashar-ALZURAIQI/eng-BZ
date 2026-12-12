@@ -13,6 +13,7 @@ import { messages } from "../../../lib/messages";
 import { localeHref, navigation } from "../../../lib/site";
 import { publishedDataEnabled } from "../../../lib/supabase/publication";
 import { createPublicSupabaseClient } from "../../../lib/supabase/server";
+import { loadBusinessCard } from "../../../lib/content/business-card-data";
 
 export async function GET(request: Request) {
   const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
@@ -28,6 +29,10 @@ export async function GET(request: Request) {
   if (normalized.length < 2)
     return Response.json({ results: [], more: false }, { headers });
   const page = phrase(locale, "Page", "صفحة", "Sayfa");
+  const card = {
+    title: phrase(locale, "Digital card", "البطاقة الرقمية", "Dijital kart"),
+    href: "/card",
+  };
   const pages = [
     ...navigation.map(({ key, href }) => ({
       title: messages[locale].groups[key],
@@ -37,6 +42,14 @@ export async function GET(request: Request) {
       title: portfolioTitles[kind][locale],
       href: `/${kind}`,
     })),
+    {
+      title: phrase(locale, "Gallery", "المعرض", "Galeri"),
+      href: "/journey/gallery",
+    },
+    ...(normalizeSearch(card.title).includes(normalized) &&
+    (await loadBusinessCard(locale))
+      ? [card]
+      : []),
   ]
     .filter(({ title }) => normalizeSearch(title).includes(normalized))
     .map((entry) => ({

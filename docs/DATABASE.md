@@ -221,3 +221,7 @@ immutable approved revision. Live active-owner AAL2 governs authoring and
 download. The quota lock serializes export registration. Restricted sharing
 reuses Vault grants, and public verification returns only whether an opt-in
 code and checksum match. Confirmed native and hosted migration parity is 48.
+
+## Phase 10 migration set
+
+Migrations 60–66 cover the GitHub queue and signed scheduler, signed contact intake and replies, separate search projections, card versioning and Journey search scope. The protected tables have RLS and private schema grants. The public RPCs are invoker wrappers using narrow inputs. Public search and card reads derive from live publications. The database verifies GitHub staging and contact intake or delivery with distinct Vault entry names and domain-bound proofs. Apply only forward migrations after scoped dry-runs, using the authorized project and explicit isolated profile under the [isolation gate](SUPABASE_ISOLATION.md).

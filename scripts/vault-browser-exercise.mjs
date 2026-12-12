@@ -711,6 +711,32 @@ async function exerciseDocumentRendition({
         /Sentetik CV profili/,
       );
       if (process.env.ENG_BZ_TEST_CARD === "true") {
+        const term = "SENTETİK CV PROFILI";
+        const ownerResults = await context.request.get(
+          `${origin}/api/owner/search?${new URLSearchParams({ locale: "tr", q: term })}`,
+        );
+        assert.equal(ownerResults.status(), 200);
+        assert.match(
+          ownerResults.headers()["cache-control"],
+          /private.*no-store/,
+        );
+        assert.ok(
+          (await ownerResults.json()).results.some(({ href }) =>
+            href.endsWith(profileId),
+          ),
+        );
+        await page.goto(`${origin}/tr`);
+        await page.keyboard.press("Control+k");
+        const palette = page.getByRole("dialog");
+        await palette.getByRole("searchbox").fill(term);
+        const result = palette.getByRole("link", {
+          name: "Sentetik CV profili",
+        });
+        await expect(result).toBeVisible();
+        await page.keyboard.press("ArrowDown");
+        await expect(result).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(`${origin}/tr/about`);
         const cardRoot = `${root}/card`;
         const publicCard = `${origin}/tr/card`;
         const vcardUrl = `${origin}/api/card/tr/vcard`;
@@ -767,6 +793,45 @@ async function exerciseDocumentRendition({
           }),
           publicCard,
         );
+        const mobile = await context.newPage();
+        try {
+          await context.grantPermissions(
+            ["clipboard-read", "clipboard-write"],
+            { origin },
+          );
+          await mobile.setViewportSize({ width: 390, height: 820 });
+          await mobile.goto(`${origin}/ar/card`);
+          await expect(mobile.locator("html")).toHaveAttribute("dir", "rtl");
+          assert.ok(
+            await mobile.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          );
+          await mobile.getByRole("button", { name: "نسخ الرابط" }).click();
+          await expect(mobile.getByText("نُسخ الرابط.")).toBeVisible();
+          assert.equal(
+            await mobile.evaluate(() => navigator.clipboard.readText()),
+            `${origin}/ar/card`,
+          );
+          await mobile.evaluate(() => {
+            Object.defineProperty(navigator, "share", {
+              value: ({ url }) => {
+                document.documentElement.dataset.syntheticSharedUrl = url;
+                return Promise.resolve();
+              },
+            });
+          });
+          await mobile
+            .getByRole("button", { name: "مشاركة", exact: true })
+            .click();
+          await expect(mobile.locator("html")).toHaveAttribute(
+            "data-synthetic-shared-url",
+            `${origin}/ar/card`,
+          );
+        } finally {
+          await mobile.close();
+          await context.clearPermissions();
+        }
         await page.getByRole("button", { name: "Withdraw card" }).click();
         await expect(
           page.getByRole("button", { name: "Publish this revision" }),
@@ -844,6 +909,18 @@ async function exerciseDocumentRendition({
         .getByRole("button", { name: "Withdraw from publication", exact: true })
         .click();
       await expect(page).toHaveURL(`${editor}?saved=withdraw`);
+      if (process.env.ENG_BZ_TEST_CARD === "true") {
+        const query = new URLSearchParams({
+          locale: "tr",
+          q: "SENTETİK CV PROFILI",
+        });
+        const result = await fetch(`${origin}/api/search?${query}`);
+        assert.equal(result.status, 200);
+        assert.deepEqual((await result.json()).results, []);
+        console.log(
+          "Chromium verified exact-locale public and owner search, Turkish normalization, keyboard selection and source withdrawal.",
+        );
+      }
       assert.ok(!(await publicAudience("professional")).includes(flag));
       assert.equal(
         (await fetch(`${origin}/api/content-media/${attachmentId}`)).status,

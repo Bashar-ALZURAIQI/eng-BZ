@@ -214,6 +214,15 @@ export async function exerciseHostedContact({
     body: "Synthetic hosted input",
   };
   const reply = randomUUID();
+  const bursts = Array.from({ length: 5 }, () => randomUUID());
+  const rateFixtures = Array.from({ length: 31 }, () => randomUUID());
+  const fixtureMessages = [contact.id, ...bursts]
+    .map((id) => `'${id}'`)
+    .join(",");
+  const fixtureReceipts = [
+    fixtureMessages,
+    ...rateFixtures.map((id) => `'${id}'`),
+  ].join(",");
   const [secret] = sql(
     "Create disposable hosted contact key",
     `with generated as materialized (select encode(extensions.gen_random_bytes(32),'hex') as value)
@@ -251,6 +260,54 @@ export async function exerciseHostedContact({
     ]);
     for (const result of concurrent)
       assert.equal(checked(result, "Concurrent hosted inquiry"), true);
+    const send = (id, index, email = contact.email) => {
+      const message = {
+        ...contact,
+        id,
+        email,
+        subject: `Rate-control fixture ${index}`,
+      };
+      return anonymous.rpc("contact_accept", {
+        ...input,
+        p_id: id,
+        p_email: email,
+        p_subject: message.subject,
+        p_proof: signInquiry(secret.value, message, issued),
+      });
+    };
+    const senderBurst = await Promise.all(
+      bursts.slice(0, 3).map((id, index) => send(id, index)),
+    );
+    assert.equal(
+      senderBurst.filter(({ data, error }) => data === true && !error).length,
+      2,
+    );
+    assert.equal(
+      senderBurst.filter(({ error }) => error?.code === "54000").length,
+      1,
+    );
+    sql(
+      "Prepare isolated global rate-control receipts",
+      `
+      insert into app.contact_receipt(request_id,sender_key,fingerprint)
+      select id,encode(extensions.gen_random_bytes(32),'hex'),encode(extensions.gen_random_bytes(32),'hex')
+      from unnest(array[${rateFixtures.map((id) => `'${id}'`).join(",")}]::uuid[]) as ids(id);`,
+    );
+    const globalBurst = await Promise.all(
+      bursts
+        .slice(3)
+        .map((id, index) =>
+          send(id, index, `synthetic-rate-${index}@example.invalid`),
+        ),
+    );
+    assert.equal(
+      globalBurst.filter(({ data, error }) => data === true && !error).length,
+      1,
+    );
+    assert.equal(
+      globalBurst.filter(({ error }) => error?.code === "54000").length,
+      1,
+    );
     assert.ok(
       (await anonymous.rpc("contact_detail", { p_id: contact.id })).error,
     );
@@ -304,7 +361,7 @@ export async function exerciseHostedContact({
       true,
     );
     console.log(
-      "Hosted contact verified concurrent receipt, anonymous/unrelated denial, controlled reply and signed-result enforcement.",
+      "Hosted contact verified concurrent duplicate suppression, sender/global rate limits, anonymous/unrelated denial, controlled reply and signed-result enforcement.",
     );
   } finally {
     sql(
@@ -312,16 +369,16 @@ export async function exerciseHostedContact({
       `begin;
       delete from app.audit_event where entity_id in ('${reply}','${contact.id}');
       delete from app.contact_reply where id='${reply}' and message_id='${contact.id}';
-      delete from app.contact_receipt where request_id='${contact.id}';
-      delete from app.contact_message where id='${contact.id}';
+      delete from app.contact_receipt where request_id in (${fixtureReceipts});
+      delete from app.contact_message where id in (${fixtureMessages});
       delete from vault.secrets where id='${secret.id}';
       commit;`,
     );
     const [residue] = sql(
       "Verify hosted contact fixture cleanup",
       `
-      select (select count(*) from app.contact_message where id='${contact.id}')::integer as messages,
-      (select count(*) from app.contact_receipt where request_id='${contact.id}')::integer as receipts,
+      select (select count(*) from app.contact_message where id in (${fixtureMessages}))::integer as messages,
+      (select count(*) from app.contact_receipt where request_id in (${fixtureReceipts}))::integer as receipts,
       (select count(*) from app.contact_reply where id='${reply}')::integer as replies,
       (select count(*) from vault.secrets where id='${secret.id}')::integer as keys;`,
       { readOnly: true },
