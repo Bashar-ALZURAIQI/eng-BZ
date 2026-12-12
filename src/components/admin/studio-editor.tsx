@@ -263,17 +263,25 @@ export function StudioEditor({
             selected.status === "draft" &&
             selected.id !== data.live.id && (
               <div className="admin-inline">
-                {(["home", "about", "professional", "academic"] as const).map(
-                  (page) => (
-                    <a
-                      className="ui-button ui-button--outline"
-                      href={`/owner-preview/${previewLocale}/${page}/${selected.id}`}
-                      key={page}
-                      rel="noopener"
-                      target="_blank"
-                    >
-                      {page === "professional" || page === "academic"
-                        ? portfolioTitles[page][locale]
+                {(
+                  ["home", "about", "professional", "academic", "card"] as const
+                ).map((page) => (
+                  <a
+                    className="ui-button ui-button--outline"
+                    href={`/owner-preview/${previewLocale}/${page}/${selected.id}`}
+                    key={page}
+                    rel="noopener"
+                    target="_blank"
+                  >
+                    {page === "professional" || page === "academic"
+                      ? portfolioTitles[page][locale]
+                      : page === "card"
+                        ? phrase(
+                            locale,
+                            "Digital card",
+                            "البطاقة الرقمية",
+                            "Dijital kart",
+                          )
                         : phrase(
                             locale,
                             `Open full-page ${page === "home" ? "Home" : "About"} preview`,
@@ -284,9 +292,8 @@ export function StudioEditor({
                               ? "Tam sayfa ana sayfa önizlemesini aç"
                               : "Tam sayfa hakkında önizlemesini aç",
                           )}
-                    </a>
-                  ),
-                )}
+                  </a>
+                ))}
               </div>
             )}
           <div className="admin-field-grid">

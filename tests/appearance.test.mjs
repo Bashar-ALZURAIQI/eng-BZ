@@ -313,6 +313,12 @@ test("portrait placement selects only its supported public page consumers", () =
     true,
   );
   portrait.pages.card = true;
+  assert.equal(appearancePortraitVisible(portrait, "card"), true);
+  assert.equal(
+    validateAppearanceConfig({ ...cloneBaseline(), portrait }).success,
+    true,
+  );
+  portrait.pages.cv = true;
   assert.equal(
     validateAppearanceConfig({ ...cloneBaseline(), portrait }).success,
     false,

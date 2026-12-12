@@ -335,13 +335,12 @@ export const appearanceConfigSchema = z
           "Removed-background blending requires an approved derivative with its background removed.",
       });
     }
-    for (const page of ["card", "cv"] as const) {
+    for (const page of ["cv"] as const) {
       if (config.portrait.pages[page]) {
         context.addIssue({
           code: "custom",
           path: ["portrait", "pages", page],
-          message:
-            "This portrait audience page is not implemented in Phase 06.1.",
+          message: "CV portraits are governed by CV Studio.",
         });
       }
     }
@@ -444,11 +443,12 @@ export type PortraitConfig = z.infer<typeof portraitConfigSchema>;
 
 export function appearancePortraitVisible(
   portrait: PortraitConfig | null | undefined,
-  page: "home" | "about" | "professional" | "academic",
+  page: "home" | "about" | "professional" | "academic" | "card",
 ) {
   if (!portrait || portrait.placement === "hidden" || !portrait.pages[page])
     return false;
-  if (page === "professional" || page === "academic") return true;
+  if (page === "professional" || page === "academic" || page === "card")
+    return true;
   return page === "home"
     ? portrait.placement === "hero"
     : portrait.placement === "about";

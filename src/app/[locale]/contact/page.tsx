@@ -11,6 +11,7 @@ import { pageMetadata } from "../../../lib/content/metadata";
 import { contentRepository } from "../../../lib/content/repository";
 import { isLocale } from "../../../lib/locales";
 import { site } from "../../../lib/site";
+import { loadBusinessCard } from "../../../lib/content/business-card-data";
 
 export async function generateMetadata({
   params,
@@ -50,6 +51,7 @@ export default async function ContactPage({
     process.env.ENG_BZ_CONTACT_INTAKE_KEY ?? "",
   );
   if (intakeEnabled) await connection();
+  const card = await loadBusinessCard(locale);
 
   return (
     <Container as="main" id="main" tabIndex={-1} className="page">
@@ -110,6 +112,16 @@ export default async function ContactPage({
             </ActionLink>
             <TextLink href={site.github}>GitHub</TextLink>
             <TextLink href={site.linkedin}>LinkedIn</TextLink>
+            {card && (
+              <TextLink href={`/${locale}/card`}>
+                {phrase(
+                  locale,
+                  "Digital card",
+                  "البطاقة الرقمية",
+                  "Dijital kart",
+                )}
+              </TextLink>
+            )}
           </div>
         </div>
       </section>

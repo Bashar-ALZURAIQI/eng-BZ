@@ -419,6 +419,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      business_card_revision: {
+        Row: {
+          id: string;
+          config: Json;
+          profile_id: string;
+          profile_revision: number;
+          created_by: string;
+          created_at: string;
+          live: boolean;
+        };
+        Insert: {
+          id?: string;
+          config: Json;
+          profile_id: string;
+          profile_revision: number;
+          created_by: string;
+          created_at?: string;
+          live?: boolean;
+        };
+        Update: {
+          id?: string;
+          config: Json;
+          profile_id: string;
+          profile_revision: number;
+          created_by: string;
+          created_at?: string;
+          live?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_card_revision_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "owner_account";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "business_card_revision_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "content_item";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "business_card_revision_profile_id_profile_revision_fkey";
+            columns: ["profile_id", "profile_revision"];
+            isOneToOne: false;
+            referencedRelation: "content_version";
+            referencedColumns: ["content_item_id", "revision"];
+          },
+        ];
+      };
       conference: {
         Row: {
           content_item_id: string;
@@ -3141,6 +3193,29 @@ export type Database = {
         };
         Returns: unknown;
       };
+      business_card_change: {
+        Args: {
+          p_action: string;
+          p_id: string;
+          p_expected: string;
+          p_profile: string;
+          p_config: Json;
+        };
+        Returns: string;
+      };
+      business_card_read: {
+        Args: {
+          p_locale: Database["app"]["Enums"]["locale"];
+          p_preview: string;
+        };
+        Returns: Json;
+      };
+      business_card_state: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
+      };
       check_vault_share_grant: {
         Args: {
           p_hash: string;
@@ -4559,6 +4634,29 @@ export type Database = {
           p_id: string;
         };
         Returns: string;
+      };
+      business_card_change: {
+        Args: {
+          p_action: string;
+          p_id?: string;
+          p_expected?: string;
+          p_profile?: string;
+          p_config?: Json;
+        };
+        Returns: string;
+      };
+      business_card_read: {
+        Args: {
+          p_locale: Database["app"]["Enums"]["locale"];
+          p_preview?: string;
+        };
+        Returns: Json;
+      };
+      business_card_state: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
       };
       check_vault_share_grant: {
         Args: {

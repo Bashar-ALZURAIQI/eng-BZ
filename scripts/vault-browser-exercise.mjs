@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 import sharp from "sharp";
+import { decodeQR } from "qr/decode.js";
 import { themeStorageKey } from "../src/lib/theme.ts";
 
 export async function exerciseVaultUpload({
@@ -709,6 +710,96 @@ async function exerciseDocumentRendition({
         await (await fetch(`${origin}/tr`)).text(),
         /Sentetik CV profili/,
       );
+      if (process.env.ENG_BZ_TEST_CARD === "true") {
+        const cardRoot = `${root}/card`;
+        const publicCard = `${origin}/tr/card`;
+        const vcardUrl = `${origin}/api/card/tr/vcard`;
+        await page.goto(cardRoot);
+        await page
+          .getByRole("group", { name: "Professional title" })
+          .getByLabel("Show")
+          .check();
+        await page.locator('[name="en-title"]').fill("Synthetic engineer");
+        await page.locator('[name="ar-title"]').fill("مهندس اختباري");
+        await page.locator('[name="tr-title"]').fill("Sentetik mühendis");
+        await page
+          .locator('[name="phone"]')
+          .fill(`+1${"202-555-0105".replaceAll("-", "")}`);
+        await page
+          .getByRole("checkbox", { name: "Use approved Portrait Studio image" })
+          .check();
+        await page
+          .getByRole("button", { name: "Save draft and preview" })
+          .click();
+        await expect(page).toHaveURL(/card\?preview=/);
+        await expect(
+          page.getByRole("heading", { name: "Protected preview" }),
+        ).toBeVisible();
+        assert.doesNotMatch(
+          await (await fetch(publicCard)).text(),
+          /Sentetik mühendis/u,
+        );
+        assert.equal((await fetch(vcardUrl)).status, 404, "Draft vCard");
+        await page
+          .getByRole("button", { name: "Publish this revision" })
+          .click();
+        await expect(page).toHaveURL(cardRoot);
+        const vcard = await fetch(vcardUrl);
+        assert.equal(vcard.status, 200);
+        const bytes = await vcard.text();
+        assert.match(bytes, /TITLE:Sentetik mühendis\r\n/u);
+        assert.doesNotMatch(bytes, /TEL|portfolio-fixture@example\.invalid/);
+        const qrResponse = await fetch(`${origin}/api/card/tr/qr`);
+        assert.equal(qrResponse.status, 200);
+        const qrImage = await sharp(
+          Buffer.from(await qrResponse.arrayBuffer()),
+          { density: 300 },
+        )
+          .resize(330, 330)
+          .ensureAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        assert.equal(
+          decodeQR({
+            data: qrImage.data,
+            width: qrImage.info.width,
+            height: qrImage.info.height,
+          }),
+          publicCard,
+        );
+        await page.getByRole("button", { name: "Withdraw card" }).click();
+        await expect(
+          page.getByRole("button", { name: "Publish this revision" }),
+        ).toBeVisible();
+        assert.equal((await fetch(vcardUrl)).status, 404, "Withdrawn vCard");
+        assert.equal(
+          (await fetch(`${origin}/api/card/tr/qr`)).status,
+          404,
+          "Withdrawn QR",
+        );
+        assert.doesNotMatch(
+          await (await fetch(publicCard)).text(),
+          /Sentetik mühendis/u,
+        );
+        await page
+          .getByRole("button", { name: "Publish this revision" })
+          .click();
+        await expect(
+          page.getByRole("button", { name: "Withdraw card" }),
+        ).toBeVisible();
+        assert.equal((await fetch(vcardUrl)).status, 200);
+        await verifyCardPortrait({
+          page,
+          context,
+          origin,
+          sql,
+          service,
+          ownerId,
+        });
+        console.log(
+          "Chromium verified card draft, field privacy, decoded local QR, Unicode vCard, withdrawal and restoration.",
+        );
+      }
       const attachmentId = sql(
         `select id from public.public_content_attachments where content_item_id='${profileId}' and media_asset_id='${renditionId}'`,
       );
@@ -765,6 +856,8 @@ async function exerciseDocumentRendition({
   } finally {
     if (profileId) {
       sql(`begin;
+        delete from app.audit_event where entity_id in (select id from app.business_card_revision where profile_id='${profileId}');
+        delete from app.business_card_revision where profile_id='${profileId}';
         delete from app.content_publication where content_item_id='${profileId}';
         delete from app.content_version where content_item_id='${profileId}';
         delete from app.content_item where id='${profileId}';
@@ -790,6 +883,176 @@ async function exerciseDocumentRendition({
   console.log(
     "Chromium verified PDF upload, archive/restore, prepared rendition review, public-download authorization and private bytes.",
   );
+}
+
+async function verifyCardPortrait({
+  page,
+  context,
+  origin,
+  sql,
+  service,
+  ownerId,
+}) {
+  const original = randomUUID();
+  const derivative = sql(`select app.vault_derivative_id('${original}')`);
+  assert.match(derivative, /^[0-9a-f-]{36}$/);
+  const baseline = JSON.parse(
+    sql(
+      "select to_jsonb(publication)::text from app.appearance_publication publication where id=1",
+    ),
+  );
+  const ownerAccount = sql(
+    `select id from app.owner_account where auth_user_id='${ownerId}'`,
+  );
+  assert.match(ownerAccount, /^[a-f0-9-]{36}$/);
+  assert.match(baseline.revision_id, /^[a-f0-9-]{36}$/);
+  const studio = `${origin}/en/owner/admin/portrait`;
+  const vault = `${origin}/en/owner/admin/vault`;
+  const cardRoot = `${origin}/en/owner/admin/card`;
+  let createdRevision;
+  try {
+    const png = await sharp({
+      create: { width: 32, height: 32, channels: 4, background: "#33445588" },
+    })
+      .png()
+      .toBuffer();
+    const upload = await context.request.post(`${origin}/api/owner/vault`, {
+      headers: {
+        origin,
+        "sec-fetch-site": "same-origin",
+        "x-vault-upload-id": original,
+      },
+      multipart: {
+        kind: "portrait",
+        file: {
+          name: "synthetic-card-portrait.png",
+          mimeType: "image/png",
+          buffer: png,
+        },
+      },
+    });
+    assert.equal(upload.status(), 201);
+    const approve = async () => {
+      await page.getByRole("button", { name: "Approve", exact: true }).click();
+      await page.getByRole("button", { name: "Confirm approval" }).click();
+      await expect(
+        page.getByRole("button", { name: "Approve", exact: true }),
+      ).toBeDisabled();
+    };
+    await page.goto(`${vault}/${original}`);
+    await approve();
+    await page.getByRole("button", { name: "Generate private WebP" }).click();
+    await page.getByRole("link", { name: "Review private derivative" }).click();
+    await approve();
+    await page.goto(studio);
+    const form = page
+      .locator("form")
+      .filter({ has: page.locator('input[name="config"]') });
+    await form
+      .getByLabel("Portrait appearance", { exact: true })
+      .selectOption("derivative");
+    await form
+      .getByLabel("Approved derivative", { exact: true })
+      .selectOption(derivative);
+    await form
+      .getByLabel("Portrait placement", { exact: true })
+      .selectOption("hero");
+    for (const pageLabel of [
+      "Homepage",
+      "About",
+      "Professional profile",
+      "Academic profile",
+    ]) {
+      await form.getByLabel(pageLabel, { exact: true }).uncheck();
+    }
+    await form.getByLabel("Card", { exact: true }).check();
+    for (const [locale, label] of [
+      ["en", "Synthetic card portrait"],
+      ["ar", "صورة بطاقة اختبارية"],
+      ["tr", "Sentetik kart portresi"],
+    ])
+      await form
+        .locator(`#studio-field-portrait-altText-${locale}`)
+        .fill(label);
+    await form
+      .getByRole("button", { name: "Save as draft", exact: true })
+      .click();
+    await expect(page).toHaveURL(/portrait\?revision=/);
+    createdRevision = new URL(page.url()).searchParams.get("revision");
+    assert.match(createdRevision, /^[a-f0-9-]{36}$/);
+    await page.goto(`${origin}/owner-preview/ar/card/${createdRevision}`);
+    await expect(
+      page.getByRole("img", { name: "صورة بطاقة اختبارية" }),
+    ).toHaveAttribute("src", `/api/owner/assets/${derivative}`);
+    assert.equal(
+      (await fetch(`${origin}/api/media/${derivative}`)).status,
+      404,
+      "Draft card portrait",
+    );
+    await page.goto(`${studio}?revision=${createdRevision}`);
+    await page
+      .getByRole("button", { name: "Publish this draft", exact: true })
+      .click();
+    await expect(page).toHaveURL(studio);
+    assert.match(
+      await (await fetch(`${origin}/tr/card`)).text(),
+      /Sentetik kart portresi/,
+    );
+    assert.equal(
+      (await fetch(`${origin}/api/media/${derivative}`)).status,
+      200,
+    );
+    assert.equal(
+      (await fetch(`${origin}/api/media/${original}`)).status,
+      404,
+      "Original card portrait",
+    );
+    await page.goto(cardRoot);
+    await page.getByRole("button", { name: "Withdraw card" }).click();
+    await expect(
+      page.getByRole("button", { name: "Publish this revision" }),
+    ).toBeVisible();
+    assert.equal(
+      (await fetch(`${origin}/api/media/${derivative}`)).status,
+      404,
+      "Withdrawn card portrait",
+    );
+    await page.getByRole("button", { name: "Publish this revision" }).click();
+    await expect(
+      page.getByRole("button", { name: "Withdraw card" }),
+    ).toBeVisible();
+    assert.equal(
+      (await fetch(`${origin}/api/media/${derivative}`)).status,
+      200,
+    );
+    console.log(
+      "Chromium verified the card-only derivative and private preview, exact-locale alt text, withdrawal and restoration.",
+    );
+  } finally {
+    const publisher = baseline.published_by
+      ? `'${baseline.published_by}'`
+      : "null";
+    const publishedAt = baseline.published_at
+      ? `'${new Date(baseline.published_at).toISOString()}'`
+      : "null";
+    const assets = JSON.parse(
+      sql(
+        `select coalesce(json_agg(json_build_object('bucket',bucket,'path',object_path)), '[]'::json) from app.media_asset where id in ('${original}','${derivative}')`,
+      ),
+    );
+    sql(`begin;
+      update app.appearance_revision set status='published' where id='${baseline.revision_id}';
+      update app.appearance_publication set revision_id='${baseline.revision_id}',published_by=${publisher},published_at=${publishedAt} where id=1;
+      delete from app.audit_event where entity_id in (select id from app.portrait_revision where derivative_media_asset_id='${derivative}') or entity_id in ('${original}','${derivative}');
+      delete from app.portrait_revision where derivative_media_asset_id='${derivative}';
+      delete from app.media_asset where id='${derivative}';
+      delete from app.media_asset where id='${original}';
+      commit;`);
+    for (const { bucket, path } of assets) {
+      const removed = await service.storage.from(bucket).remove([path]);
+      assert.ok(!removed.error);
+    }
+  }
 }
 
 async function exerciseRestrictedPortraitShare({

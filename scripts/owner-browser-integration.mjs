@@ -120,6 +120,9 @@ try {
     ENG_BZ_OWNER_AUTH_ENABLED: "true",
     ENG_BZ_AUTH_LOCAL: "true",
     ENG_BZ_AUTH_ORIGIN: browserOrigin,
+    ...(process.env.ENG_BZ_TEST_CARD === "true"
+      ? { NEXT_PUBLIC_SITE_URL: browserOrigin }
+      : {}),
     ENG_BZ_LOCAL_SUPABASE_URL: api.origin,
     ENG_BZ_LOCAL_SUPABASE_ANON_KEY: anonKey,
     ENG_BZ_CONTENT_PROVIDER: adminMode || vaultMode ? "supabase" : "local",

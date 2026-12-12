@@ -218,6 +218,73 @@ try {
   assert.equal(live.history.length, 1);
   assert.equal(live.live, 1);
   assert.equal(live.item.status, "published");
+  const cardSource = randomUUID();
+  await edit("create", cardSource, epoch, {
+    id: cardSource,
+    kind: "profile",
+    slug: "synthetic-card-profile",
+  });
+  await edit("save", cardSource, (await read(cardSource)).item.updated_at, {
+    metadata: {
+      ...metadata,
+      fields: { email: "synthetic-card@example.invalid" },
+    },
+    translations: draft,
+  });
+  for (const locale of ["en", "ar", "tr"]) {
+    const pending = await read(cardSource);
+    await edit("review", cardSource, pending.item.updated_at, {
+      locale,
+      revision: pending.revision,
+    });
+  }
+  const reviewedCardSource = await read(cardSource);
+  await edit("publish", cardSource, reviewedCardSource.item.updated_at, {
+    revision: reviewedCardSource.revision,
+  });
+  const stagedCard = await one(
+    "select public.business_card_change('save',null,null,$1,$2) result",
+    [
+      cardSource,
+      {
+        variant: "compact",
+        order: ["title"],
+        portrait: false,
+        portfolio: false,
+        links: false,
+        email: true,
+        // NANP reserves 555-0100 through 555-0199 for fictional use.
+        phone: `+1${"202-555-0105".replaceAll("-", "")}`,
+        translations: {
+          en: { title: "Synthetic engineer", bio: "Hidden note" },
+          ar: { title: "مهندس اختباري" },
+          tr: { title: "Sentetik mühendis" },
+        },
+      },
+    ],
+  );
+  const cardView = (preview = null) =>
+    one("select public.business_card_read('en',$1) result", [preview]);
+  await as("anon");
+  assert.equal(await cardView(stagedCard), null);
+  assert.equal(await cardView(), null);
+  await as("authenticated", user, "aal2");
+  assert.deepEqual((await cardView(stagedCard)).fields, {
+    title: "Synthetic engineer",
+  });
+  await one("select public.business_card_change('publish',$1) result", [
+    stagedCard,
+  ]);
+  await as("anon");
+  assert.equal((await cardView()).email, null);
+  assert.equal((await cardView()).phone, null);
+  await as("authenticated", user, "aal2");
+  await one("select public.business_card_change('withdraw',null,$1) result", [
+    stagedCard,
+  ]);
+  await as("anon");
+  assert.equal(await cardView(), null);
+  await as("authenticated", user, "aal2");
   await as("postgres");
   const intakeKey = randomUUID().replaceAll("-", "").repeat(2);
   await db.query(
