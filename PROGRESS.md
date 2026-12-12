@@ -1,5 +1,9 @@
 # Progress
 
+## Phase 09 — Professional and academic portfolio
+
+- Owner accepted Phase 08, including its documented PDF reader and offline provider limitations. Phase 09 starts at verified `c049cbe` with a clean tree and 48 native migrations. The [architecture and acceptance plan](docs/PHASE_09_PORTFOLIO.md) defines the shared publication model and eight increments.
+
 ## Phase 08 — Professional CV Studio
 
 - The mixed Arabic PDF probe exposed a visually reversed ISO date and quantity. Explicit LTR isolation fixed visual presentation and Poppler extraction of `2024-05-17` and `12.5 kN`. The reproducible evidence matrix includes this additional page. Some Arabic glyph sequences and sentence punctuation still differ by extractor.

@@ -1,0 +1,26 @@
+# Phase 09 portfolio architecture and acceptance
+
+The owner accepted Phase 08 at `c049cbe` and authorized the professional and academic portfolio. The clean local and canonical main matched. Native migration history matched the 48 committed migrations. The prior hosted exercise verified the same 48 migrations in the isolated personal project.
+
+## Publication model
+
+Use the existing editorial record, exact EN/AR/TR translations, publication pointer, approved media and attachment relationships. An audience composition stores references, order and feature choices. It does not copy records or grant permission to read them. Resolve each public reference against its current published revision and underlying visibility at delivery. Owner previews require the existing live active-owner AAL2 gate and private cache headers. Public metadata, HTML, RSC and asset responses use the same approved projection.
+
+Reuse Appearance and Portrait Studio for professional and academic placement and crops. Keep originals and generated private CVs protected. Audience CV links require explicit approval of the exact deliverable and its intended access mode.
+
+## Increments and acceptance
+
+| Increment | Scope                                                                                                                                             | Acceptance evidence                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 09.01     | Professional profile, reviewed introduction, experience and expertise, featured engineering records, credentials, leadership, links and CV access | Three locales, native owner composition workflow and public/private denial                                |
+| 09.02     | Academic profile, publications, interests, collaborations, credentials and explicitly labeled research maturity                                   | Exact-locale and maturity tests, portrait and audience isolation                                          |
+| 09.03     | Filterable Skills Map with canonical evidence and a keyboard-accessible static equivalent                                                         | Mobile RTL, keyboard, reduced motion and evidence withdrawal                                              |
+| 09.04     | Journey chronology, date ranges, categories, organizations and approved coarse location                                                           | Date and filter checks, related records and approved media                                                |
+| 09.05     | Credential details, verification distinctions, filters and allowed renditions                                                                     | Publish, withdraw, restore and attachment-revision tests                                                  |
+| 09.06     | Research and publication lists, filters, detail routes, DOI and canonical links                                                                   | Maturity and source validation, private data exclusion                                                    |
+| 09.07     | Gallery, Home/About previews, audience portraits and owner-only content inventory                                                                 | Sparse and populated layouts, approved derivatives and no fictional production content                    |
+| 09.08     | Native and hosted verification, accessibility and Arabic owner handover                                                                           | Authenticated review-to-restore workflow, direct API and Storage checks, migration parity, cleanup and CI |
+
+Preserve the seven primary navigation groups and all 67 requirement IDs. Link audience experiences from relevant existing groups. Treat owner-supplied facts and manual translations as inputs to real-content readiness, distinct from synthetic technical verification. The [content source policy](CONTENT_SOURCES.md) governs intake and approval.
+
+Validate positive and negative cases in the existing isolated Docker stack. Any forward migration requires an independently checked hosted identity, scoped dry-run and exact synthetic cleanup. Site deployment, indexing, real owner activation and Phase 10 require separate authorization.

@@ -4,6 +4,8 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+- Owner accepted Phase 08 and authorized Phase 09. Local and remote main started clean at `c049cbe`. No OpenCode process was found. The preserved native container was up and migration history matched all 48 applied files. The first increment records architecture and acceptance in `docs/PHASE_09_PORTFOLIO.md`. Next implement professional and academic public projections and owner composition controls on the canonical editorial model.
+
 - The synthetic mixed-script PDF now preserves ISO dates and Latin quantities in visual and extracted RTL text. The original 21 samples are preserved, and a 22nd mixed-script fixture records the regression. Some Arabic extraction differences remain documented in the owner guide.
 
 - Final recovery found one unpublished hosted-test invocation fix at published `787ab18`, preserved in a restricted SHA-256-verified snapshot. Native and the verified personal hosted project now match at 48 migrations. Hosted CV attestation, exact bytes, scoped grants, verification, revocation and synthetic cleanup passed. Clean-state advisors reported Security 0, Health 0 and one grouped Performance warning. The wording validator now preserves punctuation and significant token boundaries, with a narrow terminal punctuation-spacing rule. No installed offline inference runtime was found. Arabic text extraction has reader-specific character-order differences. See the owner guide and progress for evidence and limitations.
