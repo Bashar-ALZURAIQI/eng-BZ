@@ -2,6 +2,8 @@
 
 ## Phase 10 — Integrations, Contact Center, Search and Digital Card
 
+- Digital card increment `7a6d62e` is published. Full authenticated native Chromium also passed Vault, Gallery, CV Studio, Phase 03.3 appearance, Arabic mobile keyboard and accessibility, and reduced motion. Native migration 64 adds protected reply history, stable idempotency, guarded retries and signed outcomes. SQL replay verified denial of AAL1, forged outcomes and stale attempts. Isolated Chromium passed signed intake, escaped text, search exclusion, controlled notification, reply and failed retry, archive and restore. The native ledger verified 66 RLS tables, 99 validated foreign keys, 32 views, five private buckets and fixture cleanup. [Card Quality](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/49039888123)
+
 - Recovery verified canonical `534963d`, preserved 34 unpublished files with SHA-256, and found native migration 63 applied and 64 pending. Native Chromium exercised the protected card draft, publish, Unicode vCard, private field omission, local QR decode to the configured Turkish preview URL, and a real card-only portrait derivative with original denial, withdrawal and restoration. The hosted regression at 62 verified fixture cleanup, zero clean-state Security and Health issues and one grouped Performance warning.
 
 - Native migration 62 adds separate live public and owner editorial search projections, with Arabic and Turkish normalization. Admin SQL replay verified locale isolation, withdrawal and anonymous/AAL1 owner-index denial. Focused Chromium passed localized keyboard search, Escape focus restoration and direct anonymous owner API denial.

@@ -576,20 +576,80 @@ export type Database = {
           sender_key: string;
           fingerprint: string;
           accepted_at: string;
+          notification_claimed_at: string | null;
         };
         Insert: {
           request_id: string;
           sender_key: string;
           fingerprint: string;
           accepted_at?: string;
+          notification_claimed_at?: string | null;
         };
         Update: {
           request_id: string;
           sender_key: string;
           fingerprint: string;
           accepted_at?: string;
+          notification_claimed_at?: string | null;
         };
         Relationships: [];
+      };
+      contact_reply: {
+        Row: {
+          id: string;
+          message_id: string;
+          actor: string;
+          subject: string;
+          body: string;
+          status: string;
+          attempt: string;
+          attempts: number;
+          provider_ref: string | null;
+          created_at: string;
+          attempted_at: string;
+        };
+        Insert: {
+          id: string;
+          message_id: string;
+          actor: string;
+          subject: string;
+          body: string;
+          status?: string;
+          attempt: string;
+          attempts?: number;
+          provider_ref?: string | null;
+          created_at?: string;
+          attempted_at?: string;
+        };
+        Update: {
+          id: string;
+          message_id: string;
+          actor: string;
+          subject: string;
+          body: string;
+          status?: string;
+          attempt: string;
+          attempts?: number;
+          provider_ref?: string | null;
+          created_at?: string;
+          attempted_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contact_reply_actor_fkey";
+            columns: ["actor"];
+            isOneToOne: false;
+            referencedRelation: "owner_account";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contact_reply_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "contact_message";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       content_item: {
         Row: {
@@ -3246,6 +3306,39 @@ export type Database = {
         };
         Returns: boolean;
       };
+      contact_notification_claim: {
+        Args: {
+          p_id: string;
+          p_proof: string;
+        };
+        Returns: boolean;
+      };
+      contact_reply_claim: {
+        Args: {
+          p_message: string;
+          p_id: string;
+          p_subject: string;
+          p_body: string;
+          p_retry: boolean;
+        };
+        Returns: Json;
+      };
+      contact_reply_finish: {
+        Args: {
+          p_id: string;
+          p_attempt: string;
+          p_status: string;
+          p_proof: string;
+          p_provider_ref: string;
+        };
+        Returns: boolean;
+      };
+      contact_reply_history: {
+        Args: {
+          p_message: string;
+        };
+        Returns: Json;
+      };
       create_appearance_draft: {
         Args: {
           p_preset_id: string;
@@ -4702,6 +4795,39 @@ export type Database = {
           p_category?: string;
         };
         Returns: boolean;
+      };
+      contact_notification_claim: {
+        Args: {
+          p_id: string;
+          p_proof: string;
+        };
+        Returns: boolean;
+      };
+      contact_reply_claim: {
+        Args: {
+          p_message: string;
+          p_id: string;
+          p_subject?: string;
+          p_body?: string;
+          p_retry?: boolean;
+        };
+        Returns: Json;
+      };
+      contact_reply_finish: {
+        Args: {
+          p_id: string;
+          p_attempt: string;
+          p_status: string;
+          p_proof: string;
+          p_provider_ref?: string;
+        };
+        Returns: boolean;
+      };
+      contact_reply_history: {
+        Args: {
+          p_message: string;
+        };
+        Returns: Json;
       };
       cv_approve: {
         Args: {

@@ -1,8 +1,13 @@
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { AdminForm } from "../../../../../components/admin/form";
 import { adminRead } from "../../../../../lib/admin/data";
 import { phrase, adminHref } from "../../../../../lib/admin/labels";
-import { manageInquiry } from "../../../../../lib/admin/contact-actions";
+import {
+  deliverContactReply,
+  manageInquiry,
+} from "../../../../../lib/admin/contact-actions";
+import { contactTransport } from "../../../../../lib/integrations/contact-delivery";
 import { inquiryCategories } from "../../../../../lib/integrations/contact";
 import { ownerLocale } from "../../../../../lib/owner/pages";
 
@@ -38,8 +43,9 @@ export default async function Inbox({
       ? Number(query.page)
       : 1;
   const status =
-    z.enum(["", "new", "read", "archived"]).safeParse(query.status ?? "")
-      .data ?? "";
+    z
+      .enum(["", "new", "read", "replied", "archived"])
+      .safeParse(query.status ?? "").data ?? "";
   const category =
     z.enum(inquiryCategories).safeParse(query.category).data ?? "";
   const id = z.uuid().safeParse(query.id);
@@ -54,6 +60,33 @@ export default async function Inbox({
   ]);
   const records = z.array(summary).safeParse(inbox.data);
   const record = detail.safeParse(focused?.data).data;
+  const transport = /^[a-f0-9]{64}$/.test(
+    process.env.ENG_BZ_CONTACT_INTAKE_KEY ?? "",
+  )
+    ? contactTransport()
+    : null;
+  const history = record
+    ? (z
+        .array(
+          z.object({
+            id: z.uuid(),
+            subject: z.string(),
+            body: z.string(),
+            status: z.enum([
+              "queued",
+              "accepted",
+              "delivered",
+              "failed",
+              "unknown",
+            ]),
+            attempts: z.number().int().positive(),
+          }),
+        )
+        .safeParse(
+          (await client.rpc("contact_reply_history", { p_message: record.id }))
+            .data,
+        ).data ?? [])
+    : [];
   const root = adminHref(locale, "contact");
   const filters = new URLSearchParams({
     q: input,
@@ -66,6 +99,7 @@ export default async function Inbox({
     new: t("Unread", "غير مقروء", "Okunmadı"),
     read: t("Read", "مقروء", "Okundu"),
     archived: t("Archived", "مؤرشف", "Arşivlendi"),
+    replied: t("Replied", "تم الرد", "Yanıtlandı"),
   };
   const statusLabel = (value: string) =>
     Object.hasOwn(statuses, value)
@@ -238,6 +272,94 @@ export default async function Inbox({
               <input type="hidden" name="action" value={action} />
             </AdminForm>
           ))}
+          <h3>{t("Reply", "الرد", "Yanıt")}</h3>
+          {!transport ? (
+            <p>
+              {t(
+                "Email delivery is not configured.",
+                "إرسال البريد غير مهيأ.",
+                "E-posta gönderimi yapılandırılmadı.",
+              )}
+            </p>
+          ) : (
+            record.status !== "archived" && (
+              <AdminForm
+                locale={locale}
+                action={deliverContactReply.bind(null, locale)}
+                submit={t("Send reply", "إرسال الرد", "Yanıtı gönder")}
+              >
+                <input type="hidden" name="message" value={record.id} />
+                <input type="hidden" name="replyId" value={randomUUID()} />
+                <input type="hidden" name="mode" value="send" />
+                <label>
+                  {t("Subject", "الموضوع", "Konu")}
+                  <input name="subject" required maxLength={200} />
+                </label>
+                <label>
+                  {t("Message", "الرسالة", "Mesaj")}
+                  <textarea name="body" required maxLength={8000} rows={5} />
+                </label>
+              </AdminForm>
+            )
+          )}
+          {history.length > 0 && (
+            <ul>
+              {history.map((entry) => (
+                <li key={entry.id}>
+                  <p>
+                    <bdi>{entry.subject}</bdi>
+                    {" · "}
+                    {
+                      {
+                        queued: t("Queued", "في قائمة الانتظار", "Kuyrukta"),
+                        accepted: t(
+                          "Accepted by provider",
+                          "قبله المزوّد",
+                          "Sağlayıcı kabul etti",
+                        ),
+                        delivered: t(
+                          "Delivered",
+                          "تم التسليم",
+                          "Teslim edildi",
+                        ),
+                        failed: t("Failed", "فشل", "Başarısız"),
+                        unknown: t(
+                          "Delivery unknown",
+                          "التسليم غير مؤكد",
+                          "Teslimat belirsiz",
+                        ),
+                      }[entry.status]
+                    }
+                  </p>
+                  <p
+                    dir="auto"
+                    style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+                  >
+                    {entry.body}
+                  </p>
+                  {transport &&
+                    record.status !== "archived" &&
+                    entry.attempts < 5 &&
+                    ["queued", "failed", "unknown"].includes(entry.status) && (
+                      <AdminForm
+                        locale={locale}
+                        action={deliverContactReply.bind(null, locale)}
+                        submit={t(
+                          "Retry reply",
+                          "إعادة محاولة الرد",
+                          "Yanıtı yeniden dene",
+                        )}
+                        secondary
+                      >
+                        <input type="hidden" name="message" value={record.id} />
+                        <input type="hidden" name="replyId" value={entry.id} />
+                        <input type="hidden" name="mode" value="retry" />
+                      </AdminForm>
+                    )}
+                </li>
+              ))}
+            </ul>
+          )}
         </article>
       )}
     </>

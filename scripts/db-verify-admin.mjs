@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { bootstrapSql, createVerificationDatabase } from "./db-bootstrap.mjs";
 import appearance from "../src/lib/design/default-appearance.json" with { type: "json" };
 
@@ -363,6 +363,51 @@ try {
   assert.equal((await contactDetails()).status, "archived");
   assert.equal(await contactOperation("restore"), true);
   assert.equal((await contactDetails()).status, "read");
+  const replyId = randomUUID();
+  const claimReply = (retry = false) =>
+    one("select public.contact_reply_claim($1,$2,$3,$4,$5) result", [
+      contact.id,
+      replyId,
+      "Synthetic reply — رد اختباري",
+      "A controlled reply to the stored sender.",
+      retry,
+    ]);
+  const replyHistory = () =>
+    one("select public.contact_reply_history($1) result", [contact.id]);
+  const finishReply = (attempt, status, valid = true) => {
+    const proof = createHmac("sha256", Buffer.from(intakeKey, "hex"))
+      .update(`contact.reply.v1:${replyId}:${attempt}:${status}:`)
+      .digest("hex");
+    return one("select public.contact_reply_finish($1,$2,$3,$4) result", [
+      replyId,
+      attempt,
+      status,
+      valid ? proof : "0".repeat(64),
+    ]);
+  };
+  await as("authenticated", user, "aal1");
+  assert.equal(await replyHistory(), null);
+  await assert.rejects(() => claimReply(), { code: "42501" });
+  await as("authenticated", user, "aal2");
+  const firstReply = await claimReply();
+  assert.equal(firstReply.to, contact.email);
+  assert.equal(await claimReply(), null);
+  assert.equal(
+    await finishReply(firstReply.attempt, "delivered", false),
+    false,
+  );
+  assert.equal(await finishReply(firstReply.attempt, "failed"), true);
+  const retriedReply = await claimReply(true);
+  assert.equal(retriedReply.body, firstReply.body);
+  assert.notEqual(retriedReply.attempt, firstReply.attempt);
+  assert.equal(await finishReply(firstReply.attempt, "delivered"), false);
+  assert.equal(await finishReply(retriedReply.attempt, "delivered"), true);
+  assert.equal((await contactDetails()).status, "replied");
+  assert.equal((await replyHistory())[0].attempts, 2);
+  assert.equal((await replyHistory())[0].status, "delivered");
+  assert.equal(await contactOperation("archive"), true);
+  assert.equal(await contactOperation("restore"), true);
+  assert.equal((await contactDetails()).status, "replied");
   await as("anon");
   await assert.rejects(
     () => one("select public.github_begin('synthetic-repo') result"),

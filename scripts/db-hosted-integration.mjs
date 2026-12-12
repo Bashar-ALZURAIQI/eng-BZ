@@ -366,9 +366,9 @@ try {
     { readOnly: true },
   );
   const catalog = catalogRow.report;
-  assert.equal(catalog.tables, 65);
-  assert.equal(catalog.rls, 65);
-  assert.equal(catalog.foreignKeys, 97);
+  assert.equal(catalog.tables, 66);
+  assert.equal(catalog.rls, 66);
+  assert.equal(catalog.foreignKeys, 99);
   assert.equal(catalog.invalidForeignKeys, 0);
   assert.equal(catalog.views.length, 32);
   assert.ok(catalog.views.includes("public_content_attachments"));

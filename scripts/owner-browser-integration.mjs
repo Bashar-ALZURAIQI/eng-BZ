@@ -11,7 +11,10 @@ import { ownerCopy } from "../src/lib/owner/copy.ts";
 import { themeStorageKey } from "../src/lib/theme.ts";
 import { syntheticTotp } from "./synthetic-totp.mjs";
 import { exerciseAdminBrowser } from "./admin-browser-exercise.mjs";
-import { provisionSyntheticVaultKey } from "./vault-attestation-fixture.mjs";
+import {
+  provisionSyntheticContactKey,
+  provisionSyntheticVaultKey,
+} from "./vault-attestation-fixture.mjs";
 
 const status = JSON.parse(await text(process.stdin));
 assert.equal(status.runtime, "native");
@@ -33,6 +36,7 @@ const browserOrigin = "http://127.0.0.1:3015";
 const adminMode = process.env.ENG_BZ_TEST_ADMIN === "true";
 const vaultMode = process.env.ENG_BZ_TEST_VAULT === "true";
 const cvMode = process.env.ENG_BZ_TEST_CV === "true";
+const contactMode = process.env.ENG_BZ_TEST_CONTACT === "true";
 const evidence = vaultMode
   ? "test-results/phase07-native"
   : adminMode
@@ -115,13 +119,22 @@ try {
     assert.match(adminOwnerId, /^[a-f0-9-]{36}$/);
   }
   using vaultKey = vaultMode || cvMode ? provisionSyntheticVaultKey(sql) : null;
+  using contactKey = contactMode ? provisionSyntheticContactKey(sql) : null;
   const appEnvironment = {
     ...process.env,
     ENG_BZ_OWNER_AUTH_ENABLED: "true",
     ENG_BZ_AUTH_LOCAL: "true",
     ENG_BZ_AUTH_ORIGIN: browserOrigin,
-    ...(process.env.ENG_BZ_TEST_CARD === "true"
+    ...(process.env.ENG_BZ_TEST_CARD === "true" || contactMode
       ? { NEXT_PUBLIC_SITE_URL: browserOrigin }
+      : {}),
+    ...(contactMode
+      ? {
+          ENG_BZ_CONTACT_INTAKE_KEY: contactKey.value,
+          ENG_BZ_CONTACT_TRANSPORT: "synthetic",
+          ENG_BZ_CONTACT_SENDER: "synthetic-sender@example.invalid",
+          ENG_BZ_CONTACT_NOTIFY: "synthetic-notice@example.invalid",
+        }
       : {}),
     ENG_BZ_LOCAL_SUPABASE_URL: api.origin,
     ENG_BZ_LOCAL_SUPABASE_ANON_KEY: anonKey,
@@ -129,7 +142,7 @@ try {
     NEXT_TELEMETRY_DISABLED: "1",
     ENG_BZ_VAULT_PROCESSING_KEY: vaultKey?.value ?? "",
   };
-  if (adminMode || vaultMode) {
+  if (adminMode || vaultMode || contactMode) {
     stage = "build for the isolated browser exercise";
     execFileSync(
       process.execPath,
@@ -277,6 +290,15 @@ try {
   assert.deepEqual(await protectedStatus.json(), { status: "verified" });
   assert.match(protectedStatus.headers()["cache-control"], /private.*no-store/);
   assert.equal(await page.locator(".owner-enrollment-key").count(), 0);
+  if (contactMode) {
+    stage = "Phase 10 synthetic Contact Center";
+    adminDiagnostic = true;
+    const { exerciseContactBrowser } =
+      await import("./contact-browser-exercise.mjs");
+    await exerciseContactBrowser({ page, browser, origin: browserOrigin, sql });
+    adminDiagnostic = false;
+    await page.goto(`${browserOrigin}/ar/owner/security`);
+  }
   if (vaultMode) {
     stage = "Phase 07 authenticated upload integrity";
     adminDiagnostic = true;
