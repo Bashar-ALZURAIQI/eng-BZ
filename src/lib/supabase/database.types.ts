@@ -3557,6 +3557,12 @@ export type Database = {
         };
         Returns: string;
       };
+      search_normalize: {
+        Args: {
+          p_value: string;
+        };
+        Returns: string;
+      };
       set_updated_at: {
         Args: {
           [_ in never]: never;
@@ -4819,6 +4825,22 @@ export type Database = {
           p_hash: string;
           p_grant_hash: string;
           p_access: string;
+        };
+        Returns: Json;
+      };
+      search_owner: {
+        Args: {
+          p_locale: Database["app"]["Enums"]["locale"];
+          p_query: string;
+          p_offset?: number;
+        };
+        Returns: Json;
+      };
+      search_published: {
+        Args: {
+          p_locale: Database["app"]["Enums"]["locale"];
+          p_query: string;
+          p_offset?: number;
         };
         Returns: Json;
       };

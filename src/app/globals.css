@@ -337,3 +337,28 @@ code {
 .contact-form button {
   justify-self: start;
 }
+
+.site-search-dialog {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin: min(12vh, 6rem) auto 0;
+  inline-size: min(calc(100% - 2rem), 36rem);
+  max-block-size: 78dvh;
+  overflow: auto;
+}
+
+.site-search-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.site-search-dialog header,
+.site-search-dialog li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  justify-content: space-between;
+}

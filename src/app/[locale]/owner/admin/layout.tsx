@@ -6,6 +6,7 @@ import {
 } from "../../../../components/admin/navigation";
 import { OwnerForm } from "../../../../components/owner/forms";
 import { ThemeSelect } from "../../../../components/theme-select";
+import { SearchDialog } from "../../../../components/search-dialog";
 import { adminHref, phrase } from "../../../../lib/admin/labels";
 import { messages } from "../../../../lib/messages";
 import { signOut } from "../../../../lib/owner/actions";
@@ -64,6 +65,7 @@ export default async function AdminLayout({
             </div>
           </details>
           <AdminLocales locale={locale} />
+          <SearchDialog locale={locale} owner />
           <ThemeSelect
             label={messages[locale].themeLabel}
             options={messages[locale].themes}

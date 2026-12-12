@@ -192,6 +192,29 @@ try {
   const row = await read();
   await edit("publish", item, row.item.updated_at, { revision: row.revision });
   const live = await read();
+  await as("anon");
+  const search = (language, term) =>
+    one("select public.search_published($1,$2) result", [language, term]);
+  const dialect = await one(
+    "select array[app.search_normalize('إِنْجَاز'),app.search_normalize('IŞIK İşi')] result",
+  );
+  assert.deepEqual(dialect, ["انجاز", "işik işi"]);
+  assert.ok(
+    (await search("tr", draft.tr.title)).some(
+      (match) => match.item_id === item,
+    ),
+  );
+  assert.deepEqual(await search("en", draft.tr.title), []);
+  await assert.rejects(
+    () => one("select public.search_owner('tr','test') result"),
+    { code: "42501" },
+  );
+  await as("authenticated", user, "aal1");
+  assert.equal(
+    await one("select public.search_owner('tr','test') result"),
+    null,
+  );
+  await as("authenticated", user, "aal2");
   assert.equal(live.history.length, 1);
   assert.equal(live.live, 1);
   assert.equal(live.item.status, "published");
@@ -499,6 +522,11 @@ try {
   await as("authenticated", user, "aal2");
   await edit("withdraw", item, working.item.updated_at);
   await as("anon");
+  assert.ok(
+    !(await search("tr", draft.tr.title)).some(
+      (match) => match.item_id === item,
+    ),
+  );
   assert.deepEqual(await audience("professional"), []);
   assert.deepEqual(await skillEvidence("ar"), []);
   await as("authenticated", user, "aal2");

@@ -27,8 +27,9 @@ export async function exerciseAdminBrowser({
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.keyboard.press("Control+k");
   await expect(
-    page.getByRole("searchbox", { name: "ابحث عن وحدة" }),
+    page.getByRole("searchbox", { name: "البحث في السجلات" }),
   ).toBeFocused();
+  await page.keyboard.press("Escape");
   assert.ok(
     await page.evaluate(
       () =>

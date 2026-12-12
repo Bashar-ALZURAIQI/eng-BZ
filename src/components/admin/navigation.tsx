@@ -16,7 +16,6 @@ export function AdminNavigation({
   const root = adminHref(locale);
   const currentSection = current.slice(root.length).split("/")[1] || "";
   const navigation = useRef<HTMLDetailsElement>(null);
-  const search = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const entries = modules.filter(([key]) => sections.includes(key));
   const filtered = entries.filter((entry) =>
@@ -27,19 +26,6 @@ export function AdminNavigation({
   useEffect(() => {
     if (navigation.current && window.matchMedia("(max-width: 48rem)").matches)
       navigation.current.open = false;
-    function onKey(event: KeyboardEvent) {
-      if (
-        (event.ctrlKey || event.metaKey) &&
-        event.key.toLowerCase() === "k" &&
-        navigation.current
-      ) {
-        event.preventDefault();
-        navigation.current.open = true;
-        search.current?.focus();
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
   }, []);
   return (
     <details
@@ -65,7 +51,6 @@ export function AdminNavigation({
         <label className="admin-module-search">
           {phrase(locale, "Find a module", "ابحث عن وحدة", "Modül bul")}
           <input
-            ref={search}
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}

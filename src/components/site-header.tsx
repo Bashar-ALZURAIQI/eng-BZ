@@ -8,6 +8,7 @@ import { localeHref, navigation, switchLocaleHref } from "../lib/site";
 import { BrandLogo } from "./brand-logo";
 import { MotionPreferenceControl } from "./motion/motion-preference";
 import { ThemeSelect } from "./theme-select";
+import { SearchDialog } from "./search-dialog";
 import { Container, MobileMenu, Navigation } from "./ui";
 import type { AppearanceConfig } from "../lib/design/appearance";
 
@@ -66,6 +67,9 @@ export function SiteHeader({
         </MobileMenu>
       </div>
       <div className="header-controls">
+        {!pathname.startsWith(localeHref(locale, "/owner")) && (
+          <SearchDialog locale={locale} />
+        )}
         <div className="language-list">
           <Navigation label={copy.languages} links={languages} />
         </div>
