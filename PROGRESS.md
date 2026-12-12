@@ -2,6 +2,8 @@
 
 ## Phase 09 — Professional and academic portfolio
 
+- Native Chromium verified a reviewed synthetic proposal rendered in Turkish, the three review states in the protected readiness inventory, and immediate detail denial after withdrawal. The same run passed Vault and CV Studio regressions. Native integration confirmed 50 migrations, 62 RLS tables, 93 validated foreign keys, 32 public security-invoker views and five private buckets.
+
 - Native and hosted migration parity is 50. The scoped hosted portfolio and Phase 08 regression exercise passed, and verified exact synthetic cleanup. Clean-state Security and Health Advisors reported zero, with one Performance warning group.
 - Skills categories, Journey filters, a revision-bound image gallery, research and credentials filters and detail routes, and canonical featured Home highlights are implemented. Sparse routes passed browser checks across EN/AR/TR. The [Arabic owner guide](docs/PHASE_09_OWNER_AR.md) documents implemented controls and required owner-supplied facts.
 

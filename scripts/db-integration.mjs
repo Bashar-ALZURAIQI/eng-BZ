@@ -174,7 +174,7 @@ const catalog = JSON.parse(
 `,
   ),
 );
-assert.equal(catalog.tables, 60);
+assert.equal(catalog.tables, 62);
 assert.equal(catalog.rls, catalog.tables);
 assert.ok(catalog.foreignKeys > 0);
 assert.equal(catalog.invalidForeignKeys, 0);

@@ -19,10 +19,14 @@ import { z } from "zod";
 import type { Locale } from "../../lib/locales";
 import { locales } from "../../lib/locales";
 import { localeHref } from "../../lib/site";
+import { isRichContent, isSafeRichLink } from "../../lib/content/rich";
+import { loadPublishedAttachments } from "../../lib/supabase/publication";
 import { PageHeader, SectionIntro } from "../page-header";
 import { RecordCards } from "../published-records";
 import { PublishedPortrait } from "../published-portrait";
 import { PortraitPlaceholder } from "../portrait-placeholder";
+import { PublishedAttachments } from "../published-attachments";
+import { RichContent } from "../rich-content";
 import { Container, TextLink } from "../ui";
 
 export async function AudiencePage({
@@ -63,6 +67,35 @@ export async function AudiencePage({
         ? parsed.data
         : [];
   const intro = records.find((record) => record.kind === "profile");
+  const identity = intro?.item_id
+    ? (
+        await createPublicSupabaseClient()
+          .from("public_profile")
+          .select("body,links")
+          .eq("id", intro.item_id)
+          .eq("locale", locale)
+          .maybeSingle()
+      ).data
+    : null;
+  const body = identity?.body;
+  const blocks =
+    body && typeof body === "object" && !Array.isArray(body)
+      ? body.blocks
+      : null;
+  const links = z
+    .array(z.object({ label: z.string(), url: z.string() }))
+    .safeParse(identity?.links);
+  const approvedLinks = links.success
+    ? links.data.filter(
+        ({ url }) => url.startsWith("https://") && isSafeRichLink(url),
+      )
+    : [];
+  const documents = intro?.item_id
+    ? (await loadPublishedAttachments([intro.item_id])).filter(
+        ({ mime_type }) => mime_type === "application/pdf",
+      )
+    : [];
+  const contact = { en: "Contact", ar: "التواصل", tr: "İletişim" };
   const visual =
     audience === "skills"
       ? null
@@ -82,6 +115,19 @@ export async function AudiencePage({
         lead={intro?.summary ?? ""}
       />
       {intro?.title && <p className="prose-lead">{intro.title}</p>}
+      {isRichContent(blocks) && <RichContent blocks={blocks} />}
+      {approvedLinks.length > 0 && (
+        <ul className="record-stack">
+          {approvedLinks.map(({ label, url }) => (
+            <li key={url}>
+              <TextLink href={url}>
+                <bdi>{label}</bdi>
+              </TextLink>
+            </li>
+          ))}
+        </ul>
+      )}
+      <PublishedAttachments locale={locale} attachments={documents} />
       {audience !== "skills" &&
         photo &&
         appearancePortraitVisible(photo, audience) &&
@@ -119,9 +165,14 @@ export async function AudiencePage({
         );
       })}
       {audience !== "skills" && (
-        <TextLink href={localeHref(locale, "/skills")}>
-          {portfolioTitles.skills[locale]}
-        </TextLink>
+        <div className="hero-actions">
+          <TextLink href={localeHref(locale, "/skills")}>
+            {portfolioTitles.skills[locale]}
+          </TextLink>
+          <TextLink href={localeHref(locale, "/contact")}>
+            {contact[locale]}
+          </TextLink>
+        </div>
       )}
     </Container>
   );

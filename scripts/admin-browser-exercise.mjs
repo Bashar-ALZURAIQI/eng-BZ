@@ -188,6 +188,85 @@ export async function exerciseAdminBrowser({
     .getByRole("button", { name: "Restore as draft", exact: true })
     .click();
   await expect(page).toHaveURL(`${file}?saved=restore`);
+  if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
+    setStage(
+      "verify a reviewed research proposal on its localized detail route",
+    );
+    const researchSlug = `${slug}-proposal`;
+    await page.goto(`${root}/content?create=1`);
+    const researchId = await page.locator('form input[name="id"]').inputValue();
+    records.push(researchId);
+    await page.getByLabel("Record type").selectOption("research");
+    await page.getByLabel("URL identifier").fill(researchSlug);
+    await page
+      .getByRole("button", { name: "Create draft", exact: true })
+      .click();
+    const researchEditor = `${root}/content/${researchId}`;
+    await expect(page).toHaveURL(researchEditor);
+    const languages = [
+      {
+        button: /English/,
+        title: "Title",
+        summary: "Summary",
+        value: "Synthetic research proposal",
+      },
+      {
+        button: /العربية/,
+        title: "العنوان",
+        summary: "الملخص",
+        value: "مقترح بحثي اصطناعي",
+      },
+      {
+        button: /Türkçe/,
+        title: "Başlık",
+        summary: "Özet",
+        value: "Sentetik araştırma önerisi",
+      },
+    ];
+    for (const entry of languages) {
+      await page.getByRole("button", { name: entry.button }).click();
+      await page.getByLabel(entry.title, { exact: true }).fill(entry.value);
+      await page.getByLabel(entry.summary, { exact: true }).fill(entry.value);
+    }
+    await page.getByText("Shared fields", { exact: true }).click();
+    await page
+      .getByLabel("Visibility on publication")
+      .selectOption("public_view_only");
+    await page.getByLabel("Research state").selectOption("proposal");
+    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await expect(page).toHaveURL(`${researchEditor}?saved=save`);
+    for (const { button } of languages) {
+      await page.goto(researchEditor);
+      await page.getByRole("button", { name: button }).click();
+      await page
+        .getByRole("button", { name: "Approve this language", exact: true })
+        .click();
+      await expect(page).toHaveURL(`${researchEditor}?saved=review`);
+    }
+    await page
+      .getByRole("button", { name: "Publish reviewed revision" })
+      .click();
+    await expect(page).toHaveURL(`${researchEditor}?saved=publish`);
+    const detail = `${origin}/tr/research/${researchSlug}`;
+    const response = await fetch(detail);
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /Sentetik araştırma önerisi/);
+    await page.goto(
+      `${root}/portfolio/inventory?kind=research&record=${researchId}`,
+    );
+    await expect(
+      page.getByRole("heading", { name: "Content readiness" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("listitem").filter({ hasText: /^(EN|AR|TR) Reviewed$/ }),
+    ).toHaveCount(3);
+    await page.goto(researchEditor);
+    await page
+      .getByRole("button", { name: "Withdraw from publication" })
+      .click();
+    await expect(page).toHaveURL(`${researchEditor}?saved=withdraw`);
+    assert.equal((await fetch(detail)).status, 404);
+  }
   for (const [path, heading] of [
     ["appearance", "Appearance & motion"],
     ["portrait", "Portrait"],

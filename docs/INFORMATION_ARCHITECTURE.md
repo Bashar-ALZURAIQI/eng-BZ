@@ -25,3 +25,17 @@ Phase 03.3 replaces the earlier homepage directory with content discovery. Home 
 About groups biography, education and interests. Projects pairs search with adaptive summaries, technology tags, verification and approved links. Research distinguishes interests, proposals, experiments, ongoing work, completed work and published output. Credentials presents the type, issuer, date and authorized verification link. Journey orders records by start year and keeps category, organization and year filters. Contact groups inquiry categories and verified channels. Each empty editorial route retains its address and offers a relevant next step.
 
 The development-only `/[locale]/design-layout` route compares real templates at 0, 1, 3, 12 and 75 records in each language. The review state is visibly marked fictional, excluded from navigation and indexing, and returns 404 in production.
+
+## Phase 09 secondary routes
+
+The existing About group links to `/[locale]/professional`,
+`/[locale]/academic` and `/[locale]/skills`. Journey links to
+`/[locale]/journey/gallery`. Published credential and research records
+have exact-locale details at `/[locale]/credentials/[slug]` and
+`/[locale]/research/[slug]`. The seven primary navigation groups are retained.
+
+Audience selection and content readiness are under the authenticated,
+active-owner AAL2 admin area at `/[locale]/owner/admin/portfolio` and
+`/[locale]/owner/admin/portfolio/inventory`. The private portrait preview
+route accepts the professional and academic page names within the existing
+draft-revision URL contract.

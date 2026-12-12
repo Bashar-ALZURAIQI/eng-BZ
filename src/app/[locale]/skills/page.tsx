@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { PageHeader, SectionIntro } from "../../../components/page-header";
 import { SkillEvidence } from "../../../components/skill-evidence";
+import { RichContent } from "../../../components/rich-content";
 import { Container } from "../../../components/ui";
 import { contentRepository } from "../../../lib/content/repository";
 import { pageMetadata } from "../../../lib/content/metadata";
 import { portfolioTitles } from "../../../lib/content/portfolio";
+import { isRichContent } from "../../../lib/content/rich";
 import { isLocale } from "../../../lib/locales";
 import { publishedDataEnabled } from "../../../lib/supabase/publication";
 import { createPublicSupabaseClient } from "../../../lib/supabase/server";
@@ -69,7 +71,7 @@ export default async function Page({ params, searchParams }: Route) {
   const [skills, languages] = await Promise.all([
     client
       .from("public_skills")
-      .select("id,title,summary,category,level")
+      .select("id,title,summary,body,category,level")
       .eq("locale", locale)
       .order("sort_order"),
     client
@@ -118,19 +120,39 @@ export default async function Page({ params, searchParams }: Route) {
         <section className="page-section">
           <SectionIntro title={label.skills} />
           <ul className="record-stack">
-            {records.map(({ id, title: skill, summary, level }) => (
-              <li className="record-row" key={id}>
-                <div>
-                  <h3>{skill}</h3>
-                  <p>{summary}</p>
-                </div>
-                {level !== null && (
-                  <p className="record-meta">
-                    {label.level} <bdi>{level}/5</bdi>
-                  </p>
-                )}
-              </li>
-            ))}
+            {records.map(({ id, title: skill, summary, level, body }) => {
+              const blocks =
+                body && typeof body === "object" && !Array.isArray(body)
+                  ? body.blocks
+                  : null;
+              return (
+                <li className="record-row" key={id}>
+                  <div>
+                    <h3>{skill}</h3>
+                    <p>{summary}</p>
+                    {isRichContent(blocks) && blocks.length > 0 && (
+                      <details>
+                        <summary>
+                          {
+                            {
+                              en: "Reviewed evidence",
+                              ar: "الأدلة المُراجعة",
+                              tr: "İncelenen kanıtlar",
+                            }[locale]
+                          }
+                        </summary>
+                        <RichContent blocks={blocks} />
+                      </details>
+                    )}
+                  </div>
+                  {level !== null && (
+                    <p className="record-meta">
+                      {label.level} <bdi>{level}/5</bdi>
+                    </p>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : (

@@ -57,3 +57,5 @@ orphan reconciliation across the five buckets. Native and hosted migration
 histories match at 41. Phase 07 acceptance is recorded. See the
 [Arabic owner handover](docs/PHASE_07_OWNER_AR.md) and [verification record](PROGRESS.md).
 Phase 08 implements localized CV drafting, review, versioning, six templates, private PDF export, restricted sharing and revocable verification. The known PDF reader differences and offline wording provider boundary are documented in the [Arabic owner guide](docs/PHASE_08_OWNER_AR.md) and [verification record](PROGRESS.md).
+
+The owner accepted Phase 08 and authorized Phase 09. Work and acceptance evidence are tracked in the [portfolio architecture](docs/PHASE_09_PORTFOLIO.md) and [progress record](PROGRESS.md).

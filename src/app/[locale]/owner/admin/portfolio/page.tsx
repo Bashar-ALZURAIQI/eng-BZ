@@ -49,6 +49,17 @@ export default async function PortfolioAdmin({
             "Portföy kitleleri",
           )}
         </h1>
+        <a
+          className="ui-link"
+          href={`/${locale}/owner/admin/portfolio/inventory`}
+        >
+          {phrase(
+            locale,
+            "Content readiness",
+            "جاهزية المحتوى",
+            "İçerik hazırlığı",
+          )}
+        </a>
       </header>
       {selections.map(({ audience, publication }) => {
         const allowed: readonly string[] = [
