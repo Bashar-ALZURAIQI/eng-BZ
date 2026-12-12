@@ -6,6 +6,8 @@ The owner accepted Phase 08 at `c049cbe` and authorized the professional and aca
 
 Use the existing editorial record, exact EN/AR/TR translations, publication pointer, approved media and attachment relationships. An audience composition stores references, order and feature choices. It does not copy records or grant permission to read them. Resolve each public reference against its current published revision and underlying visibility at delivery. Owner previews require the existing live active-owner AAL2 gate and private cache headers. Public metadata, HTML, RSC and asset responses use the same approved projection.
 
+Canonical related records are selected from the skill, milestone or gallery editor. The source's reviewed revision stores target IDs. The public RPC uses the live source revision and exact-locale public projections for both records. Saving a draft preserves the live relationships. Withdrawing a target removes its label and link immediately, and restoring an eligible publication makes the relationship available again.
+
 Reuse Appearance and Portrait Studio for professional and academic placement and crops. Keep originals and generated private CVs protected. Audience CV links require explicit approval of the exact deliverable and its intended access mode.
 
 ## Increments and acceptance

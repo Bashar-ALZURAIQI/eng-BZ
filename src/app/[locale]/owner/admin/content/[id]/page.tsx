@@ -7,6 +7,8 @@ import {
   adminRecordSchema,
   attachmentReferencesSchema,
   editorialKinds,
+  relatedSourceKinds,
+  relatedTargetKinds,
   referencesSchema,
 } from "../../../../../../lib/admin/editorial";
 import { phrase, rowLabel } from "../../../../../../lib/admin/labels";
@@ -31,6 +33,21 @@ export default async function EditRecord({
   ]);
   if (!record.error && !record.data) notFound();
   const data = adminRecordSchema.safeParse(record.data);
+  const relatedSources: readonly string[] = relatedSourceKinds;
+  const relatedChoices =
+    data.success && relatedSources.includes(data.data.item.kind)
+      ? ((
+          await client
+            .from("public_content")
+            .select("item_id,title")
+            .eq("locale", locale)
+            .in("kind", relatedTargetKinds)
+            .order("title")
+            .limit(400)
+        ).data?.flatMap(({ item_id: id, title }) =>
+          id && title ? [{ id, title }] : [],
+        ) ?? [])
+      : [];
   const lookup = referencesSchema.safeParse(references.data);
   const attachments = attachmentReferencesSchema.safeParse(
     attachmentReferences.data,
@@ -88,6 +105,7 @@ export default async function EditRecord({
           record={data.data}
           references={lookup.data}
           attachmentReferences={attachments.data}
+          relatedChoices={relatedChoices}
           action={editEditorial.bind(null, locale, id.data)}
         />
       ) : (

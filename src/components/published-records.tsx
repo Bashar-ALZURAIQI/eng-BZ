@@ -6,6 +6,7 @@ import type { Database } from "../lib/supabase/database.types";
 import type { Locale } from "../lib/locales";
 import { localeHref } from "../lib/site";
 import { copy as contentCopy } from "../lib/content/copy";
+import { recordDetailPath } from "../lib/content/portfolio";
 import { SectionIntro } from "./page-header";
 import { PublishedAttachments } from "./published-attachments";
 import { TextLink } from "./ui";
@@ -17,16 +18,6 @@ type Records = {
   title: string | null;
   summary: string | null;
 }[];
-
-function detailPath(kind: string | null, slug: string | null) {
-  if (!slug) return null;
-  if (kind === "project") return `/projects/${slug}`;
-  if (kind === "credential" || kind === "achievement")
-    return `/credentials/${slug}`;
-  if (kind === "research" || kind === "publication" || kind === "article")
-    return `/research/${slug}`;
-  return null;
-}
 
 export async function RecordCards({
   locale,
@@ -48,9 +39,18 @@ export async function RecordCards({
   return (
     <div className="record-grid">
       {records.map((item) => {
-        const href = detailPath(item.kind, item.slug);
+        const href = recordDetailPath(item.kind, item.slug);
         return item.item_id && item.title ? (
-          <article key={item.item_id} className="ui-card">
+          <article
+            key={item.item_id}
+            className="ui-card"
+            id={
+              (item.kind === "experience" || item.kind === "conference") &&
+              item.slug
+                ? `record-${item.kind}-${item.slug}`
+                : undefined
+            }
+          >
             <Heading>
               {href ? (
                 <a className="ui-link" href={localeHref(locale, href)}>

@@ -173,7 +173,14 @@ type Field = {
   name: string;
   labels: [string, string, string];
   type?:
-    "date" | "number" | "url" | "email" | "flag" | "organization" | "media";
+    | "date"
+    | "number"
+    | "url"
+    | "email"
+    | "flag"
+    | "organization"
+    | "media"
+    | "related";
   options?: readonly string[];
   defaultValue?: string;
 };
@@ -198,6 +205,23 @@ const orgText = field(
   "Kuruluş adı",
 );
 const location = field("location", "Location", "الموقع", "Konum");
+export const relatedSourceKinds = ["skill", "journey", "gallery"] as const;
+export const relatedTargetKinds = [
+  "project",
+  "credential",
+  "experience",
+  "research",
+  "publication",
+  "achievement",
+  "conference",
+] as const;
+const relatedRecords = field(
+  "related_records",
+  "Related published records",
+  "السجلات المنشورة ذات الصلة",
+  "İlgili yayımlanmış kayıtlar",
+  { type: "related" },
+);
 const verification = field(
   "verification",
   "Verification",
@@ -308,6 +332,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     verification,
   ],
   skill: [
+    relatedRecords,
     field("category", "Category", "الفئة", "Kategori"),
     field("level", "Level (1–5)", "المستوى (1–5)", "Seviye (1–5)", {
       type: "number",
@@ -426,6 +451,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     verification,
   ],
   journey: [
+    relatedRecords,
     field("category", "Category", "الفئة", "Kategori", {
       options: [
         "education",
@@ -452,6 +478,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     verification,
   ],
   gallery: [
+    relatedRecords,
     field("category", "Gallery category", "فئة المعرض", "Galeri kategorisi", {
       options: ["projects", "research", "events", "awards", "community"],
     }),
@@ -486,6 +513,13 @@ export function parseDomainFields(
       continue;
     }
     if (field.options && !field.options.includes(incoming)) return null;
+    if (field.type === "related") {
+      const ids = incoming.toLowerCase().split(",");
+      if (ids.length > 20 || !ids.every((id) => z.uuid().safeParse(id).success))
+        return null;
+      result[field.name] = [...new Set(ids)].join(",");
+      continue;
+    }
     if (
       field.type === "url" &&
       (!incoming.startsWith("https://") || !isSafeRichLink(incoming))

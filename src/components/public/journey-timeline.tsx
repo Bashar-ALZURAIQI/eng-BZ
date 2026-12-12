@@ -3,6 +3,7 @@ import { phrase } from "../../lib/admin/labels";
 import { createPublicSupabaseClient } from "../../lib/supabase/server";
 import { loadPublishedAttachments } from "../../lib/supabase/publication";
 import { PublishedAttachments } from "../published-attachments";
+import { loadRelatedRecords, RelatedRecords } from "./related-records";
 
 type Filters = { year?: string; category?: string; organization?: string };
 
@@ -59,9 +60,11 @@ export async function JourneyTimeline({
             (record.ongoing ? currentYear : record.start_year) ??
             -Infinity) >= year)),
   );
-  const attachments = await loadPublishedAttachments(
-    matches.flatMap(({ id }) => (id ? [id] : [])),
-  );
+  const ids = matches.map(({ id }) => id);
+  const [attachments, related] = await Promise.all([
+    loadPublishedAttachments(ids.flatMap((id) => (id ? [id] : []))),
+    loadRelatedRecords(locale, ids),
+  ]);
   return (
     <>
       {entries.length > 0 && (
@@ -121,6 +124,12 @@ export async function JourneyTimeline({
                 <h2>{record.title}</h2>
                 <p>{record.summary}</p>
                 {record.organization && <p>{record.organization}</p>}
+                <RelatedRecords
+                  locale={locale}
+                  records={related.filter(
+                    (entry) => entry.source_id === record.id,
+                  )}
+                />
                 <PublishedAttachments
                   locale={locale}
                   attachments={attachments.filter(

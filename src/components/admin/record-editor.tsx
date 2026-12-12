@@ -20,12 +20,14 @@ export function RecordEditor({
   record,
   references,
   attachmentReferences,
+  relatedChoices,
   locale,
   action,
 }: {
   record: AdminRecord;
   references: AdminReferences;
   attachmentReferences: AttachmentReferences;
+  relatedChoices: readonly { id: string; title: string }[];
   locale: Locale;
   action: AdminAction;
 }) {
@@ -311,6 +313,49 @@ export function RecordEditor({
                         value,
                         value.replaceAll("_", " "),
                       ]);
+              if (field.type === "related") {
+                const selected = String(metadata.fields[field.name])
+                  .split(",")
+                  .filter(Boolean);
+                const unavailable = selected.filter(
+                  (id) => !relatedChoices.some((choice) => choice.id === id),
+                );
+                return (
+                  <label key={field.name}>
+                    {phrase(locale, ...field.labels)}
+                    <select
+                      multiple
+                      size={6}
+                      value={selected}
+                      onChange={(event) =>
+                        change(
+                          Array.from(event.currentTarget.selectedOptions)
+                            .slice(0, 20)
+                            .map((option) => option.value)
+                            .join(","),
+                        )
+                      }
+                    >
+                      {relatedChoices.map(({ id, title }) => (
+                        <option key={id} value={id}>
+                          {title}
+                        </option>
+                      ))}
+                      {unavailable.map((id) => (
+                        <option key={id} value={id}>
+                          {phrase(
+                            locale,
+                            "Unavailable record",
+                            "سجل غير متاح",
+                            "Kullanılamayan kayıt",
+                          )}{" "}
+                          · {id.slice(0, 8)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              }
               return (
                 <label key={field.name}>
                   {phrase(locale, ...field.labels)}

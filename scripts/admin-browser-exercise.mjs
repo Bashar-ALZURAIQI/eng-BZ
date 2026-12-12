@@ -263,12 +263,60 @@ export async function exerciseAdminBrowser({
     await expect(page.getByText(/^Current revision \d+ · Live$/)).toBeVisible();
     await expect(page.getByText(/No source reference entered/)).toBeVisible();
     await expect(page.getByText("Academic profile Not selected")).toBeVisible();
+    setStage("publish a skill with a canonical research evidence reference");
+    await page.goto(`${root}/content?create=1`);
+    const skillId = await page.locator('form input[name="id"]').inputValue();
+    records.push(skillId);
+    const skillEditor = `${root}/content/${skillId}`;
+    await page.getByLabel("Record type").selectOption("skill");
+    await page.getByLabel("URL identifier").fill(`${slug}-skill`);
+    await page
+      .getByRole("button", { name: "Create draft", exact: true })
+      .click();
+    await expect(page).toHaveURL(skillEditor);
+    for (const [index, entry] of languages.entries()) {
+      const title = [
+        "Synthetic evidence skill",
+        "مهارة اختبارية",
+        "Sentetik beceri",
+      ][index];
+      await page.getByRole("button", { name: entry.button }).click();
+      await page.getByLabel(entry.title, { exact: true }).fill(title);
+      await page.getByLabel(entry.summary, { exact: true }).fill(title);
+    }
+    await page.getByText("Shared fields", { exact: true }).click();
+    await page
+      .getByLabel("Category", { exact: true })
+      .fill("Synthetic engineering");
+    await page
+      .getByLabel("Visibility on publication")
+      .selectOption("public_view_only");
+    await page.getByLabel("Related published records").selectOption(researchId);
+    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await expect(page).toHaveURL(`${skillEditor}?saved=save`);
+    const skillsUrl = `${origin}/ar/skills?category=Synthetic%20engineering`;
+    const evidenceHref = `href="/ar/research/${researchSlug}"`;
+    assert.ok(!(await (await fetch(skillsUrl)).text()).includes(evidenceHref));
+    for (const { button } of languages) {
+      await page.goto(skillEditor);
+      await page.getByRole("button", { name: button }).click();
+      await page
+        .getByRole("button", { name: "Approve this language", exact: true })
+        .click();
+      await expect(page).toHaveURL(`${skillEditor}?saved=review`);
+    }
+    await page
+      .getByRole("button", { name: "Publish reviewed revision" })
+      .click();
+    await expect(page).toHaveURL(`${skillEditor}?saved=publish`);
+    assert.ok((await (await fetch(skillsUrl)).text()).includes(evidenceHref));
     await page.goto(researchEditor);
     await page
       .getByRole("button", { name: "Withdraw from publication" })
       .click();
     await expect(page).toHaveURL(`${researchEditor}?saved=withdraw`);
     assert.equal((await fetch(detail)).status, 404);
+    assert.ok(!(await (await fetch(skillsUrl)).text()).includes(evidenceHref));
   }
   for (const [path, heading] of [
     ["appearance", "Appearance & motion"],

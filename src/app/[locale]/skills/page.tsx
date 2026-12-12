@@ -3,6 +3,10 @@ import { PageHeader, SectionIntro } from "../../../components/page-header";
 import { SkillEvidence } from "../../../components/skill-evidence";
 import { RichContent } from "../../../components/rich-content";
 import { Container } from "../../../components/ui";
+import {
+  loadRelatedRecords,
+  RelatedRecords,
+} from "../../../components/public/related-records";
 import { contentRepository } from "../../../lib/content/repository";
 import { pageMetadata } from "../../../lib/content/metadata";
 import { portfolioTitles } from "../../../lib/content/portfolio";
@@ -95,6 +99,10 @@ export default async function Page({ params, searchParams }: Route) {
   const records = (skills.data ?? []).filter(
     (skill) => !active || skill.category === active,
   );
+  const related = await loadRelatedRecords(
+    locale,
+    records.map(({ id }) => id),
+  );
   return (
     <Container as="main" id="main" tabIndex={-1} className="page">
       <PageHeader title={title} lead="" />
@@ -130,6 +138,12 @@ export default async function Page({ params, searchParams }: Route) {
                   <div>
                     <h3>{skill}</h3>
                     <p>{summary}</p>
+                    <RelatedRecords
+                      locale={locale}
+                      records={related.filter(
+                        (record) => record.source_id === id,
+                      )}
+                    />
                     {isRichContent(blocks) && blocks.length > 0 && (
                       <details>
                         <summary>

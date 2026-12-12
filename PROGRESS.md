@@ -2,6 +2,9 @@
 
 ## Phase 09 — Professional and academic portfolio
 
+- `2b815ff` published the protected inventory fields and separate audience portrait verification. The earlier [Quality run 49008151309](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/49008151309) passed with 34 Chromium tests, one skipped, and zero npm audit vulnerabilities. See [Quality 49008897666](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/49008897666) for the readiness increment.
+
+- Migration 53 binds related records to the published source revision and resolves the target's current exact-locale public state. Skills, Journey and Gallery consume the same projection. Admin SQL replay verified draft isolation, de-duplication, exact Arabic and Turkish titles, and disappearance after target withdrawal.
 - Recovery increment `1f325bd` is on canonical main. Native and hosted migration parity is 52, with 62 RLS tables, 93 validated foreign keys, 32 security-invoker views and five private buckets. The hosted synthetic exercise and cleanup passed. Clean-state Advisors reported Security 0, Health 0 and one grouped Performance warning. Local unit tests passed 84/84, and database, Admin and Vault SQL replays passed.
 
 - A separate native Chromium portrait exercise verified each audience in isolation, localized Arabic and Turkish alternative text, desktop and mobile focal points, cropping, withdrawal, restoration and continued exclusion of originals.

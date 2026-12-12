@@ -195,6 +195,49 @@ try {
   assert.equal(live.history.length, 1);
   assert.equal(live.live, 1);
   assert.equal(live.item.status, "published");
+  const skill = randomUUID();
+  await edit("create", skill, epoch, {
+    id: skill,
+    kind: "skill",
+    slug: "portfolio-canonical-evidence",
+  });
+  const skillMetadata = {
+    ...metadata,
+    fields: {
+      category: "Synthetic engineering",
+      related_records: `${item},${item}`,
+    },
+  };
+  await edit("save", skill, (await read(skill)).item.updated_at, {
+    metadata: skillMetadata,
+    translations: draft,
+  });
+  const skillEvidence = (locale) =>
+    one(
+      "select coalesce(jsonb_agg(title),'[]'::jsonb) result from public.portfolio_related_records($1,$2)",
+      [[skill], locale],
+    );
+  await as("anon");
+  assert.deepEqual(await skillEvidence("ar"), []);
+  await as("authenticated", user, "aal2");
+  for (const locale of ["en", "ar", "tr"]) {
+    const pending = await read(skill);
+    await edit("review", skill, pending.item.updated_at, {
+      locale,
+      revision: pending.revision,
+    });
+  }
+  const reviewedSkill = await read(skill);
+  await edit("publish", skill, reviewedSkill.item.updated_at, {
+    revision: reviewedSkill.revision,
+  });
+  await edit("save", skill, (await read(skill)).item.updated_at, {
+    metadata: {
+      ...skillMetadata,
+      fields: { category: "Synthetic engineering" },
+    },
+    translations: draft,
+  });
   const selection = await one(
     "select public.portfolio_save('professional', $1::uuid[]) result",
     [[item]],
@@ -208,6 +251,8 @@ try {
     { code: "40001" },
   );
   await as("anon");
+  assert.deepEqual(await skillEvidence("ar"), [draft.ar.title]);
+  assert.deepEqual(await skillEvidence("tr"), [draft.tr.title]);
   const audience = (name, locale = "tr") =>
     one("select public.portfolio_audience_records($1,$2) result", [
       name,
@@ -252,6 +297,7 @@ try {
   await edit("withdraw", item, working.item.updated_at);
   await as("anon");
   assert.deepEqual(await audience("professional"), []);
+  assert.deepEqual(await skillEvidence("ar"), []);
   await as("authenticated", user, "aal2");
   await edit("archive", item, (await read()).item.updated_at);
   assert.equal((await read()).item.status, "archived");

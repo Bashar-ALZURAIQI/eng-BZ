@@ -9,6 +9,10 @@ import {
   publishedDataEnabled,
 } from "../../../../lib/supabase/publication";
 import { createPublicSupabaseClient } from "../../../../lib/supabase/server";
+import {
+  loadRelatedRecords,
+  RelatedRecords,
+} from "../../../../components/public/related-records";
 
 const titles = { en: "Gallery", ar: "المعرض", tr: "Galeri" };
 type Route = {
@@ -59,10 +63,21 @@ export default async function Gallery({ params, searchParams }: Route) {
         asset.mime_type === "image/webp" &&
         entry.title &&
         asset.content_item_id === entry.id
-          ? [{ id: asset.id, title: entry.title, caption: entry.summary }]
+          ? [
+              {
+                id: asset.id,
+                source: entry.id,
+                title: entry.title,
+                caption: entry.summary,
+              },
+            ]
           : [],
       ),
     );
+  const related = await loadRelatedRecords(
+    locale,
+    images.map(({ source }) => source),
+  );
   const empty = {
     en: "No images have been published here yet.",
     ar: "لا توجد صور منشورة هنا بعد.",
@@ -99,7 +114,7 @@ export default async function Gallery({ params, searchParams }: Route) {
       )}
       {images.length ? (
         <div className="record-grid">
-          {images.map(({ id, title, caption }) => (
+          {images.map(({ id, source, title, caption }) => (
             <figure key={id} className="ui-card">
               <a href={`/api/content-media/${id}`}>
                 <Image
@@ -111,7 +126,15 @@ export default async function Gallery({ params, searchParams }: Route) {
                   style={{ width: "100%", height: "auto" }}
                 />
               </a>
-              <figcaption>{caption || title}</figcaption>
+              <figcaption>
+                {caption || title}
+                <RelatedRecords
+                  locale={locale}
+                  records={related.filter(
+                    (record) => record.source_id === source,
+                  )}
+                />
+              </figcaption>
             </figure>
           ))}
         </div>

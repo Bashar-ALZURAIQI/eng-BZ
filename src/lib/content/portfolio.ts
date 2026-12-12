@@ -4,6 +4,16 @@ import type { Database } from "../supabase/database.types";
 type Kind = Database["app"]["Enums"]["content_kind"];
 export type Audience = "professional" | "academic" | "skills";
 
+export function recordDetailPath(kind: string | null, slug: string | null) {
+  if (!slug) return null;
+  if (kind === "project") return `/projects/${slug}`;
+  if (kind === "credential" || kind === "achievement")
+    return `/credentials/${slug}`;
+  if (kind === "research" || kind === "publication" || kind === "article")
+    return `/research/${slug}`;
+  return null;
+}
+
 export const portfolioTitles: Record<Audience, Record<Locale, string>> = {
   professional: {
     en: "Professional profile",

@@ -2773,6 +2773,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_apply_subtype_columns: {
+        Args: {
+          p_id: string;
+          p_kind: Database["app"]["Enums"]["content_kind"];
+          p_fields: Json;
+        };
+        Returns: undefined;
+      };
       admin_attachment_available: {
         Args: {
           p_asset: string;
@@ -3268,6 +3276,13 @@ export type Database = {
           p_locale: Database["app"]["Enums"]["locale"];
         };
         Returns: Json;
+      };
+      portfolio_related_records: {
+        Args: {
+          p_sources: string[];
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: unknown;
       };
       portfolio_save: {
         Args: {
@@ -4455,6 +4470,13 @@ export type Database = {
           p_locale: Database["app"]["Enums"]["locale"];
         };
         Returns: Json;
+      };
+      portfolio_related_records: {
+        Args: {
+          p_sources: string[];
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: unknown;
       };
       portfolio_save: {
         Args: {
