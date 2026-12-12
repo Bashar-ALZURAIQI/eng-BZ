@@ -1,0 +1,393 @@
+import { z } from "zod";
+import { AdminForm } from "../../../../../components/admin/form";
+import { adminRead } from "../../../../../lib/admin/data";
+import { phrase } from "../../../../../lib/admin/labels";
+import { changeCv } from "../../../../../lib/cv/actions";
+import { cvDocument, renderCvHtml } from "../../../../../lib/cv/document";
+import { ownerLocale } from "../../../../../lib/owner/pages";
+
+const profileSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  target: z.string(),
+  locale: z.enum(["en", "ar", "tr"]),
+  template: z.string(),
+  status: z.enum(["draft", "published", "archived"]),
+  updated_at: z.string(),
+});
+const detailSchema = z.object({
+  profile: profileSchema.extend({
+    config: z.object({
+      summary: z.string().optional(),
+      recordIds: z.array(z.uuid()).optional(),
+    }),
+  }),
+  versions: z.array(
+    z.object({
+      id: z.uuid(),
+      revision: z.number(),
+      approved_at: z.string(),
+      locale: z.string(),
+      template: z.string(),
+      snapshot: z.record(z.string(), z.unknown()),
+    }),
+  ),
+});
+
+const templates = [
+  [
+    "technical",
+    "Engineering / Technical",
+    "هندسية وتقنية",
+    "Mühendislik ve Teknik",
+  ],
+  ["ats", "ATS-friendly", "ملائمة لأنظمة ATS", "ATS uyumlu"],
+  ["academic", "Academic", "أكاديمية", "Akademik"],
+  ["signature", "Executive", "تنفيذية", "Yönetici"],
+  ["editorial", "Modern Professional", "مهنية حديثة", "Modern Profesyonel"],
+  ["compact", "Scholarship Application", "طلب منحة", "Burs Başvurusu"],
+] as const;
+
+export default async function CvStudio({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{
+    id?: string;
+    q?: string;
+    status?: string;
+    preview?: string;
+  }>;
+}) {
+  const locale = await ownerLocale(params);
+  const { client } = await adminRead(locale);
+  const query = await searchParams;
+  const root = `/${locale}/owner/admin/cv`;
+  const id = z.uuid().safeParse(query.id);
+  const [result, detail] = await Promise.all([
+    client.rpc("cv_profiles"),
+    id.success ? client.rpc("cv_profile_detail", { p_id: id.data }) : null,
+  ]);
+  const parsed = z.array(profileSchema).safeParse(result.data);
+  const selected = detailSchema.safeParse(detail?.data);
+  const profile = selected.success ? selected.data.profile : null;
+  const cvLocale = profile?.locale ?? locale;
+  const response = await client
+    .from("public_content")
+    .select("item_id,title,kind,summary")
+    .eq("locale", cvLocale)
+    .in("kind", [
+      "education",
+      "experience",
+      "project",
+      "credential",
+      "achievement",
+      "research",
+      "publication",
+      "skill",
+      "volunteering",
+      "language",
+    ])
+    .order("sort_order")
+    .limit(100);
+  const items = response.data ?? [];
+  const historical = selected.success
+    ? selected.data.versions.find((version) => version.id === query.preview)
+    : null;
+  const printable = cvDocument.safeParse(
+    historical
+      ? {
+          ...historical.snapshot,
+          locale: historical.locale,
+          template: historical.template,
+        }
+      : query.preview === "draft" && profile
+        ? {
+            ...profile,
+            records: (profile.config.recordIds ?? []).flatMap((recordId) => {
+              const item = items.find(({ item_id }) => item_id === recordId);
+              return item ? [{ ...item, summary: item.summary ?? "" }] : [];
+            }),
+          }
+        : null,
+  );
+  const previewHtml = printable.success
+    ? await renderCvHtml(printable.data)
+    : null;
+  const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
+  const statuses = {
+    draft: t("Draft", "مسودة", "Taslak"),
+    published: t("Approved", "معتمدة", "Onaylı"),
+    archived: t("Archived", "مؤرشفة", "Arşivlenmiş"),
+  };
+  const search =
+    typeof query.q === "string" ? query.q.trim().slice(0, 120) : "";
+  const profiles = parsed.success
+    ? parsed.data.filter(
+        (row) =>
+          (!query.status || row.status === query.status) &&
+          `${row.name} ${row.target}`
+            .toLocaleLowerCase(locale)
+            .includes(search.toLocaleLowerCase(locale)),
+      )
+    : [];
+  const action = changeCv.bind(null, locale);
+  const identity = profile && (
+    <>
+      <input type="hidden" name="id" value={profile.id} />
+      <input type="hidden" name="expected" value={profile.updated_at} />
+    </>
+  );
+
+  return (
+    <>
+      <header className="admin-heading">
+        <h1>{t("CV Studio", "استوديو السيرة الذاتية", "Özgeçmiş Stüdyosu")}</h1>
+      </header>
+      <section className="admin-card">
+        <form method="get" className="admin-form">
+          <label>
+            {t("Search profiles", "البحث في السير", "Profillerde ara")}
+            <input name="q" defaultValue={search} maxLength={120} />
+          </label>
+          <label>
+            {t("Status", "الحالة", "Durum")}
+            <select name="status" defaultValue={query.status}>
+              <option value="">{t("All", "الكل", "Tümü")}</option>
+              {Object.entries(statuses).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="ui-button" type="submit">
+            {t("Filter", "تصفية", "Filtrele")}
+          </button>
+        </form>
+        {!parsed.success ? (
+          <p role="status">
+            {t(
+              "Profiles are unavailable.",
+              "السير غير متاحة.",
+              "Profiller kullanılamıyor.",
+            )}
+          </p>
+        ) : (
+          <ul>
+            {profiles.map((row) => (
+              <li key={row.id}>
+                <a className="ui-link" href={`${root}?id=${row.id}`}>
+                  <bdi>{row.name}</bdi>
+                </a>{" "}
+                · {statuses[row.status]}
+              </li>
+            ))}
+          </ul>
+        )}
+        {profile && (
+          <a className="ui-link" href={root}>
+            {t("New profile", "سيرة جديدة", "Yeni profil")}
+          </a>
+        )}
+      </section>
+      {profile?.status !== "archived" && (
+        <section className="admin-card">
+          <h2>
+            {profile?.name ??
+              t("Create profile", "إنشاء سيرة", "Profil oluştur")}
+          </h2>
+          <AdminForm
+            locale={locale}
+            action={action}
+            submit={
+              profile
+                ? t("Save draft", "حفظ المسودة", "Taslağı kaydet")
+                : t("Create profile", "إنشاء سيرة", "Profil oluştur")
+            }
+          >
+            <input
+              type="hidden"
+              name="action"
+              value={profile ? "save" : "create"}
+            />
+            {identity}
+            <label>
+              {t("CV name", "اسم السيرة", "Özgeçmiş adı")}
+              <input
+                name="name"
+                required
+                maxLength={120}
+                defaultValue={profile?.name}
+              />
+            </label>
+            <label>
+              {t(
+                "Target company or university",
+                "الشركة أو الجامعة المستهدفة",
+                "Hedef şirket veya üniversite",
+              )}
+              <input
+                name="target"
+                required
+                maxLength={120}
+                defaultValue={profile?.target}
+              />
+            </label>
+            <label>
+              {t("Language", "اللغة", "Dil")}
+              <select name="locale" defaultValue={cvLocale}>
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+                <option value="tr">Türkçe</option>
+              </select>
+            </label>
+            <label>
+              {t("Template", "القالب", "Şablon")}
+              <select
+                name="template"
+                defaultValue={profile?.template ?? "technical"}
+              >
+                {templates.map(([value, en, ar, tr]) => (
+                  <option key={value} value={value}>
+                    {t(en, ar, tr)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("Professional summary", "الملخص المهني", "Mesleki özet")}
+              <textarea
+                name="summary"
+                dir="auto"
+                maxLength={4000}
+                defaultValue={profile?.config.summary}
+              />
+            </label>
+            {profile && (
+              <fieldset>
+                <legend>
+                  {t(
+                    "Reviewed content",
+                    "المحتوى المُراجع",
+                    "İncelenmiş içerik",
+                  )}
+                </legend>
+                {items.map(
+                  ({ item_id, title }) =>
+                    item_id && (
+                      <label key={item_id}>
+                        <input
+                          type="checkbox"
+                          name="records"
+                          value={item_id}
+                          defaultChecked={profile.config.recordIds?.includes(
+                            item_id,
+                          )}
+                        />{" "}
+                        <bdi>{title}</bdi>
+                      </label>
+                    ),
+                )}
+              </fieldset>
+            )}
+          </AdminForm>
+        </section>
+      )}
+      {profile && selected.success && (
+        <section className="admin-card">
+          <h2>
+            {t(
+              "Actions and versions",
+              "الإجراءات والإصدارات",
+              "İşlemler ve sürümler",
+            )}
+          </h2>
+          {profile.status !== "archived" && (
+            <a
+              className="ui-link"
+              href={`${root}?id=${profile.id}&preview=draft`}
+            >
+              {t(
+                "Preview saved draft",
+                "معاينة المسودة المحفوظة",
+                "Kaydedilmiş taslağı önizle",
+              )}
+            </a>
+          )}
+          {[
+            [
+              "duplicate",
+              t("Duplicate profile", "تكرار السيرة", "Profili çoğalt"),
+            ],
+            profile.status === "archived"
+              ? [
+                  "restore",
+                  t("Restore profile", "استعادة السيرة", "Profili geri yükle"),
+                ]
+              : [
+                  "archive",
+                  t("Archive profile", "أرشفة السيرة", "Profili arşivle"),
+                ],
+            ...(profile.status === "draft"
+              ? [
+                  [
+                    "approve",
+                    t(
+                      "Approve saved draft",
+                      "اعتماد المسودة المحفوظة",
+                      "Kaydedilmiş taslağı onayla",
+                    ),
+                  ],
+                ]
+              : []),
+          ].map(([value, label]) => (
+            <AdminForm
+              key={value}
+              action={action}
+              locale={locale}
+              submit={label}
+              secondary
+            >
+              <input type="hidden" name="action" value={value} />
+              {identity}
+            </AdminForm>
+          ))}
+          <ol>
+            {selected.data.versions.map((version) => (
+              <li key={version.id}>
+                {t("Version", "الإصدار", "Sürüm")} {version.revision} ·{" "}
+                {new Intl.DateTimeFormat(locale).format(
+                  new Date(version.approved_at),
+                )}
+                {" · "}
+                <a
+                  className="ui-link"
+                  href={`${root}?id=${profile.id}&preview=${version.id}`}
+                >
+                  {t("Preview", "معاينة", "Önizle")}
+                </a>
+                {" · "}
+                <a
+                  className="ui-link"
+                  href={`/api/owner/cv/${profile.id}/${version.id}`}
+                >
+                  {t("Download PDF", "تنزيل PDF", "PDF indir")}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      {previewHtml && (
+        <iframe
+          title={t("CV preview", "معاينة السيرة", "Özgeçmiş önizlemesi")}
+          className="admin-cv-preview"
+          sandbox=""
+          srcDoc={previewHtml}
+        />
+      )}
+    </>
+  );
+}

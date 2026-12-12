@@ -2,6 +2,8 @@
 
 ## Phase 08 — Professional CV Studio
 
+- The localized owner workspace supports draft preview and approved revision history. Typecheck, lint and authenticated native Chromium passed. Six templates in EN/AR/TR and three overflow samples were rendered and visually reviewed using synthetic records. Private persistent export storage, sharing and verification are pending.
+
 - Migration 42 retains the existing CV tables and adds an owner-only version relation and optional exact export-to-version binding for legacy compatibility. AAL2 RPCs manage profiles and approve snapshots under a row lock. The approval lookup requires the exact reviewed owner-manual locale. Database replay, focused admin SQL tests and native integration passed.
 
 - The owner accepted Phase 07 and authorized Phase 08. The starting revision is `e03f8a4`, with 41 migrations in the preserved native stack. The first increment defines the canonical data, rendering, security and verification plan in [CV Studio](docs/CV_STUDIO.md).

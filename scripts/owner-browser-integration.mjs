@@ -320,6 +320,45 @@ try {
         stage = value;
       },
     });
+    if (process.env.ENG_BZ_TEST_CV === "true") {
+      stage = "CV Studio owner profile lifecycle";
+      const root = `${browserOrigin}/tr/owner/admin/cv`;
+      try {
+        await page.goto(root);
+        await page.getByLabel("Özgeçmiş adı").fill("Sentetik özgeçmiş");
+        await page
+          .getByLabel("Hedef şirket veya üniversite")
+          .fill("Örnek üniversite");
+        await page.getByLabel("Mesleki özet").fill("Örnek mesleki özet.");
+        await page.getByLabel("Şablon").selectOption("ats");
+        await page.getByRole("button", { name: "Profil oluştur" }).click();
+        await expect(page).toHaveURL(/cv\?id=/);
+        const original = page.url();
+        await page
+          .getByRole("button", { name: "Kaydedilmiş taslağı onayla" })
+          .click();
+        await expect(page.getByText(/Sürüm 1/)).toBeVisible();
+        await page.getByRole("button", { name: "Profili çoğalt" }).click();
+        await expect(page).not.toHaveURL(original);
+        await page.getByRole("button", { name: "Profili arşivle" }).click();
+        await expect(
+          page.getByRole("button", { name: "Profili geri yükle" }),
+        ).toBeVisible();
+        await page.getByRole("button", { name: "Profili geri yükle" }).click();
+        await expect(
+          page.getByRole("button", { name: "Taslağı kaydet" }),
+        ).toBeVisible();
+        console.log(
+          "Native Chromium verified Turkish CV profile creation, approval, duplication, archive and restore.",
+        );
+      } finally {
+        sql(`begin;
+          delete from app.audit_event where actor_account_id='${adminOwnerId}' and entity_type in ('cv_profile','cv_version');
+          delete from app.cv_version where approved_by='${adminOwnerId}';
+          delete from app.cv_profile where created_by='${adminOwnerId}';
+          commit;`);
+      }
+    }
   }
   if (!adminMode) {
     stage = "separately verified backup authenticator";

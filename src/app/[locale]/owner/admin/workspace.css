@@ -378,3 +378,11 @@
 .vault-review .admin-inline form {
   display: contents;
 }
+
+.admin-cv-preview {
+  display: block;
+  width: 100%;
+  min-height: 38rem;
+  border: 1px solid var(--border-color, #c5ccd0);
+  background: white;
+}

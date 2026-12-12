@@ -17,6 +17,7 @@ export const modules = [
   ["appearance", "Appearance & motion", "المظهر والحركة", "Görünüm ve hareket"],
   ["portrait", "Portrait", "الصورة الشخصية", "Portre"],
   ["vault", "Private Vault", "الخزنة الخاصة", "Özel kasa"],
+  ["cv", "CV Studio", "استوديو السيرة الذاتية", "Özgeçmiş Stüdyosu"],
   ["seo", "SEO", "تهيئة البحث", "SEO"],
   ["activity", "Activity", "النشاط", "Etkinlik"],
   ["settings", "Settings", "الإعدادات", "Ayarlar"],

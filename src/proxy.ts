@@ -59,7 +59,7 @@ export async function proxy(request: NextRequest) {
     `script-src 'nonce-${nonce}' 'strict-dynamic' ${bootstraps}${dev}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data:${sharedPage ? " blob:" : ""}`,
-    "font-src 'self'",
+    `font-src 'self'${/^\/(en|ar|tr)\/owner\/admin\/cv\/?$/.test(pathname) ? " data:" : ""}`,
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",

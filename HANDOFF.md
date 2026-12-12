@@ -4,6 +4,8 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+- Codex exercised the localized CV workspace against native migration 42. Authenticated Chromium passed Turkish draft creation, approval, duplication, archive and restore, with synthetic fixture cleanup. The evidence script produced 18 tagged A4 template PDFs and three four-page overflow PDFs. Poppler rendered all 39 pages for review and reported a Type 3 glyph bounding-box warning. Current downloads render an exact approved version on demand. Next implement persistent private exports, version-bound sharing and public verification opt-in. Hosted Phase 08 parity is pending.
+
 - The architecture increment was pushed at `417b864`. CV migration 42 was dry-run and applied to the isolated native stack. Native integration passed with 60 RLS tables, 89 validated foreign keys and zero remaining synthetic fixtures. The admin SQL suite verifies CV approval, immutable snapshots and revocation. Hosted remains at the Phase 07 checkpoint of 41 until the Phase 08 hosted gate.
 
 - Phase 08 is authorized. Codex verified clean local and remote main at `e03f8a4` and the isolated native ledger at 41. The [CV Studio architecture](docs/CV_STUDIO.md) is the first increment. The next increment implements the forward CV versioning and authorization contracts.
