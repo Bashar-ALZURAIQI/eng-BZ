@@ -4,6 +4,8 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+- The architecture increment was pushed at `417b864`. CV migration 42 was dry-run and applied to the isolated native stack. Native integration passed with 60 RLS tables, 89 validated foreign keys and zero remaining synthetic fixtures. The admin SQL suite verifies CV approval, immutable snapshots and revocation. Hosted remains at the Phase 07 checkpoint of 41 until the Phase 08 hosted gate.
+
 - Phase 08 is authorized. Codex verified clean local and remote main at `e03f8a4` and the isolated native ledger at 41. The [CV Studio architecture](docs/CV_STUDIO.md) is the first increment. The next increment implements the forward CV versioning and authorization contracts.
 
 - Native and verified personal hosted migration histories now match at 41. Hosted integration verified HMAC finalization and prepared PDF registration, restricted download through the scoped server fallback, original denial, grant revocation, editorial concurrency, portrait withdrawal, session revocation and clean fixture removal. Clean-state Security and Health Advisors reported zero issues. Performance reported one multiple-permissive-policies warning. The existing Free-plan Auth leaked-password warning appeared while synthetic accounts were active.

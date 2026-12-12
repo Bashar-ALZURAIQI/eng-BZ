@@ -787,6 +787,7 @@ export type Database = {
           status: string;
           metadata: Json;
           created_at: string;
+          approved_version_id: string | null;
         };
         Insert: {
           id?: string;
@@ -796,6 +797,7 @@ export type Database = {
           status?: string;
           metadata?: Json;
           created_at?: string;
+          approved_version_id?: string | null;
         };
         Update: {
           id?: string;
@@ -805,8 +807,16 @@ export type Database = {
           status?: string;
           metadata?: Json;
           created_at?: string;
+          approved_version_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "cv_export_approved_version";
+            columns: ["cv_profile_id", "revision", "approved_version_id"];
+            isOneToOne: false;
+            referencedRelation: "cv_version";
+            referencedColumns: ["cv_profile_id", "revision", "id"];
+          },
           {
             foreignKeyName: "cv_export_cv_profile_id_fkey";
             columns: ["cv_profile_id"];
@@ -898,6 +908,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "cv_section_cv_profile_id_fkey";
+            columns: ["cv_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "cv_profile";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cv_version: {
+        Row: {
+          id: string;
+          cv_profile_id: string;
+          revision: number;
+          locale: Database["app"]["Enums"]["locale"];
+          template: string;
+          snapshot: Json;
+          approved_by: string;
+          approved_at: string;
+        };
+        Insert: {
+          id?: string;
+          cv_profile_id: string;
+          revision: number;
+          locale: Database["app"]["Enums"]["locale"];
+          template: string;
+          snapshot: Json;
+          approved_by: string;
+          approved_at?: string;
+        };
+        Update: {
+          id?: string;
+          cv_profile_id: string;
+          revision: number;
+          locale: Database["app"]["Enums"]["locale"];
+          template: string;
+          snapshot: Json;
+          approved_by: string;
+          approved_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cv_version_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "owner_account";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cv_version_cv_profile_id_fkey";
             columns: ["cv_profile_id"];
             isOneToOne: false;
             referencedRelation: "cv_profile";
@@ -2924,6 +2982,22 @@ export type Database = {
         };
         Returns: string;
       };
+      cv_approve: {
+        Args: {
+          p_id: string;
+          p_expected: string;
+        };
+        Returns: string;
+      };
+      cv_change_profile: {
+        Args: {
+          p_action: string;
+          p_id: string;
+          p_expected: string;
+          p_values: Json;
+        };
+        Returns: string;
+      };
       guard_content_item_status: {
         Args: {
           [_ in never]: never;
@@ -4050,6 +4124,34 @@ export type Database = {
           p_path: string;
         };
         Returns: boolean;
+      };
+      cv_approve: {
+        Args: {
+          p_id: string;
+          p_expected: string;
+        };
+        Returns: string;
+      };
+      cv_change_profile: {
+        Args: {
+          p_action: string;
+          p_id: string;
+          p_expected: string;
+          p_values: Json;
+        };
+        Returns: string;
+      };
+      cv_profile_detail: {
+        Args: {
+          p_id: string;
+        };
+        Returns: Json;
+      };
+      cv_profiles: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
       };
       owner_security_activity: {
         Args: {

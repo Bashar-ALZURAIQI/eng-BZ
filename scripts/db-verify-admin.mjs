@@ -306,10 +306,41 @@ try {
   assert.ok(
     activity.every((entry) => !("before" in entry) && !("after" in entry)),
   );
+  const cv = await one(
+    "select public.cv_change_profile('create',null,null,$1) result",
+    [
+      {
+        name: "Synthetic CV",
+        target: "Synthetic target",
+        locale: "tr",
+        template: "ats",
+        config: { summary: "Örnek özet", recordIds: [] },
+      },
+    ],
+  );
+  const readCv = () => one("select public.cv_profile_detail($1) result", [cv]);
+  const draftCv = await readCv();
+  const version = await one("select public.cv_approve($1,$2) result", [
+    cv,
+    draftCv.profile.updated_at,
+  ]);
+  assert.equal((await readCv()).versions[0].id, version);
+  assert.equal(
+    (await readCv()).versions[0].snapshot.config.summary,
+    "Örnek özet",
+  );
+  await assert.rejects(
+    () =>
+      db.query("update app.cv_version set snapshot='{}' where id=$1", [
+        version,
+      ]),
+    { code: "42501" },
+  );
   await as("postgres");
   await db.query("delete from auth.sessions where id=$1", [session]);
   await as("authenticated", user, "aal2");
   assert.equal(await read(), null);
+  assert.equal(await readCv(), null);
   assert.equal(await studio("seo"), null);
   await assert.rejects(() => edit("archive", item, epoch), { code: "42501" });
   console.log(
