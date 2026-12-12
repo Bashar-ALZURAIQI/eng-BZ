@@ -112,18 +112,17 @@ Storage bucket limits remain the existing `eng-bz-originals` 25 MiB,
 
 ## 5. Quotas and safety budgets
 
-Application quotas are calculated from `sum(media_asset.byte_size)` for
-non-deleted rows, never from client claims. Finalization also compares the
-Storage-object total for both private buckets, so orphaned objects and
-incomplete deletions cannot hide outside the budget:
+Application quotas cover all five buckets. The inventory joins registered
+metadata and Storage objects by bucket and path and charges each path once
+at the greater recorded size. Orphans and incomplete deletions still count:
 
 - Soft warning at 700 MiB total and 600 files.
 - Hard application block at 800 MiB total, leaving provider headroom for
   PostgreSQL, WAL, exports and recovery.
 - Per-upload limits in section 4; at most 20 MiB per PDF and 15 MiB per image.
-- Derivative budget: keep derivatives at or below 25% of total storage by
-  limiting dimensions and format; never create duplicate derivatives for the
-  same source and preset.
+- Rendition budget: 200 MiB, or 25% of the 800 MiB application ceiling.
+  Image dimensions and format remain bounded, and each source has at most
+  one rendition per preset.
 - Category budgets for UI reporting only: originals, public derivatives,
   portraits, shared documents, exports.
 

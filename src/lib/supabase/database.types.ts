@@ -2638,6 +2638,13 @@ export type Database = {
         };
         Returns: boolean;
       };
+      admin_authorize_pdf_attachment: {
+        Args: {
+          p_id: string;
+          p_expected: string;
+        };
+        Returns: boolean;
+      };
       admin_create_share: {
         Args: {
           p_asset: string;
@@ -2815,6 +2822,20 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_vault_orphan_change: {
+        Args: {
+          p_id: string;
+          p_action: string;
+          p_confirmation: string;
+        };
+        Returns: Json;
+      };
+      admin_vault_orphans: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
+      };
       admin_vault_register_derivative: {
         Args: {
           p_source: string;
@@ -2861,6 +2882,12 @@ export type Database = {
           p_id: string;
           p_decision: string;
           p_expected_updated_at: string;
+        };
+        Returns: Json;
+      };
+      admin_vault_usage: {
+        Args: {
+          [_ in never]: never;
         };
         Returns: Json;
       };
@@ -2988,6 +3015,14 @@ export type Database = {
           p_user_agent_hash?: string;
         };
         Returns: unknown;
+      };
+      redeem_vault_share: {
+        Args: {
+          p_hash: string;
+          p_grant_hash: string;
+          p_access: string;
+        };
+        Returns: Json;
       };
       restore_default_appearance: {
         Args: {
@@ -3120,6 +3155,12 @@ export type Database = {
           p_source: string;
         };
         Returns: string;
+      };
+      vault_guard_deletion_state: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
       };
       vault_guard_json_dependencies: {
         Args: {
@@ -3704,6 +3745,13 @@ export type Database = {
           [_ in never]: never;
         };
         Returns: Json;
+      };
+      admin_authorize_pdf_attachment: {
+        Args: {
+          p_id: string;
+          p_expected: string;
+        };
+        Returns: boolean;
       };
       admin_create_share: {
         Args: {

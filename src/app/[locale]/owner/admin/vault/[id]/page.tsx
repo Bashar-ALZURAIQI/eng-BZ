@@ -13,6 +13,7 @@ import {
   renameVaultAsset,
 } from "../../../../../../lib/vault/actions";
 import { readVaultDetails } from "../../../../../../lib/vault/data";
+import { authorizePdfAttachment } from "../../../../../../lib/vault/document-release";
 import { readVaultDerivativeSource } from "../../../../../../lib/vault/derivatives";
 import { readVaultDocumentSource } from "../../../../../../lib/vault/renditions";
 import {
@@ -534,6 +535,43 @@ export default async function VaultAsset({
           }
         />
       )}
+      {asset.derivativeOf &&
+        asset.mimeType === "application/pdf" &&
+        asset.status === "approved" &&
+        asset.visibility === "private" && (
+          <section className="admin-card">
+            <h2>
+              {phrase(
+                locale,
+                "Public PDF attachment",
+                "مرفق PDF عام",
+                "Herkese açık PDF eki",
+              )}
+            </h2>
+            <AdminForm
+              locale={locale}
+              action={authorizePdfAttachment.bind(null, locale, asset.id)}
+              submit={phrase(
+                locale,
+                "Authorize public download",
+                "تفويض التنزيل العام",
+                "Herkese açık indirmeye izin ver",
+              )}
+              secondary
+            >
+              <input name="expected" type="hidden" value={asset.updatedAt} />
+              <label>
+                <input name="confirm" type="checkbox" required />
+                {phrase(
+                  locale,
+                  "Allow downloads when this rendition is attached to a published revision.",
+                  "اسمح بالتنزيل عند إرفاق هذه النسخة بإصدار منشور.",
+                  "Bu türev yayımlanmış bir sürüme eklendiğinde indirmeye izin ver.",
+                )}
+              </label>
+            </AdminForm>
+          </section>
+        )}
       <VaultLifecycle
         locale={locale}
         id={asset.id}

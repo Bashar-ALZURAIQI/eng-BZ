@@ -25,6 +25,10 @@ import { dirname, join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { postgresClaims, reachSyntheticAal2 } from "./synthetic-totp.mjs";
 import {
+  attestVaultDocumentRendition,
+  attestVaultUpload,
+} from "../src/lib/vault/attestation.ts";
+import {
   exerciseAdminData,
   exerciseAdminPortrait,
 } from "./admin-data-exercise.mjs";
@@ -1037,6 +1041,151 @@ try {
       `Restricted document, expiry, revocation, redemption limit, and 4s signed-URL expiry (${expired.status}) passed.`,
     );
 
+    const vaultKey = process.env.ENG_BZ_VAULT_PROCESSING_KEY;
+    assert.ok(
+      vaultKey && /^[a-f0-9]{64}$/.test(vaultKey),
+      "Use the isolated sealed Vault configuration",
+    );
+    const identity = { user: owner.id, session: ownerClaims.session_id };
+    const sourceId = randomUUID();
+    const renditionId = randomUUID();
+    created.mediaAssetIds.push(renditionId, sourceId);
+    const originals = "eng-bz-originals";
+    const sourcePath = `${owner.id}/${sourceId}.pdf`;
+    const renditionPath = `${owner.id}/${renditionId}.pdf`;
+    const prepared = Buffer.from(
+      "%PDF-1.7\n% Fictional prepared rendition\n%%EOF\n",
+    );
+    const preparedHash = createHash("sha256").update(prepared).digest("hex");
+    const uploadPdf = async (bucket, path, bytes) => {
+      checked(
+        await owner.client.storage.from(bucket).upload(path, bytes, {
+          contentType: "application/pdf",
+          cacheControl: "0",
+        }),
+        "store hosted synthetic PDF",
+      );
+      created.storageObjects.push({ bucket, path });
+      return checked(
+        await owner.client.storage.from(bucket).info(path),
+        "hosted PDF Storage identity",
+      );
+    };
+    const sourceObject = await uploadPdf(originals, sourcePath, pdf);
+    checked(
+      await owner.client.rpc(
+        "admin_vault_finalize_attested",
+        attestVaultUpload(vaultKey, identity, sourceObject, {
+          p_id: sourceId,
+          p_kind: "document",
+          p_bucket: originals,
+          p_object_path: sourcePath,
+          p_mime_type: "application/pdf",
+          p_byte_size: pdf.length,
+          p_checksum_sha256: pdfHash,
+          p_original_filename: "synthetic-source.pdf",
+        }),
+      ),
+      "verify hosted upload signature",
+    );
+    const approve = async (asset) => {
+      const details = checked(
+        await owner.client.rpc("admin_vault_details", { p_id: asset }),
+        "hosted Vault details",
+      );
+      checked(
+        await owner.client.rpc("admin_vault_review", {
+          p_id: asset,
+          p_decision: "approve",
+          p_expected_updated_at: details.asset.updatedAt,
+        }),
+        "approve hosted synthetic Vault asset",
+      );
+    };
+    await approve(sourceId);
+    const renditionObject = await uploadPdf(
+      sharedBucket,
+      renditionPath,
+      prepared,
+    );
+    checked(
+      await owner.client.rpc(
+        "admin_vault_register_document_rendition",
+        attestVaultDocumentRendition(vaultKey, identity, {
+          p_id: renditionId,
+          p_source: sourceId,
+          p_source_object: sourceObject.id,
+          p_source_version: sourceObject.version,
+          p_preset: "pdf-prepared-v1",
+          p_object: renditionObject.id,
+          p_version: renditionObject.version,
+          p_sha256: preparedHash,
+          p_bytes: prepared.length,
+          p_filename: "synthetic-prepared.pdf",
+        }),
+      ),
+      "verify hosted document rendition signature",
+    );
+    await approve(renditionId);
+    const shareHash = randomBytes(32).toString("hex");
+    const share = checked(
+      await owner.client.rpc("admin_create_share", {
+        p_asset: renditionId,
+        p_hash: shareHash,
+        p_expires: new Date(Date.now() + 300000).toISOString(),
+        p_max: 1,
+        p_access: "download",
+      }),
+      "create hosted managed PDF share",
+    );
+    const [documentRow] = runHostedSql(
+      "identify created synthetic PDF document",
+      `select id from app.document where media_asset_id='${renditionId}'`,
+      { readOnly: true },
+    );
+    created.documentIds.push(documentRow.id);
+    const grant = randomBytes(32).toString("base64url");
+    const redemption = {
+      p_hash: shareHash,
+      p_grant_hash: createHash("sha256").update(grant).digest("hex"),
+      p_access: "download",
+    };
+    assert.equal(
+      checked(
+        await anonymous.rpc("redeem_vault_share", {
+          ...redemption,
+          p_access: "view",
+        }),
+        "hosted PDF scope denial",
+      ),
+      null,
+    );
+    checked(
+      await anonymous.rpc("redeem_vault_share", redemption),
+      "hosted grant redemption",
+    );
+    const scoped = createClient(EXPECTED_ORIGIN, anonKey, {
+      global: { headers: { "X-Eng-BZ-Media-Grant": grant } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    }).storage.from(sharedBucket);
+    const delivered = checked(
+      await scoped.download(renditionPath),
+      "hosted scoped PDF delivery",
+    );
+    assert.deepEqual(Buffer.from(await delivered.arrayBuffer()), prepared);
+    assert.ok((await scoped.createSignedUrl(renditionPath, 30)).error);
+    assert.ok(
+      (await anonymous.storage.from(originals).download(sourcePath)).error,
+    );
+    checked(
+      await owner.client.rpc("admin_revoke_share", { p_link: share }),
+      "revoke hosted grant",
+    );
+    assert.ok((await scoped.download(renditionPath)).error);
+    console.log(
+      "Hosted HMAC upload and PDF rendition attestation, scoped Storage grant, original denial and revocation passed.",
+    );
+
     await exerciseAdminData({
       owner: owner.client,
       unrelated: unrelated.client,
@@ -1193,6 +1342,7 @@ try {
 
       if (created.ownerAccountId) {
         cleanupStatements.push(
+          `update app.site_setting set updated_by = null where updated_by = '${created.ownerAccountId}';`,
           `delete from app.audit_event where actor_account_id = '${created.ownerAccountId}';`,
           `delete from app.owner_account where id = '${created.ownerAccountId}';`,
         );

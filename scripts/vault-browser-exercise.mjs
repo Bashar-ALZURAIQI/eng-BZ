@@ -297,6 +297,123 @@ export async function exerciseVaultUpload({
   console.log(
     "Live AAL2 Vault upload, corrupt rejection, duplicate retries, byte integrity, private derivative generation, original download and cleanup passed.",
   );
+  await exerciseDocumentRendition({
+    page,
+    context,
+    origin,
+    ownerId,
+    service,
+    sql,
+  });
+}
+
+async function exerciseDocumentRendition({
+  page,
+  context,
+  origin,
+  ownerId,
+  service,
+  sql,
+}) {
+  const id = randomUUID();
+  const source = Buffer.from("%PDF-1.7\n%Synthetic original\n%%EOF\n");
+  const prepared = Buffer.from(
+    "%PDF-1.7\n%Synthetic prepared rendition\n%%EOF\n",
+  );
+  const assetUrl = (asset) => `${origin}/en/owner/admin/vault/${asset}`;
+  const approve = async () => {
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm approval" }).click();
+    await expect(
+      page.getByRole("button", { name: "Approve", exact: true }),
+    ).toBeDisabled();
+  };
+  try {
+    const upload = await context.request.post(`${origin}/api/owner/vault`, {
+      headers: {
+        origin,
+        "sec-fetch-site": "same-origin",
+        "x-vault-upload-id": id,
+      },
+      multipart: {
+        kind: "document",
+        file: {
+          name: "synthetic-source.pdf",
+          mimeType: "application/pdf",
+          buffer: source,
+        },
+      },
+    });
+    assert.equal(upload.status(), 201);
+    await page.goto(assetUrl(id));
+    await page
+      .getByRole("button", { name: "Archive file", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Restore archived file" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Restore archived file" }).click();
+    await expect(
+      page.getByRole("button", { name: "Archive file", exact: true }),
+    ).toBeVisible();
+    await approve();
+    await page.getByLabel("Choose a PDF").setInputFiles({
+      name: "synthetic-prepared.pdf",
+      mimeType: "application/pdf",
+      buffer: prepared,
+    });
+    await page
+      .getByRole("button", { name: "Upload rendition", exact: true })
+      .click();
+    const link = page.getByRole("link", { name: /Awaiting review/ });
+    await expect(link).toBeVisible();
+    const renditionId = (await link.getAttribute("href"))?.split("/").at(-1);
+    assert.match(renditionId ?? "", /^[0-9a-f-]{36}$/);
+    await link.click();
+    await approve();
+    await page
+      .getByLabel(
+        "Allow downloads when this rendition is attached to a published revision.",
+      )
+      .check();
+    await page
+      .getByRole("button", { name: "Authorize public download" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Authorize public download" }),
+    ).toHaveCount(0);
+    const original = await context.request.get(
+      `${origin}/api/owner/vault/${id}/download`,
+    );
+    assert.deepEqual(await original.body(), source);
+    const rendition = await context.request.get(
+      `${origin}/api/owner/vault/${renditionId}/download`,
+    );
+    assert.deepEqual(await rendition.body(), prepared);
+    assert.equal(
+      (await fetch(`${origin}/api/content-media/${renditionId}`)).status,
+      404,
+    );
+  } finally {
+    const files = JSON.parse(
+      sql(
+        `select coalesce(json_agg(json_build_object('id',id,'bucket',bucket,'path',object_path)), '[]'::json) from app.media_asset where id='${id}' or derivative_of='${id}';`,
+      ),
+    );
+    for (const file of files) {
+      assert.match(file.id, /^[0-9a-f-]{36}$/);
+      await service.storage.from(file.bucket).remove([file.path]);
+    }
+    await service.storage
+      .from("eng-bz-originals")
+      .remove([`${ownerId}/${id}.pdf`]);
+    sql(`begin; delete from app.audit_event where entity_id in (select id from app.media_asset where id='${id}' or derivative_of='${id}');
+      delete from app.document where media_asset_id in (select id from app.media_asset where derivative_of='${id}');
+      delete from app.media_asset where derivative_of='${id}'; delete from app.media_asset where id='${id}'; commit;`);
+  }
+  console.log(
+    "Chromium verified PDF upload, archive/restore, prepared rendition review, public-download authorization and private bytes.",
+  );
 }
 
 async function exerciseRestrictedPortraitShare({

@@ -1198,10 +1198,13 @@ try {
   );
   assert.equal(renditionDelivery.bucket, sharedBucket);
   assert.equal(renditionDelivery.mimeType, "application/pdf");
+  const pdfShareHash = randomBytes(32).toString("hex");
+  const mediaGrant = randomBytes(32).toString("base64url");
+  const grantHash = createHash("sha256").update(mediaGrant).digest("hex");
   const shareId = checked(
     await owner.client.rpc("admin_create_share", {
       p_asset: renditionId,
-      p_hash: randomBytes(32).toString("hex"),
+      p_hash: pdfShareHash,
       p_expires: new Date(Date.now() + 3_600_000).toISOString(),
       p_max: 2,
       p_access: "download",
@@ -1214,10 +1217,145 @@ try {
       "PDF rendition shares",
     ).some(({ id }) => id === shareId),
   );
+  const redeemPdf = (access) =>
+    anonymous.rpc("redeem_vault_share", {
+      p_hash: pdfShareHash,
+      p_grant_hash: grantHash,
+      p_access: access,
+    });
+  assert.equal(checked(await redeemPdf("view"), "PDF view scope denied"), null);
+  assert.equal(
+    checked(await redeemPdf("download"), "redeem PDF scoped download").mime,
+    "application/pdf",
+  );
+  const scoped = createClient(origin.origin, anonKey, {
+    global: { headers: { "X-Eng-BZ-Media-Grant": mediaGrant } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  }).storage.from(sharedBucket);
+  checked(await scoped.download(renditionPath), "scoped PDF bytes");
+  assert.ok((await scoped.createSignedUrl(renditionPath, 30)).error);
   checked(
     await owner.client.rpc("admin_revoke_share", { p_link: shareId }),
     "revoke PDF rendition share",
   );
+  assert.ok(
+    (await scoped.download(renditionPath)).error,
+    "Revocation invalidates an already issued grant",
+  );
+  assert.equal(
+    checked(await redeemPdf("download"), "revoked PDF share denied"),
+    null,
+  );
+  const pdfItem = randomUUID();
+  try {
+    sql(
+      "return the synthetic rendition to private test state",
+      `delete from app.audit_event where entity_id='${shareId}';
+       delete from app.document where media_asset_id='${renditionId}';
+       update app.media_asset set visibility='private' where id='${renditionId}';`,
+    );
+    const release = {
+      p_id: renditionId,
+      p_expected: (await documentDetails(renditionId)).updatedAt,
+    };
+    assert.ok(
+      (await anonymous.rpc("admin_authorize_pdf_attachment", release)).error,
+    );
+    checked(
+      await owner.client.rpc("admin_authorize_pdf_attachment", release),
+      "authorize PDF for publication",
+    );
+    const publicPdf = anonymous.storage.from(sharedBucket);
+    assert.ok(
+      (await publicPdf.download(renditionPath)).error,
+      "Authorization does not publish the PDF",
+    );
+    const update = async (action, data) => {
+      const current =
+        action === "create"
+          ? null
+          : checked(
+              await owner.client.rpc("admin_record", { p_id: pdfItem }),
+              "read synthetic PDF project",
+            );
+      return checked(
+        await owner.client.rpc("admin_edit_record", {
+          p_action: action,
+          p_id: pdfItem,
+          p_expected: current?.item.updated_at ?? "1970-01-01T00:00:00Z",
+          p_data: data,
+        }),
+        action,
+      );
+    };
+    await update("create", {
+      id: pdfItem,
+      slug: `synthetic-pdf-${run}`,
+      kind: "project",
+    });
+    await update("save", {
+      metadata: {
+        visibility: "public_view_only",
+        sort: 0,
+        featured: false,
+        fields: {
+          category: "web_platform",
+          maturity: "in_progress",
+          verification: "unverified",
+        },
+        attachments: [{ id: renditionId, access: "public_download" }],
+      },
+      translations: Object.fromEntries(
+        ["en", "ar", "tr"].map((locale) => [
+          locale,
+          {
+            title: `Synthetic PDF ${locale}`,
+            summary: `Synthetic PDF fixture ${locale}`,
+            body: { blocks: [] },
+          },
+        ]),
+      ),
+    });
+    for (const locale of ["en", "ar", "tr"])
+      await update("review", { locale, revision: 1 });
+    await update("publish", { revision: 1 });
+    const links = checked(
+      await anonymous
+        .from("public_content_attachments")
+        .select("id")
+        .eq("content_item_id", pdfItem),
+      "public PDF attachment",
+    );
+    assert.equal(links.length, 1);
+    assert.equal(
+      checked(
+        await anonymous.rpc("approved_attachment_path", { p_id: links[0].id }),
+        "PDF delivery coordinates",
+      ).length,
+      1,
+    );
+    checked(
+      await publicPdf.download(renditionPath),
+      "approved published PDF bytes",
+    );
+    await update("withdraw", {});
+    assert.ok((await publicPdf.download(renditionPath)).error);
+    assert.deepEqual(
+      checked(
+        await anonymous.rpc("approved_attachment_path", { p_id: links[0].id }),
+        "withdrawn PDF delivery",
+      ),
+      [],
+    );
+  } finally {
+    sql(
+      "clean synthetic PDF project",
+      `delete from app.content_publication where content_item_id='${pdfItem}';
+       delete from app.content_version where content_item_id='${pdfItem}';
+       delete from app.content_item where id='${pdfItem}';
+       delete from app.audit_event where entity_id='${pdfItem}';`,
+    );
+  }
 } finally {
   sql(
     "clean synthetic PDF rendition fixtures",

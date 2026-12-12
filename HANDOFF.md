@@ -4,6 +4,9 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+- Recovered implementation was pushed at `b7b6b4d`. Native and hosted histories reached 39 after the PDF download authorization. Native Chromium passed the actual prepared PDF, archive/restore and authorization flow. The hosted exercise passed Auth, editorial and Storage checks, then reported advisor exposure warnings and a synthetic maintenance FK blocking final cleanup. The confirmed synthetic run was removed with exact account and Storage checks. Native cleanup independently removed three prior synthetic actors and nine objects, leaving zero matching accounts, objects or items.
+- The next increment completes the Security Advisor remediation with forward migration 40 and verifies hosted cleanup again. Only the isolated personal project was used. Deployment, indexing and real-owner activation remain separate.
+
 - Recovered the unpublished OpenCode work from clean Git history at `8252ca1` with 17 working files and no staged changes or unpublished commits. A restricted recovery copy of all 17 files was SHA-256 verified. The isolated native ledger already contained migrations 36–38, so their recovered SQL was preserved. Local native integration, the three database replay suites, typecheck and lint passed. Authenticated Chromium and hosted checks are tracked separately.
 - The recovered PDF workflow accepts separately prepared content and keeps the source private. Native verification passed registration, exact Storage proof, review, protected delivery and creation/revocation of a restricted PDF share. Public PDF attachment authorization still needs a forward migration. Hosted parity and final cleanup have not been verified.
 

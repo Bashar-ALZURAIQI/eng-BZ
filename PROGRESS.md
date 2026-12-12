@@ -3,6 +3,8 @@
 ## Phase 07 — Private Vault, secure assets and controlled sharing
 
 - Recovered unpublished lifecycle, inventory and PDF rendition work from `8252ca1`. The native ledger already contained all 38 migrations. Native integration and all three database verification suites passed the recovered work. The recovered PDF authoring path and its review and restricted-share creation are verified locally. Public PDF attachment authorization and hosted parity remain open.
+- Migration 39 adds explicit authorization for public PDF downloads through a reviewed, live content revision. Native integration verified anonymous denial before publication, byte delivery after publication, withdrawal denial, restricted PDF scope, signed-URL denial, and revocation of an already-issued Storage grant. Chromium exercised real PDF upload, archive/restore, distinct rendition upload, owner approval and authorization while preserving the original bytes.
+- Hosted identity and project scope were reverified with the isolated profile. The dry-run listed 13 forward migrations and hosted integration confirmed parity at 39. The first hosted run passed Auth, editorial, Storage, portrait and session checks but found advisor warnings for exposed definer functions and a synthetic maintenance foreign key during cleanup. The exact synthetic run was cleaned and migration 40 moves protected bodies into the unexposed app schema behind invoker wrappers.
 
 ### Phase 07.04 — Portrait Studio integration
 
