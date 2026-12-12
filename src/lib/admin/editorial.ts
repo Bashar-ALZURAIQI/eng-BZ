@@ -204,8 +204,22 @@ const privateLocation = field(
   "الموقع الخاص",
   "Özel konum",
 );
-export const relatedSourceKinds = ["skill", "journey", "gallery"] as const;
+export const relatedSourceKinds = [
+  "skill",
+  "journey",
+  "gallery",
+  "project",
+  "credential",
+  "achievement",
+  "research",
+  "publication",
+  "article",
+  "conference",
+] as const;
 export const relatedTargetKinds = [
+  "skill",
+  "journey",
+  "gallery",
   "project",
   "credential",
   "experience",
@@ -298,6 +312,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
   leadership: [orgText, org, location, ...dates, verification],
   volunteering: [orgText, org, location, ...dates, verification],
   project: [
+    relatedRecords,
     field("category", "Category", "الفئة", "Kategori", {
       options: [
         "artificial_intelligence",
@@ -343,6 +358,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     verification,
   ],
   research: [
+    relatedRecords,
     field("maturity", "Research state", "حالة البحث", "Araştırma durumu", {
       options: [
         "interest",
@@ -367,6 +383,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     verification,
   ],
   publication: [
+    relatedRecords,
     field("kind", "Publication type", "نوع المنشور", "Yayın türü", {
       options: ["journal", "conference", "preprint", "article", "book_chapter"],
       defaultValue: "article",
@@ -378,6 +395,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     verification,
   ],
   article: [
+    relatedRecords,
     field("topic", "Topic", "الموضوع", "Konu"),
     field(
       "reading_minutes",
@@ -397,6 +415,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     verification,
   ],
   credential: [
+    relatedRecords,
     field("category", "Credential type", "نوع الاعتماد", "Belge türü", {
       options: ["certification", "training", "honor", "award", "achievement"],
       defaultValue: "certification",
@@ -431,6 +450,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     verification,
   ],
   achievement: [
+    relatedRecords,
     issuer,
     field("awarded_at", "Award date", "تاريخ المنح", "Ödül tarihi", {
       type: "date",
@@ -438,6 +458,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     verification,
   ],
   conference: [
+    relatedRecords,
     field("name", "Event name", "اسم الحدث", "Etkinlik adı"),
     field("role", "Participation role", "دور المشاركة", "Katılım rolü"),
     org,
@@ -501,6 +522,11 @@ export function parseDomainFields(
   const result: Record<string, string | boolean | number | null> = {};
   for (const field of domainFields[kind]) {
     const incoming = entries[field.name];
+    if (
+      (field.type === "related" || field.name === "public_city") &&
+      incoming === undefined
+    )
+      continue;
     if (field.type === "flag") {
       result[field.name] = incoming === true;
       continue;

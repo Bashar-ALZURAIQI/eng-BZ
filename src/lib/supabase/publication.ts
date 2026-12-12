@@ -86,7 +86,7 @@ export async function loadPublishedAttachments(itemIds: string[]) {
   if (!publishedDataEnabled() || !itemIds.length) return [];
   const { data } = await createPublicSupabaseClient()
     .from("public_content_attachments")
-    .select("id,content_item_id,mime_type")
+    .select("id,content_item_id,media_asset_id,mime_type")
     .in("content_item_id", itemIds)
     .order("sort_order")
     .order("id");

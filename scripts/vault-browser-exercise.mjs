@@ -705,6 +705,10 @@ async function exerciseDocumentRendition({
         .getByRole("button", { name: "Publish reviewed revision" })
         .click();
       await expect(page).toHaveURL(`${editor}?saved=publish`);
+      assert.match(
+        await (await fetch(`${origin}/tr`)).text(),
+        /Sentetik CV profili/,
+      );
       const attachmentId = sql(
         `select id from public.public_content_attachments where content_item_id='${profileId}' and media_asset_id='${renditionId}'`,
       );

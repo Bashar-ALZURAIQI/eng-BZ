@@ -4,6 +4,10 @@ import { PageHeader, SectionIntro } from "../../../../components/page-header";
 import { RichContent } from "../../../../components/rich-content";
 import { PublishedAttachments } from "../../../../components/published-attachments";
 import {
+  loadRelatedRecords,
+  RelatedRecords,
+} from "../../../../components/public/related-records";
+import {
   ActionLink,
   Container,
   StatusIndicator,
@@ -81,7 +85,10 @@ export default async function ProjectDetailPage({
   if (publishedDataEnabled()) {
     const row = await loadPublishedProject(locale, slug);
     if (!row?.title || !row.summary) notFound();
-    const attachments = await loadPublishedAttachments(row.id ? [row.id] : []);
+    const [attachments, related] = await Promise.all([
+      loadPublishedAttachments(row.id ? [row.id] : []),
+      loadRelatedRecords(locale, [row.id]),
+    ]);
     const copy = contentCopy[locale];
     const body = z.object({ blocks: z.unknown() }).safeParse(row.body);
     return (
@@ -97,6 +104,7 @@ export default async function ProjectDetailPage({
           )}
         </PageHeader>
         <PublishedAttachments locale={locale} attachments={attachments} />
+        <RelatedRecords locale={locale} records={related} />
         {body.success && isRichContent(body.data.blocks) && (
           <RichContent
             blocks={body.data.blocks}

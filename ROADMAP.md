@@ -59,3 +59,5 @@ histories match at 41. Phase 07 acceptance is recorded. See the
 Phase 08 implements localized CV drafting, review, versioning, six templates, private PDF export, restricted sharing and revocable verification. The known PDF reader differences and offline wording provider boundary are documented in the [Arabic owner guide](docs/PHASE_08_OWNER_AR.md) and [verification record](PROGRESS.md).
 
 The owner accepted Phase 08 and authorized Phase 09. Work and acceptance evidence are tracked in the [portfolio architecture](docs/PHASE_09_PORTFOLIO.md) and [progress record](PROGRESS.md).
+
+The Phase 09 technical scope includes protected composition preview and restoration, canonical evidence and chronology, explicit audience CV downloads, and revision-bound Gallery images. Use the [Arabic owner guide](docs/PHASE_09_OWNER_AR.md) for the real-content checklist and the [progress record](PROGRESS.md) for verification and acceptance status.

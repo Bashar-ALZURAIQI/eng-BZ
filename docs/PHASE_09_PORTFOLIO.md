@@ -10,6 +10,12 @@ Canonical related records are selected from the skill, milestone or gallery edit
 
 Reuse Appearance and Portrait Studio for professional and academic placement and crops. Keep originals and generated private CVs protected. Audience CV links require explicit approval of the exact deliverable and its intended access mode.
 
+Each audience stores its own immutable ordered selection, featured records, approved CV attachment and publication history. A private composition draft pins its base revision. Publishing it rejects a stale base and rechecks every source and attachment. Restoring a prior selection creates a new revision with the same eligibility checks. The owner preview renders the same audience component with owner-gated data and private cache headers.
+
+Public audience CV download uses the exact attachment ID of a prepared, attested PDF on a selected canonical profile. Selection requires the underlying public-download approval and expires when that attachment's live source revision changes. Restricted CV delivery uses the existing recipient share flow and preserves expiry and revocation. Audience selection does not expose private export IDs, document originals or share tokens.
+
+The Journey combines manually authored milestones and reviewed dates from canonical education, projects, work, credentials, research, publications and community records. A separate approved city or region is available for milestones. Legacy location fields remain private. Gallery uses one approved live WebP attachment per record, paired with that record's exact-locale title and caption.
+
 ## Increments and acceptance
 
 | Increment | Scope                                                                                                                                             | Acceptance evidence                                                                                       |

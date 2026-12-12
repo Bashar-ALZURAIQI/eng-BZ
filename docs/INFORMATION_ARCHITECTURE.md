@@ -2,6 +2,8 @@
 
 The seven primary groups are fixed. Phase 02 implements each locale-prefixed page for EN, AR, and TR, with `/en` as the English base. All pages share the localized header and footer. The language switch preserves the current public route and canonical project slug.
 
+Phase 09 adds standalone professional, academic and skills destinations linked from About. Journey links to its Gallery. Credentials and Research lists link to localized details by slug. All seven primary groups keep the approved order. The owner workspace contains portfolio composition, saved-revision preview and content readiness.
+
 | Group       | Planned pages and nested content                                                                                                                                                                                                                                                                           |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home        | Introduction, approved portrait, university, work and contact actions, selected projects, skills, education, credentials, research, leadership, activity and professional footer.                                                                                                                          |

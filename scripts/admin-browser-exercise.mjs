@@ -406,6 +406,100 @@ export async function exerciseAdminBrowser({
     await expect(page).toHaveURL(`${researchEditor}?saved=withdraw`);
     assert.equal((await fetch(detail)).status, 404);
     assert.ok(!(await (await fetch(skillsUrl)).text()).includes(evidenceHref));
+    setStage(
+      "verify explicit credential identifier approval and populated filters",
+    );
+    const credentialSlug = `${slug}-credential`;
+    await page.goto(`${root}/content?create=1`);
+    const credentialId = await page
+      .locator('form input[name="id"]')
+      .inputValue();
+    records.push(credentialId);
+    const credentialEditor = `${root}/content/${credentialId}`;
+    await page.getByLabel("Record type").selectOption("credential");
+    await page.getByLabel("URL identifier").fill(credentialSlug);
+    await page
+      .getByRole("button", { name: "Create draft", exact: true })
+      .click();
+    await expect(page).toHaveURL(credentialEditor);
+    for (const [index, entry] of languages.entries()) {
+      const title = [
+        "Synthetic credential",
+        "شهادة اختبارية",
+        "Sentetik belge",
+      ][index];
+      await page.getByRole("button", { name: entry.button }).click();
+      await page.getByLabel(entry.title, { exact: true }).fill(title);
+      await page.getByLabel(entry.summary, { exact: true }).fill(title);
+    }
+    await page.getByText("Shared fields", { exact: true }).click();
+    await page
+      .getByLabel("Visibility on publication")
+      .selectOption("public_view_only");
+    await page.getByLabel("Credential type").selectOption("training");
+    await page.getByLabel("Issuer", { exact: true }).fill("Synthetic issuer");
+    await page.getByLabel("Issue date", { exact: true }).fill("2024-06-10");
+    await page
+      .getByLabel("Credential number", { exact: true })
+      .fill("SYN-VERIFY-001");
+    await page
+      .getByRole("combobox", { name: /^Verification/ })
+      .selectOption("verified");
+    await page.getByLabel("Related published records").selectOption(skillId);
+    const saveCredential = async () => {
+      await page
+        .getByRole("button", { name: "Save draft", exact: true })
+        .click();
+      await expect(page).toHaveURL(`${credentialEditor}?saved=save`);
+    };
+    const publishCredential = async () => {
+      for (const { button } of languages) {
+        await page.goto(credentialEditor);
+        await page.getByRole("button", { name: button }).click();
+        await page
+          .getByRole("button", { name: "Approve this language", exact: true })
+          .click();
+        await expect(page).toHaveURL(`${credentialEditor}?saved=review`);
+      }
+      await page
+        .getByRole("button", { name: "Publish reviewed revision" })
+        .click();
+      await expect(page).toHaveURL(`${credentialEditor}?saved=publish`);
+    };
+    await saveCredential();
+    await publishCredential();
+    const credentialPath = `/en/credentials/${credentialSlug}`;
+    const readCredential = async () =>
+      (await fetch(origin + credentialPath)).text();
+    assert.match(await readCredential(), /Verified by the owner/);
+    assert.ok(
+      (await readCredential()).includes(
+        `/en/skills#record-skill-${slug}-skill`,
+      ),
+    );
+    assert.doesNotMatch(await readCredential(), /SYN-VERIFY-001/);
+    const catalog = `${origin}/en/credentials?category=training&issuer=Synthetic%20issuer`;
+    assert.ok(
+      (await (await fetch(`${catalog}&year=2024`)).text()).includes(
+        credentialPath,
+      ),
+    );
+    assert.ok(
+      !(await (await fetch(`${catalog}&year=2023`)).text()).includes(
+        credentialPath,
+      ),
+    );
+    await page.getByText("Shared fields", { exact: true }).click();
+    await page.getByLabel("Publish credential number").check();
+    await saveCredential();
+    assert.doesNotMatch(await readCredential(), /SYN-VERIFY-001/);
+    await publishCredential();
+    assert.match(await readCredential(), /SYN-VERIFY-001/);
+    await page
+      .getByRole("button", { name: "Withdraw from publication" })
+      .click();
+    await expect(page).toHaveURL(`${credentialEditor}?saved=withdraw`);
+    assert.equal((await fetch(origin + credentialPath)).status, 404);
   }
   for (const [path, heading] of [
     ["appearance", "Appearance & motion"],

@@ -1,5 +1,7 @@
 # Publication and privacy
 
+Portfolio audience selection cannot grant content or Storage visibility. The public CV control requires an exact eligible attachment on the selected canonical profile and loses access when the attachment or owning revision is withdrawn. Generated private CV exports remain under CV Studio's authenticated and scoped recipient grants. Public Journey location uses the separately approved city or region, and Gallery suppresses legacy locations.
+
 Store publication state and visibility separately. A public response requires a published, owner-approved record, the permitted operation for its visibility, and a sanitized projection. Drafts and sensitive originals default to private. Apply the same rule to documents, CVs, credentials, portraits, gallery, research and project attachments.
 
 | Access mode        | View                                           | Download                                                                         |

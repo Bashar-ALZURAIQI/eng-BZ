@@ -50,11 +50,7 @@ export function RelatedRecords({
   return (
     <ul aria-label={label}>
       {records.map(({ target_id, kind, slug, title }) => {
-        const href =
-          recordDetailPath(kind, slug) ??
-          (kind === "experience" || kind === "conference"
-            ? `/journey#record-${kind}-${slug}`
-            : null);
+        const href = recordDetailPath(kind, slug);
         return (
           <li key={target_id}>
             {href ? (

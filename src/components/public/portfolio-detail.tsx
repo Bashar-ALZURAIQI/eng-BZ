@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { pageMetadata } from "../../lib/content/metadata";
+import { researchMaturityLabels } from "../../lib/content/portfolio";
 import {
   loadPortfolioDetail,
   type DetailGroup,
@@ -12,6 +13,7 @@ import { PageHeader } from "../page-header";
 import { PublishedAttachments } from "../published-attachments";
 import { RichContent } from "../rich-content";
 import { Container } from "../ui";
+import { loadRelatedRecords, RelatedRecords } from "./related-records";
 
 export type PortfolioDetailRoute = {
   params: Promise<{ locale: string; slug: string }>;
@@ -42,7 +44,10 @@ export async function PortfolioDetail({
   if (!isLocale(locale)) notFound();
   const record = await loadPortfolioDetail(locale, group, slug);
   if (!record) notFound();
-  const attachments = await loadPublishedAttachments([record.item_id]);
+  const [attachments, related] = await Promise.all([
+    loadPublishedAttachments([record.item_id]),
+    loadRelatedRecords(locale, [record.item_id]),
+  ]);
   const body = record.body;
   const blocks =
     body && typeof body === "object" && !Array.isArray(body)
@@ -50,25 +55,23 @@ export async function PortfolioDetail({
       : null;
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
   const credential = "credential" in record ? record.credential : null;
+  const achievement = "achievement" in record ? record.achievement : null;
   const research = "research" in record ? record.research : null;
   const publication = "publication" in record ? record.publication : null;
   const article = "article" in record ? record.article : null;
   const verification =
     credential?.verification ??
+    achievement?.verification ??
     research?.verification ??
     publication?.verification ??
     article?.verification;
-  const maturity = {
-    interest: t("Interest", "اهتمام", "İlgi"),
-    proposal: t("Proposal", "مقترح", "Öneri"),
-    experiment: t("Experiment", "تجربة", "Deney"),
-    ongoing: t("Ongoing", "جارٍ", "Devam ediyor"),
-    completed: t("Completed", "مكتمل", "Tamamlandı"),
-    published: t("Published", "منشور", "Yayımlandı"),
-  };
   const fields = [
-    [t("Issuer", "الجهة المانحة", "Veren kurum"), credential?.issuer],
+    [
+      t("Issuer", "الجهة المانحة", "Veren kurum"),
+      credential?.issuer ?? achievement?.issuer,
+    ],
     [t("Issued", "تاريخ الإصدار", "Veriliş"), credential?.issued_at],
+    [t("Awarded on", "تاريخ المنح", "Ödül tarihi"), achievement?.awarded_at],
     [t("Expires", "تاريخ الانتهاء", "Bitiş"), credential?.expires_at],
     [
       t("Credential identifier", "معرّف الاعتماد", "Belge kimliği"),
@@ -76,7 +79,12 @@ export async function PortfolioDetail({
     ],
     [
       t("Research state", "حالة البحث", "Araştırma durumu"),
-      research?.maturity && maturity[research.maturity],
+      research?.maturity && t(...researchMaturityLabels[research.maturity]),
+    ],
+    [t("Started", "تاريخ البدء", "Başlangıç"), research?.started_at],
+    [
+      t("Completed on", "تاريخ الاكتمال", "Tamamlanma tarihi"),
+      research?.completed_at,
     ],
     [
       t("Venue", "الملتقى أو الدورية", "Yayın veya etkinlik"),
@@ -91,7 +99,11 @@ export async function PortfolioDetail({
       t("Verification", "التحقق", "Doğrulama"),
       verification &&
         {
-          verified: t("Verified", "متحقق منه", "Doğrulanmış"),
+          verified: t(
+            "Verified by the owner",
+            "تحقّق منه المالك",
+            "Sahibi doğruladı",
+          ),
           source_derived: t(
             "Based on source evidence",
             "مستند إلى دليل مصدري",
@@ -138,6 +150,7 @@ export async function PortfolioDetail({
       )}
       {isRichContent(blocks) && <RichContent blocks={blocks} />}
       <PublishedAttachments locale={locale} attachments={attachments} />
+      <RelatedRecords locale={locale} records={related} />
     </Container>
   );
 }

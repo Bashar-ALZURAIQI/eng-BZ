@@ -32,7 +32,10 @@ import {
   serializeJsonLd,
 } from "../../lib/seo/structured-data";
 import { localeHref, site } from "../../lib/site";
-import { publishedDataEnabled } from "../../lib/supabase/publication";
+import {
+  loadPublishedRecords,
+  publishedDataEnabled,
+} from "../../lib/supabase/publication";
 import { PublishedPortrait } from "../published-portrait";
 import {
   PublishedEducation,
@@ -40,7 +43,7 @@ import {
   PublishedPortfolioHighlights,
 } from "../published-records";
 
-export function HomePageContent({
+export async function HomePageContent({
   locale,
   appearance,
   seo,
@@ -61,7 +64,12 @@ export function HomePageContent({
   const journey = contentRepository.listJourney();
   const credentials = contentRepository.listCredentials();
 
-  const displayName = localize(profile.name, locale);
+  const publishedProfile = publishedDataEnabled()
+    ? (await loadPublishedRecords(locale, ["profile"]))[0]
+    : null;
+  const displayName = publishedProfile?.title ?? localize(profile.name, locale);
+  const biography =
+    publishedProfile?.summary ?? localize(profile.biography, locale);
   const siteOrigin = resolveSiteOrigin();
   const websiteJsonLd = serializeJsonLd(
     buildWebsiteJsonLd(siteOrigin, locale, seo ?? defaultSeoConfig),
@@ -174,7 +182,7 @@ export function HomePageContent({
         )}
       </section>
 
-      {profile.biography[locale] ? (
+      {biography ? (
         <section
           className="home-section"
           id="about"
@@ -190,7 +198,7 @@ export function HomePageContent({
             }
           />
           <div className="about-grid">
-            <p className="about-bio">{localize(profile.biography, locale)}</p>
+            <p className="about-bio">{biography}</p>
             {profile.interests?.[locale].length ||
             profile.goals?.[locale].length ? (
               <dl className="about-facts">

@@ -75,7 +75,7 @@ export default async function Page({ params, searchParams }: Route) {
   const [skills, languages] = await Promise.all([
     client
       .from("public_skills")
-      .select("id,title,summary,body,category,level")
+      .select("id,slug,title,summary,body,category,level")
       .eq("locale", locale)
       .order("sort_order"),
     client
@@ -128,13 +128,17 @@ export default async function Page({ params, searchParams }: Route) {
         <section className="page-section">
           <SectionIntro title={label.skills} />
           <ul className="record-stack">
-            {records.map(({ id, title: skill, summary, level, body }) => {
+            {records.map(({ id, slug, title: skill, summary, level, body }) => {
               const blocks =
                 body && typeof body === "object" && !Array.isArray(body)
                   ? body.blocks
                   : null;
               return (
-                <li className="record-row" key={id}>
+                <li
+                  className="record-row"
+                  key={id}
+                  id={slug ? `record-skill-${slug}` : undefined}
+                >
                   <div>
                     <h3>{skill}</h3>
                     <p>{summary}</p>

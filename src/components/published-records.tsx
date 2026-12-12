@@ -17,6 +17,7 @@ type Records = {
   slug: string | null;
   title: string | null;
   summary: string | null;
+  state?: string;
 }[];
 
 export async function RecordCards({
@@ -60,6 +61,7 @@ export async function RecordCards({
                 item.title
               )}
             </Heading>
+            {item.state && <p className="record-meta">{item.state}</p>}
             <p>{item.summary}</p>
             <PublishedAttachments
               locale={locale}

@@ -37,16 +37,25 @@ export async function generateMetadata({ params }: Route) {
 export default async function Gallery({ params, searchParams }: Route) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const entries = publishedDataEnabled()
-    ? ((
-        await createPublicSupabaseClient()
+  const client = publishedDataEnabled() ? createPublicSupabaseClient() : null;
+  const [gallery, highlighted] = client
+    ? await Promise.all([
+        client
           .from("public_gallery")
-          .select("id,title,summary,category")
+          .select("id,slug,title,summary,category,media_asset_id")
           .eq("locale", locale)
           .order("sort_order")
-          .limit(80)
-      ).data ?? [])
-    : [];
+          .limit(80),
+        client
+          .from("public_content")
+          .select("item_id")
+          .eq("locale", locale)
+          .eq("kind", "gallery")
+          .eq("featured", true),
+      ])
+    : [null, null];
+  const entries = gallery?.data ?? [];
+  const featured = new Set(highlighted?.data?.map(({ item_id }) => item_id));
   const attachments = await loadPublishedAttachments(
     entries.flatMap(({ id }) => (id ? [id] : [])),
   );
@@ -57,16 +66,22 @@ export default async function Gallery({ params, searchParams }: Route) {
   const active = available.find((key) => key === category);
   const images = entries
     .filter((entry) => !active || entry.category === active)
+    .sort(
+      (left, right) =>
+        Number(featured.has(right.id)) - Number(featured.has(left.id)),
+    )
     .flatMap((entry) =>
       attachments.flatMap((asset) =>
         asset.id &&
         asset.mime_type === "image/webp" &&
         entry.title &&
+        asset.media_asset_id === entry.media_asset_id &&
         asset.content_item_id === entry.id
           ? [
               {
                 id: asset.id,
                 source: entry.id,
+                slug: entry.slug,
                 title: entry.title,
                 caption: entry.summary,
               },
@@ -114,8 +129,12 @@ export default async function Gallery({ params, searchParams }: Route) {
       )}
       {images.length ? (
         <div className="record-grid">
-          {images.map(({ id, source, title, caption }) => (
-            <figure key={id} className="ui-card">
+          {images.map(({ id, source, slug, title, caption }) => (
+            <figure
+              key={id}
+              className="ui-card"
+              id={slug ? `record-gallery-${slug}` : undefined}
+            >
               <a href={`/api/content-media/${id}`}>
                 <Image
                   src={`/api/content-media/${id}`}

@@ -1,5 +1,7 @@
 # Testing
 
+Phase 09 native authentication tests use `ENG_BZ_TEST_ADMIN=true ENG_BZ_TEST_PORTFOLIO=true ENG_BZ_TEST_VAULT=true ENG_BZ_TEST_CV=true` with `npm run test:auth:local`. The synthetic scenarios cover audience composition, saved-draft preview, publication and restoration; independent portrait derivatives; exact CV rendition access; related-record withdrawal; populated Journey, credentials, research and Gallery; and the earlier Vault and CV flows. Use the isolated ledger and the scoped hosted exercise for direct authorization and cleanup evidence. Published results and identifiers are recorded in [progress](../PROGRESS.md).
+
 ## Phase 06 admin verification
 
 `npm run db:verify:admin` applies the migrated schema and verifies explicit localized review, stale edits, draft isolation, role and AAL1 denial, revoked sessions, appearance/SEO restoration and maintenance. The production Chromium run uses `ENG_BZ_TEST_ADMIN=true` with `npm run test:auth:local` and the isolated native status on standard input. It exercises real AAL2, manual EN/AR/TR entry, private preview, public Turkish output, withdrawal, archive and restoration. `ENG_BZ_AUTH_SCREENSHOTS=true` retains masked screenshots under ignored `test-results/phase06-native`. Public browser coverage includes aliases, access denial and a full Axe audit during and after Arabic mobile entrance motion. It measures the actual button colors across theme-transition frames with a 4.5:1 floor.

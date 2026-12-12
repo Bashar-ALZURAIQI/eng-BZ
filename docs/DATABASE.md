@@ -1,5 +1,7 @@
 # Database design
 
+Phase 09 stores audience compositions and immutable draft and publication revisions in the private `app` schema. The audience RPCs enforce the active owner, live session and AAL2 for private state and writes. Public reads join the live audience revision to eligible canonical content. Evidence relationships are read from the source's reviewed revision snapshot and joined to exact-locale published targets. The chronological Journey view combines canonical subtype dates without copying editorial records.
+
 The Phase 04 foundation models canonical editorial records once, localizes them per review revision, and publishes all three locales atomically. PostgreSQL is the physical source of truth. The Supabase Data API exposes only filtered `security_invoker` views; all 57 canonical tables stay in the unexposed `app` schema.
 
 Migration `20261208100807` extends the existing owner check with a live Supabase Auth session, active owner role and AAL2. The two owner-security RPCs expose coarse assurance and a fixed, owner-scoped projection of Auth activity. Trusted operator provisioning controls allowlist assignments. An authenticated session cannot modify its allowlist entry or insert directly into application audit records. The existing publication functions continue recording trusted actor IDs. [Authorization and recovery](OWNER_AUTH.md).

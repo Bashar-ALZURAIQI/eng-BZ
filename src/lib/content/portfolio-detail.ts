@@ -31,6 +31,15 @@ export const loadPortfolioDetail = cache(
     const id = data.item_id;
     const common = { ...data, item_id: id, title: data.title };
     switch (data.kind) {
+      case "achievement": {
+        const { data: fields } = await client
+          .from("public_achievements")
+          .select("issuer,awarded_at,verification")
+          .eq("id", id)
+          .eq("locale", locale)
+          .maybeSingle();
+        return { ...common, achievement: fields };
+      }
       case "credential": {
         const { data: fields } = await client
           .from("public_credentials")

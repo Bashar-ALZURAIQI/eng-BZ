@@ -4,6 +4,18 @@ import type { Database } from "../supabase/database.types";
 type Kind = Database["app"]["Enums"]["content_kind"];
 export type Audience = "professional" | "academic" | "skills";
 
+export const researchMaturityLabels: Record<
+  Database["app"]["Enums"]["research_maturity"],
+  [string, string, string]
+> = {
+  interest: ["Interest", "اهتمام", "İlgi"],
+  proposal: ["Proposal", "مقترح", "Öneri"],
+  experiment: ["Experiment", "تجربة", "Deney"],
+  ongoing: ["Ongoing", "جارٍ", "Devam ediyor"],
+  completed: ["Completed", "مكتمل", "Tamamlandı"],
+  published: ["Published", "منشور", "Yayımlandı"],
+};
+
 export function recordDetailPath(kind: string | null, slug: string | null) {
   if (!slug) return null;
   if (kind === "project") return `/projects/${slug}`;
@@ -11,6 +23,10 @@ export function recordDetailPath(kind: string | null, slug: string | null) {
     return `/credentials/${slug}`;
   if (kind === "research" || kind === "publication" || kind === "article")
     return `/research/${slug}`;
+  if (kind === "skill") return `/skills#record-skill-${slug}`;
+  if (kind === "gallery") return `/journey/gallery#record-gallery-${slug}`;
+  if (kind === "experience" || kind === "conference" || kind === "journey")
+    return `/journey#record-${kind}-${slug}`;
   return null;
 }
 
@@ -53,6 +69,11 @@ export const portfolioSections = {
   research: ["Research", "البحث العلمي", "Araştırma"],
   publication: ["Publications", "المنشورات", "Yayınlar"],
   article: ["Articles", "المقالات", "Yazılar"],
+  conference: [
+    "Conferences and seminars",
+    "المؤتمرات والندوات",
+    "Konferans ve seminerler",
+  ],
 } as const satisfies Partial<Record<Kind, readonly string[]>>;
 
 export const audienceKinds = {
@@ -70,6 +91,7 @@ export const audienceKinds = {
     "education",
     "research",
     "publication",
+    "conference",
     "article",
     "achievement",
     "credential",

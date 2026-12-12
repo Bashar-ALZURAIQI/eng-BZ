@@ -41,6 +41,7 @@ export default async function EditRecord({
             .from("public_content")
             .select("item_id,title")
             .eq("locale", locale)
+            .neq("item_id", data.data.item.id)
             .in("kind", relatedTargetKinds)
             .order("title")
             .limit(400)
