@@ -7,6 +7,7 @@ import { ownerMutation } from "../owner/authorization";
 import { isSafeRichLink } from "../content/rich";
 import { adminHref } from "./labels";
 import {
+  attachmentList,
   editDraft,
   editorialKindSchema,
   parseDomainFields,
@@ -94,6 +95,7 @@ export async function editEditorial(
           sort: z.number().int().min(-100000).max(100000),
           featured: z.boolean(),
           fields: z.record(z.string(), z.union([z.string(), z.boolean()])),
+          attachments: attachmentList.optional(),
         }),
         translations: z.unknown(),
       })

@@ -12,6 +12,7 @@ export async function exerciseAdminData({
   created,
   run,
   checked,
+  attachments,
 }) {
   const id = randomUUID();
   const credential = randomUUID();
@@ -102,6 +103,30 @@ export async function exerciseAdminData({
     },
   );
   assert.equal(conflictingSlug.error?.code, "23505");
+  const readPublicAttachments = async () =>
+    checked(
+      await anonymous
+        .from("public_content_attachments")
+        .select("id,media_asset_id")
+        .eq("content_item_id", id),
+      "public editorial attachments",
+    );
+  if (attachments) {
+    const { original, rendition } = attachments;
+    metadata.attachments = [
+      { id: original, access: "private" },
+      { id: rendition, access: "public_view_only" },
+    ];
+    await assert.rejects(() =>
+      change("save", id, {
+        metadata: {
+          ...metadata,
+          attachments: [{ id: original, access: "public_view_only" }],
+        },
+        translations,
+      }),
+    );
+  }
   const partial = structuredClone(translations);
   partial.tr.summary = "";
   await change("save", id, { metadata, translations: partial });
@@ -115,6 +140,7 @@ export async function exerciseAdminData({
     ).error,
   );
   await change("save", id, { metadata, translations });
+  if (attachments) assert.deepEqual(await readPublicAttachments(), []);
   for (const locale of ["en", "ar", "tr"])
     await change("review", id, { locale, revision: 1 });
   const ready = await read(id);
@@ -144,8 +170,33 @@ export async function exerciseAdminData({
   );
   const next = structuredClone(translations);
   next.en.title = "Fictional draft edit";
+  const liveAttachments = attachments ? await readPublicAttachments() : [];
+  if (attachments) {
+    assert.deepEqual(
+      liveAttachments.map((entry) => entry.media_asset_id),
+      [attachments.rendition],
+    );
+    assert.equal(
+      (
+        await anonymous.rpc("approved_attachment_path", {
+          p_id: liveAttachments[0].id,
+        })
+      ).data?.length,
+      1,
+    );
+    checked(
+      await anonymous.storage
+        .from("eng-bz-public-media")
+        .download(attachments.path),
+      "public rendition bytes",
+    );
+  }
   await change("save", id, {
-    metadata: { ...metadata, visibility: "private" },
+    metadata: {
+      ...metadata,
+      visibility: "private",
+      ...(attachments ? { attachments: [] } : {}),
+    },
     translations: next,
   });
   const pending = await read(id);
@@ -163,7 +214,27 @@ export async function exerciseAdminData({
     ).title,
     translations.en.title,
   );
+  if (attachments)
+    assert.deepEqual(await readPublicAttachments(), liveAttachments);
   await change("withdraw", id);
+  if (attachments) {
+    assert.deepEqual(await readPublicAttachments(), []);
+    assert.deepEqual(
+      (
+        await anonymous.rpc("approved_attachment_path", {
+          p_id: liveAttachments[0].id,
+        })
+      ).data,
+      [],
+    );
+    assert.ok(
+      (
+        await anonymous.storage
+          .from("eng-bz-public-media")
+          .download(attachments.path)
+      ).error,
+    );
+  }
   await change("archive", id);
   await change("restore", id);
   assert.equal((await read(id)).item.status, "draft");
@@ -174,6 +245,21 @@ export async function exerciseAdminData({
     ),
     [],
   );
+  if (attachments) {
+    await change("restore_version", id, { revision: 1 });
+    const restoredDraft = await read(id);
+    assert.deepEqual(restoredDraft.metadata.attachments, metadata.attachments);
+    assert.deepEqual(await readPublicAttachments(), []);
+    for (const locale of ["en", "ar", "tr"])
+      await change("review", id, { locale, revision: restoredDraft.revision });
+    await change("publish", id, { revision: restoredDraft.revision });
+    const restoredLinks = await readPublicAttachments();
+    assert.deepEqual(
+      restoredLinks.map((entry) => entry.media_asset_id),
+      [attachments.rendition],
+    );
+    assert.notEqual(restoredLinks[0].id, liveAttachments[0].id);
+  }
 
   checked(
     await edit(owner, "create", credential, epoch, {

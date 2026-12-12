@@ -1,14 +1,18 @@
-import { loadPublishedRecords } from "../lib/supabase/publication";
+import {
+  loadPublishedAttachments,
+  loadPublishedRecords,
+} from "../lib/supabase/publication";
 import type { Database } from "../lib/supabase/database.types";
 import type { Locale } from "../lib/locales";
 import { localeHref } from "../lib/site";
 import { copy as contentCopy } from "../lib/content/copy";
 import { SectionIntro } from "./page-header";
+import { PublishedAttachments } from "./published-attachments";
 import { TextLink } from "./ui";
 
 type Records = Awaited<ReturnType<typeof loadPublishedRecords>>;
 
-function RecordCards({
+async function RecordCards({
   locale,
   records,
   featured,
@@ -18,6 +22,11 @@ function RecordCards({
   featured?: boolean;
 }) {
   const Heading = featured ? "h3" : "h2";
+  const attachments = featured
+    ? []
+    : await loadPublishedAttachments(
+        records.flatMap(({ item_id }) => (item_id ? [item_id] : [])),
+      );
   return (
     <div className="record-grid">
       {records.map((item) =>
@@ -36,6 +45,12 @@ function RecordCards({
               )}
             </Heading>
             <p>{item.summary}</p>
+            <PublishedAttachments
+              locale={locale}
+              attachments={attachments.filter(
+                ({ content_item_id }) => content_item_id === item.item_id,
+              )}
+            />
           </article>
         ) : null,
       )}

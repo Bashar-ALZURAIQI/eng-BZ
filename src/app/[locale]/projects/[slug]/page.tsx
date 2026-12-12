@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader, SectionIntro } from "../../../../components/page-header";
 import { RichContent } from "../../../../components/rich-content";
+import { PublishedAttachments } from "../../../../components/published-attachments";
 import {
   ActionLink,
   Container,
@@ -26,6 +27,7 @@ import { isLocale } from "../../../../lib/locales";
 import { localeHref } from "../../../../lib/site";
 import { isRichContent, isSafeRichLink } from "../../../../lib/content/rich";
 import {
+  loadPublishedAttachments,
   loadPublishedProject,
   publishedDataEnabled,
 } from "../../../../lib/supabase/publication";
@@ -79,6 +81,7 @@ export default async function ProjectDetailPage({
   if (publishedDataEnabled()) {
     const row = await loadPublishedProject(locale, slug);
     if (!row?.title || !row.summary) notFound();
+    const attachments = await loadPublishedAttachments(row.id ? [row.id] : []);
     const copy = contentCopy[locale];
     const body = z.object({ blocks: z.unknown() }).safeParse(row.body);
     return (
@@ -93,6 +96,7 @@ export default async function ProjectDetailPage({
             </ActionLink>
           )}
         </PageHeader>
+        <PublishedAttachments locale={locale} attachments={attachments} />
         {body.success && isRichContent(body.data.blocks) && (
           <RichContent
             blocks={body.data.blocks}

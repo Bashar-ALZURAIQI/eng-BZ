@@ -561,6 +561,8 @@ export type Database = {
           media_asset_id: string;
           role: string;
           sort_order: number;
+          content_revision: number | null;
+          access: Database["app"]["Enums"]["visibility"];
         };
         Insert: {
           id?: string;
@@ -568,6 +570,8 @@ export type Database = {
           media_asset_id: string;
           role?: string;
           sort_order?: number;
+          content_revision?: number | null;
+          access?: Database["app"]["Enums"]["visibility"];
         };
         Update: {
           id?: string;
@@ -575,6 +579,8 @@ export type Database = {
           media_asset_id: string;
           role?: string;
           sort_order?: number;
+          content_revision?: number | null;
+          access?: Database["app"]["Enums"]["visibility"];
         };
         Relationships: [
           {
@@ -590,6 +596,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "media_asset";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "content_media_version_fk";
+            columns: ["content_item_id", "content_revision"];
+            isOneToOne: false;
+            referencedRelation: "content_version";
+            referencedColumns: ["content_item_id", "revision"];
           },
         ];
       };
@@ -2555,6 +2568,13 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_attachment_available: {
+        Args: {
+          p_asset: string;
+          p_access: Database["app"]["Enums"]["visibility"];
+        };
+        Returns: boolean;
+      };
       admin_edit_record: {
         Args: {
           p_action: string;
@@ -2570,6 +2590,13 @@ export type Database = {
           p_actor: string;
         };
         Returns: undefined;
+      };
+      admin_record_attachments: {
+        Args: {
+          p_item: string;
+          p_revision: number;
+        };
+        Returns: Json;
       };
       admin_save_organization: {
         Args: {
@@ -2615,6 +2642,13 @@ export type Database = {
           p_kind: Database["app"]["Enums"]["content_kind"];
         };
         Returns: Json;
+      };
+      admin_validate_attachments: {
+        Args: {
+          p_attachments: Json;
+          p_lock: boolean;
+        };
+        Returns: undefined;
       };
       admin_validate_blocks: {
         Args: {
@@ -2762,6 +2796,12 @@ export type Database = {
         };
         Returns: boolean;
       };
+      has_live_public_attachment: {
+        Args: {
+          p_asset: string;
+        };
+        Returns: boolean;
+      };
       is_complete_locale_set: {
         Args: {
           locales: Database["app"]["Enums"]["locale"][];
@@ -2771,6 +2811,12 @@ export type Database = {
       is_live_portrait_derivative: {
         Args: {
           p_asset_id: string;
+        };
+        Returns: boolean;
+      };
+      is_live_public_attachment_document: {
+        Args: {
+          p_asset: string;
         };
         Returns: boolean;
       };
@@ -3072,6 +3118,17 @@ export type Database = {
           title: string | null;
           summary: string | null;
           body: Json | null;
+        };
+        Relationships: [];
+      };
+      public_content_attachments: {
+        Row: {
+          id: string | null;
+          content_item_id: string | null;
+          media_asset_id: string | null;
+          sort_order: number | null;
+          access: Database["app"]["Enums"]["visibility"] | null;
+          mime_type: string | null;
         };
         Relationships: [];
       };
@@ -3424,6 +3481,12 @@ export type Database = {
       };
     };
     Functions: {
+      admin_attachment_references: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
+      };
       admin_edit_record: {
         Args: {
           p_action: string;
@@ -3624,6 +3687,12 @@ export type Database = {
           [_ in never]: never;
         };
         Returns: Json;
+      };
+      approved_attachment_path: {
+        Args: {
+          p_id: string;
+        };
+        Returns: unknown;
       };
       approved_image_path: {
         Args: {

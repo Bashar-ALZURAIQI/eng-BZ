@@ -5,6 +5,7 @@ import { editEditorial } from "../../../../../../lib/admin/actions";
 import { adminRead } from "../../../../../../lib/admin/data";
 import {
   adminRecordSchema,
+  attachmentReferencesSchema,
   editorialKinds,
   referencesSchema,
 } from "../../../../../../lib/admin/editorial";
@@ -22,14 +23,18 @@ export default async function EditRecord({
   const { client } = await adminRead(locale);
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
-  const [record, references, search] = await Promise.all([
+  const [record, references, attachmentReferences, search] = await Promise.all([
     client.rpc("admin_record", { p_id: id.data }),
     client.rpc("admin_references"),
+    client.rpc("admin_attachment_references"),
     searchParams,
   ]);
   if (!record.error && !record.data) notFound();
   const data = adminRecordSchema.safeParse(record.data);
   const lookup = referencesSchema.safeParse(references.data);
+  const attachments = attachmentReferencesSchema.safeParse(
+    attachmentReferences.data,
+  );
   const saved =
     typeof search.saved === "string" &&
     [
@@ -76,12 +81,13 @@ export default async function EditRecord({
           )}
         </p>
       )}
-      {data.success && lookup.success ? (
+      {data.success && lookup.success && attachments.success ? (
         <RecordEditor
           key={data.data.item.updated_at}
           locale={locale}
           record={data.data}
           references={lookup.data}
+          attachmentReferences={attachments.data}
           action={editEditorial.bind(null, locale, id.data)}
         />
       ) : (

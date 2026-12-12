@@ -87,11 +87,31 @@ const fields = z.record(
   z.string(),
   z.union([z.string(), z.boolean(), z.number(), z.null()]),
 );
+export const attachmentList = z
+  .array(
+    z.object({
+      id: z.uuid(),
+      access: z.enum(["private", "public_view_only", "public_download"]),
+    }),
+  )
+  .max(30);
+export const attachmentReferencesSchema = z.array(
+  z.object({
+    id: z.uuid(),
+    kind: z.string(),
+    mime_type: z.string(),
+    original_filename: z.string().nullable(),
+    public_view: z.boolean(),
+    public_download: z.boolean(),
+  }),
+);
+export type AttachmentReferences = z.infer<typeof attachmentReferencesSchema>;
 const meta = z.object({
   visibility,
   sort: z.number().int().min(-100000).max(100000),
   featured: z.boolean(),
   fields,
+  attachments: attachmentList.optional(),
 });
 export const editDraft = z.object({
   metadata: meta,

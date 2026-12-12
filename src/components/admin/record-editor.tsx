@@ -9,6 +9,7 @@ import {
   visibilityLabels,
   type AdminRecord,
   type AdminReferences,
+  type AttachmentReferences,
 } from "../../lib/admin/editorial";
 import { phrase, rowLabel } from "../../lib/admin/labels";
 import { locales, type Locale } from "../../lib/locales";
@@ -18,11 +19,13 @@ import { BlockEditor } from "./block-editor";
 export function RecordEditor({
   record,
   references,
+  attachmentReferences,
   locale,
   action,
 }: {
   record: AdminRecord;
   references: AdminReferences;
+  attachmentReferences: AttachmentReferences;
   locale: Locale;
   action: AdminAction;
 }) {
@@ -42,6 +45,11 @@ export function RecordEditor({
       ]),
     ),
   });
+  const attachments = metadata.attachments ?? [];
+  const updateAttachments = (next: typeof attachments) => {
+    setMetadata({ ...metadata, attachments: next });
+    setDirty(true);
+  };
   const [versions, setVersions] = useState({
     en: record.translations.en ?? emptyTranslation,
     ar: record.translations.ar ?? emptyTranslation,
@@ -132,6 +140,28 @@ export function RecordEditor({
                 : undefined;
             }}
           />
+          {attachments.length > 0 && (
+            <ul>
+              {attachments.map(({ id }) => {
+                const asset = attachmentReferences.find(
+                  (entry) => entry.id === id,
+                );
+                const operation = asset?.mime_type.startsWith("image/")
+                  ? "preview"
+                  : "download";
+                return (
+                  <li key={id}>
+                    <a
+                      className="ui-link"
+                      href={`/api/owner/vault/${id}/${operation}`}
+                    >
+                      <bdi>{asset?.original_filename ?? id}</bdi>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </article>
       )}
       {dirty && (
@@ -314,6 +344,111 @@ export function RecordEditor({
               );
             })}
           </details>
+          <fieldset className="admin-card">
+            <legend>
+              {phrase(locale, "Attachments", "المرفقات", "Ekler")}
+            </legend>
+            {attachments.map(({ id, access }) => {
+              const asset = attachmentReferences.find(
+                (entry) => entry.id === id,
+              );
+              const name = asset?.original_filename ?? id;
+              return (
+                <div key={id}>
+                  <a href={`/${locale}/owner/admin/vault/${id}`}>
+                    <bdi>{name}</bdi>
+                  </a>
+                  <label>
+                    {phrase(locale, "Access", "الوصول", "Erişim")}
+                    <select
+                      value={access}
+                      onChange={(event) =>
+                        updateAttachments(
+                          attachments.map((entry) =>
+                            entry.id === id
+                              ? {
+                                  ...entry,
+                                  access: event.target.value as typeof access,
+                                }
+                              : entry,
+                          ),
+                        )
+                      }
+                    >
+                      <option value="private">
+                        {phrase(locale, "Private", "خاص", "Özel")}
+                      </option>
+                      {(asset?.public_view ||
+                        access === "public_view_only") && (
+                        <option value="public_view_only">
+                          {phrase(
+                            locale,
+                            "Public view",
+                            "عرض عام",
+                            "Herkese açık görüntüleme",
+                          )}
+                        </option>
+                      )}
+                      {(asset?.public_download ||
+                        access === "public_download") && (
+                        <option value="public_download">
+                          {phrase(
+                            locale,
+                            "Public download",
+                            "تنزيل عام",
+                            "Herkese açık indirme",
+                          )}
+                        </option>
+                      )}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="ui-link"
+                    onClick={() =>
+                      updateAttachments(
+                        attachments.filter((entry) => entry.id !== id),
+                      )
+                    }
+                  >
+                    {phrase(locale, "Remove", "إزالة", "Kaldır")}
+                  </button>
+                </div>
+              );
+            })}
+            {attachments.length < 30 && (
+              <label>
+                {phrase(
+                  locale,
+                  "Add approved Vault asset",
+                  "إضافة ملف معتمد من الخزنة",
+                  "Kasadan onaylı dosya ekle",
+                )}
+                <select
+                  value=""
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    if (id)
+                      updateAttachments([
+                        ...attachments,
+                        { id, access: "private" },
+                      ]);
+                  }}
+                >
+                  <option value="">—</option>
+                  {attachmentReferences
+                    .filter(
+                      (asset) => !attachments.some(({ id }) => id === asset.id),
+                    )
+                    .map((asset) => (
+                      <option key={asset.id} value={asset.id}>
+                        {asset.original_filename ?? asset.id}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+          </fieldset>
         </AdminForm>
       )}
       <section className="admin-card">

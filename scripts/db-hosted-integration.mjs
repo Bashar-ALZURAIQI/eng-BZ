@@ -363,9 +363,10 @@ try {
   const catalog = catalogRow.report;
   assert.equal(catalog.tables, 58);
   assert.equal(catalog.rls, 58);
-  assert.equal(catalog.foreignKeys, 84);
+  assert.equal(catalog.foreignKeys, 85);
   assert.equal(catalog.invalidForeignKeys, 0);
-  assert.equal(catalog.views.length, 31);
+  assert.equal(catalog.views.length, 32);
+  assert.ok(catalog.views.includes("public_content_attachments"));
   assert.equal(catalog.publicTables, 0);
   assert.equal(catalog.buckets, 5);
   assert.deepEqual(catalog.unpinnedFunctions, []);
@@ -435,7 +436,7 @@ try {
       `Hosted Auth registration disabled: ${registrationDisabled}. This exercise leaves provider settings unchanged.`,
     );
 
-    // Check all 31 Data API views anonymously and verify graphql_public exposes no content tables
+    // Check Data API views anonymously and verify graphql_public exposes no content tables.
     for (const view of catalog.views) {
       checked(
         await anonymous.from(view).select("*").limit(1),

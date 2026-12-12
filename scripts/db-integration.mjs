@@ -176,7 +176,8 @@ assert.equal(catalog.rls, catalog.tables);
 assert.ok(catalog.foreignKeys > 0);
 assert.equal(catalog.invalidForeignKeys, 0);
 assert.equal(catalog.buckets, 5);
-assert.equal(catalog.views.length, 31);
+assert.equal(catalog.views.length, 32);
+assert.ok(catalog.views.includes("public_content_attachments"));
 for (const view of catalog.views) {
   checked(await anonymous.from(view).select("*").limit(1), view);
 }
@@ -911,7 +912,39 @@ const previousSeo = checked(
 ).revision_id;
 assert.match(previousAppearance, /^[0-9a-f-]{36}$/);
 assert.match(previousSeo, /^[0-9a-f-]{36}$/);
+const attachmentSource = randomUUID();
+const attachmentRendition = randomUUID();
+const attachmentSourcePath = `${run}/content-source.webp`;
+const attachmentPath = `${run}/content-rendition.webp`;
+const attachmentObjects = [
+  ["eng-bz-originals", attachmentSourcePath],
+  [publicBucket, attachmentPath],
+];
 try {
+  for (const [bucket, path] of attachmentObjects) {
+    checked(
+      await owner.client.storage.from(bucket).upload(path, image, {
+        contentType: "image/webp",
+        cacheControl: "0",
+      }),
+      "upload synthetic editorial attachment",
+    );
+  }
+  sql(
+    "attest synthetic editorial attachment",
+    `insert into app.media_asset (
+      id, kind, status, bucket, object_path, mime_type, byte_size, checksum_sha256, visibility,
+      is_original, approved_at, approved_by, validation_state, attested_storage_id, attested_storage_version
+    )
+    select case when object.name='${attachmentSourcePath}' then '${attachmentSource}'::uuid else '${attachmentRendition}'::uuid end,
+      'image', 'approved', object.bucket_id, object.name, 'image/webp', ${image.length}, '${checksum}', 'private',
+      object.name='${attachmentSourcePath}', now(), '${account}', 'validated', object.id, object.version
+    from storage.objects object where
+      (object.bucket_id='eng-bz-originals' and object.name='${attachmentSourcePath}')
+      or (object.bucket_id='${publicBucket}' and object.name='${attachmentPath}');
+    update app.media_asset set derivative_of='${attachmentSource}', derivative_preset='webp-1600-v1', width=16, height=16
+    where id='${attachmentRendition}';`,
+  );
   await exerciseAdminData({
     owner: owner.client,
     unrelated: unrelated.client,
@@ -919,6 +952,11 @@ try {
     created: adminCreated,
     run,
     checked,
+    attachments: {
+      original: attachmentSource,
+      rendition: attachmentRendition,
+      path: attachmentPath,
+    },
   });
   await exerciseAdminPortrait({
     owner: owner.client,
@@ -953,8 +991,14 @@ try {
     update app.seo_publication set revision_id='${previousSeo}' where revision_id in (${ids(adminCreated.seoRevisionIds)});
     delete from app.seo_revision where id in (${ids(adminCreated.seoRevisionIds)});
     delete from app.audit_event where entity_id in (${ids([...adminCreated.itemIds, ...adminCreated.appearanceRevisionIds, ...adminCreated.seoRevisionIds])});
+    delete from app.media_asset where id in ('${attachmentSource}', '${attachmentRendition}');
     commit;`,
   );
+  for (const [bucket, path] of attachmentObjects)
+    checked(
+      await service.storage.from(bucket).remove([path]),
+      "remove synthetic attachment object",
+    );
 }
 
 const ownerAccess = checked(
