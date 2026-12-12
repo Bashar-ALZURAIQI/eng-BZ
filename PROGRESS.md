@@ -2,6 +2,8 @@
 
 ## Phase 07 — Private Vault, secure assets and controlled sharing
 
+- Recovered unpublished lifecycle, inventory and PDF rendition work from `8252ca1`. The native ledger already contained all 38 migrations. Native integration and all three database verification suites passed the recovered work. The recovered PDF authoring path and its review and restricted-share creation are verified locally. Public PDF attachment authorization and hosted parity remain open.
+
 ### Phase 07.04 — Portrait Studio integration
 
 - Reverified `main` at published `8676b3c` before editing. Native migration 31 restricts the portrait picker and protected preview to approved attested Vault derivatives with matching Storage versions and an approved private source. Publishing binds the selected rendition to a new portrait revision and withdrawing the revision makes that rendition private again.

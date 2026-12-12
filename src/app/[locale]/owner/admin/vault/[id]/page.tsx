@@ -3,6 +3,8 @@ import { z } from "zod";
 import { AdminForm } from "../../../../../../components/admin/form";
 import { VaultReview } from "../../../../../../components/admin/vault-review";
 import { VaultSharing } from "../../../../../../components/admin/vault-sharing";
+import { VaultLifecycle } from "../../../../../../components/admin/vault-lifecycle";
+import { VaultDocumentRendition } from "../../../../../../components/admin/vault-rendition";
 import { adminRead } from "../../../../../../lib/admin/data";
 import { adminHref, phrase } from "../../../../../../lib/admin/labels";
 import { ownerLocale } from "../../../../../../lib/owner/pages";
@@ -12,6 +14,7 @@ import {
 } from "../../../../../../lib/vault/actions";
 import { readVaultDetails } from "../../../../../../lib/vault/data";
 import { readVaultDerivativeSource } from "../../../../../../lib/vault/derivatives";
+import { readVaultDocumentSource } from "../../../../../../lib/vault/renditions";
 import {
   formatBytes,
   formatDate,
@@ -31,19 +34,38 @@ export default async function VaultAsset({
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
   const { client } = await adminRead(locale);
-  const details = await readVaultDetails(client, id.data);
+  const [details, dependencies] = await Promise.all([
+    readVaultDetails(client, id.data),
+    client.rpc("admin_vault_dependencies", { p_id: id.data }),
+  ]);
   if (!details) notFound();
   const { asset } = details;
   const isImage = asset.mimeType.startsWith("image/");
+  const isPdf = asset.mimeType === "application/pdf";
+  const isPdfRendition =
+    isPdf &&
+    !asset.isOriginal &&
+    (asset.derivativePreset === "pdf-prepared-v1" ||
+      asset.derivativePreset === "pdf-unchanged-v1");
   const derivative =
     isImage && asset.isOriginal && asset.status === "approved"
       ? await readVaultDerivativeSource(client, asset.id)
+      : null;
+  const documentSource =
+    isPdf && asset.isOriginal && asset.status === "approved"
+      ? await readVaultDocumentSource(client, asset.id)
       : null;
   const alt =
     details.translations.find((entry) => entry.locale === locale)?.altText ??
     asset.filename ??
     "";
   const deleting = asset.validationState === "deletion_pending";
+  const factors =
+    asset.status === "archived"
+      ? ((await client.auth.mfa.listFactors()).data?.totp.filter(
+          (factor) => factor.status === "verified",
+        ) ?? [])
+      : [];
   const shares = asset.derivativeOf
     ? (await client.rpc("admin_asset_shares", { p_asset: asset.id })).data
     : null;
@@ -56,18 +78,13 @@ export default async function VaultAsset({
             <bdi>{asset.filename || asset.id.slice(0, 8)}</bdi>
           </h1>
           <p className="admin-note">
-            {vaultLabel(locale, vaultKinds, asset.kind)} Â·{" "}
-            {formatBytes(locale, asset.byteSize)} Â·{" "}
+            {vaultLabel(locale, vaultKinds, asset.kind)} ·{" "}
+            {formatBytes(locale, asset.byteSize)} ·{" "}
             {vaultLabel(locale, vaultValidation, asset.validationState)}
           </p>
         </div>
         <a className="ui-link" href={adminHref(locale, "vault")}>
-          {phrase(
-            locale,
-            "Back to Vault",
-            "Ø§Ù„Ø¹ÙˆØ¯Ø© Ø¥Ù„Ù‰ Ø§Ù„Ø®Ø²Ù†Ø©",
-            "Kasaya dÃ¶n",
-          )}
+          {phrase(locale, "Back to Vault", "العودة إلى الخزنة", "Kasaya dön")}
         </a>
       </header>
 
@@ -76,12 +93,7 @@ export default async function VaultAsset({
         aria-labelledby="vault-preview-title"
       >
         <h2 id="vault-preview-title">
-          {phrase(
-            locale,
-            "Secure preview",
-            "Ù…Ø¹Ø§ÙŠÙ†Ø© Ø¢Ù…Ù†Ø©",
-            "GÃ¼venli Ã¶nizleme",
-          )}
+          {phrase(locale, "Secure preview", "معاينة آمنة", "Güvenli önizleme")}
         </h2>
         {isImage ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -94,12 +106,19 @@ export default async function VaultAsset({
           />
         ) : (
           <p className="admin-note">
-            {phrase(
-              locale,
-              "PDF files have no inline preview. Download the original only when you intend to review it.",
-              "Ù„Ø§ ØªØªÙˆÙØ± Ù…Ø¹Ø§ÙŠÙ†Ø© Ù…Ø¶Ù…Ù‘Ù†Ø© Ù„Ù…Ù„ÙØ§Øª PDF. Ù†Ø²Ù‘Ù„ Ø§Ù„Ø£ØµÙ„ ÙÙ‚Ø· Ø¹Ù†Ø¯Ù…Ø§ ØªÙ†ÙˆÙŠ Ù…Ø±Ø§Ø¬Ø¹ØªÙ‡.",
-              "PDF dosyalarÄ±nÄ±n satÄ±r iÃ§i Ã¶nizlemesi yok. Orijinali yalnÄ±zca incelemek istediÄŸinizde indirin.",
-            )}
+            {isPdfRendition
+              ? phrase(
+                  locale,
+                  "PDF renditions have no inline preview. Download this prepared copy only when you intend to review it.",
+                  "لا تتوفر معاينة مضمّنة لنسخ PDF. نزّل هذه النسخة المُعدّة فقط عندما تنوي مراجعتها.",
+                  "PDF türevlerinin satır içi önizlemesi yok. Bu hazırlanmış kopyayı yalnızca incelemek istediğinizde indirin.",
+                )
+              : phrase(
+                  locale,
+                  "PDF files have no inline preview. Download the original only when you intend to review it.",
+                  "لا تتوفر معاينة مضمّنة لملفات PDF. نزّل الأصل فقط عندما تنوي مراجعته.",
+                  "PDF dosyalarının satır içi önizlemesi yok. Orijinali yalnızca incelemek istediğinizde indirin.",
+                )}
           </p>
         )}
         <div className="admin-inline">
@@ -112,21 +131,75 @@ export default async function VaultAsset({
               ? phrase(
                   locale,
                   "Download original",
-                  "ØªÙ†Ø²ÙŠÙ„ Ø§Ù„Ø£ØµÙ„",
+                  "تنزيل الأصل",
                   "Orijinali indir",
                 )
-              : phrase(locale, "Download WebP", "تنزيل WebP", "WebP indir")}
+              : isPdf
+                ? phrase(
+                    locale,
+                    "Download PDF rendition",
+                    "تنزيل نسخة PDF",
+                    "PDF türevini indir",
+                  )
+                : phrase(locale, "Download WebP", "تنزيل WebP", "WebP indir")}
           </a>
           <span className="admin-note">
             {phrase(
               locale,
               "Delivered as an attachment. The object path is never exposed.",
-              "ÙŠÙØ³Ù„ÙÙ‘Ù… ÙƒÙ…Ø±ÙÙ‚. Ù„Ø§ ÙŠÙÙƒØ´Ù Ù…Ø³Ø§Ø± Ø§Ù„ÙƒØ§Ø¦Ù† Ø£Ø¨Ø¯Ù‹Ø§.",
-              "Ek olarak teslim edilir. Nesne yolu hiÃ§bir zaman gÃ¶sterilmez.",
+              "يُسلَّم كمرفق. لا يُكشف مسار الكائن أبدًا.",
+              "Ek olarak teslim edilir. Nesne yolu hiçbir zaman gösterilmez.",
             )}
           </span>
         </div>
       </section>
+
+      {documentSource && (
+        <VaultDocumentRendition
+          locale={locale}
+          sourceId={asset.id}
+          existing={documentSource.renditions}
+        />
+      )}
+
+      {isPdfRendition && asset.derivativeOf && (
+        <section className="admin-card" aria-labelledby="vault-source-title">
+          <h2 id="vault-source-title">
+            {phrase(
+              locale,
+              "Prepared rendition",
+              "نسخة مُعدّة",
+              "Hazırlanmış türev",
+            )}
+          </h2>
+          <p className="admin-note">
+            {asset.derivativePreset === "pdf-prepared-v1"
+              ? phrase(
+                  locale,
+                  "This is a separately prepared or redacted copy. The system does not verify the redaction, metadata or malware state.",
+                  "هذه نسخة مُعدّة أو منقّحة بشكل منفصل. لا يتحقق النظام من التنقيح أو البيانات الوصفية أو حالة البرمجيات الخبيثة.",
+                  "Bu ayrıca hazırlanmış veya düzenlenmiş bir kopyadır. Sistem düzenlemeyi, üst verileri veya kötü amaçlı yazılım durumunu doğrulamaz.",
+                )
+              : phrase(
+                  locale,
+                  "This is recorded as an unchanged copy. The system does not verify that it matches the original byte for byte.",
+                  "هذه مسجّلة كنسخة دون تغيير. لا يتحقق النظام من مطابقتها للأصل بايتًا ببايت.",
+                  "Bu, değiştirilmemiş bir kopya olarak kaydedilir. Sistem orijinalle bayt bayt eşleştiğini doğrulamaz.",
+                )}
+          </p>
+          <a
+            className="ui-link"
+            href={`${adminHref(locale, "vault")}/${asset.derivativeOf}`}
+          >
+            {phrase(
+              locale,
+              "Open the private original",
+              "فتح الأصل الخاص",
+              "Özel orijinali aç",
+            )}
+          </a>
+        </section>
+      )}
 
       {derivative && (
         <section
@@ -202,30 +275,46 @@ export default async function VaultAsset({
 
       <section className="admin-card" aria-labelledby="vault-meta-title">
         <h2 id="vault-meta-title">
-          {phrase(
-            locale,
-            "Metadata",
-            "Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„ÙˆØµÙÙŠØ©",
-            "Ãœst veriler",
-          )}
+          {phrase(locale, "Metadata", "البيانات الوصفية", "Üst veriler")}
         </h2>
         <dl className="admin-metrics">
           <div>
-            <dt>{phrase(locale, "Category", "Ø§Ù„ÙØ¦Ø©", "Kategori")}</dt>
+            <dt>{phrase(locale, "Category", "الفئة", "Kategori")}</dt>
             <dd>{vaultLabel(locale, vaultKinds, asset.kind)}</dd>
           </div>
           <div>
-            <dt>{phrase(locale, "MIME type", "Ù†ÙˆØ¹ MIME", "MIME tÃ¼rÃ¼")}</dt>
+            <dt>{phrase(locale, "MIME type", "نوع MIME", "MIME türü")}</dt>
             <dd dir="ltr">{asset.mimeType}</dd>
           </div>
+          {asset.derivativePreset === "pdf-prepared-v1" ||
+          asset.derivativePreset === "pdf-unchanged-v1" ? (
+            <div>
+              <dt>
+                {phrase(locale, "Rendition type", "نوع النسخة", "Türev türü")}
+              </dt>
+              <dd>
+                {asset.derivativePreset === "pdf-prepared-v1"
+                  ? phrase(
+                      locale,
+                      "Prepared or redacted",
+                      "مُعدّة أو منقّحة",
+                      "Hazırlanmış veya düzenlenmiş",
+                    )
+                  : phrase(
+                      locale,
+                      "Unchanged copy",
+                      "نسخة دون تغيير",
+                      "Değiştirilmemiş kopya",
+                    )}
+              </dd>
+            </div>
+          ) : null}
           <div>
-            <dt>
-              {phrase(locale, "Dimensions", "Ø§Ù„Ø£Ø¨Ø¹Ø§Ø¯", "Boyutlar")}
-            </dt>
+            <dt>{phrase(locale, "Dimensions", "الأبعاد", "Boyutlar")}</dt>
             <dd>
               {asset.width && asset.height
-                ? `${asset.width} Ã— ${asset.height}`
-                : "â€”"}
+                ? `${asset.width} × ${asset.height}`
+                : "—"}
             </dd>
           </div>
           <div>
@@ -233,8 +322,8 @@ export default async function VaultAsset({
               {phrase(
                 locale,
                 "Publication state",
-                "Ø­Ø§Ù„Ø© Ø§Ù„Ù†Ø´Ø±",
-                "YayÄ±n durumu",
+                "حالة النشر",
+                "Yayın durumu",
               )}
             </dt>
             <dd>{vaultLabel(locale, vaultStatuses, asset.status)}</dd>
@@ -244,8 +333,8 @@ export default async function VaultAsset({
               {phrase(
                 locale,
                 "Review state",
-                "Ø­Ø§Ù„Ø© Ø§Ù„Ù…Ø±Ø§Ø¬Ø¹Ø©",
-                "Ä°nceleme durumu",
+                "حالة المراجعة",
+                "İnceleme durumu",
               )}
             </dt>
             <dd>
@@ -257,14 +346,14 @@ export default async function VaultAsset({
               {phrase(
                 locale,
                 "Malware scan",
-                "ÙØ­Øµ Ø§Ù„Ø¨Ø±Ù…Ø¬ÙŠØ§Øª Ø§Ù„Ø®Ø¨ÙŠØ«Ø©",
-                "KÃ¶tÃ¼ amaÃ§lÄ± yazÄ±lÄ±m taramasÄ±",
+                "فحص البرمجيات الخبيثة",
+                "Kötü amaçlı yazılım taraması",
               )}
             </dt>
             <dd>{vaultLabel(locale, vaultScan, asset.scanState)}</dd>
           </div>
           <div>
-            <dt>{phrase(locale, "Created", "Ø£ÙÙ†Ø´Ø¦", "OluÅŸturuldu")}</dt>
+            <dt>{phrase(locale, "Created", "أُنشئ", "Oluşturuldu")}</dt>
             <dd>
               <time dateTime={asset.createdAt}>
                 {formatDate(locale, asset.createdAt)}
@@ -272,7 +361,7 @@ export default async function VaultAsset({
             </dd>
           </div>
           <div>
-            <dt>{phrase(locale, "Updated", "Ø­ÙØ¯Ù‘Ø«", "GÃ¼ncellendi")}</dt>
+            <dt>{phrase(locale, "Updated", "حُدّث", "Güncellendi")}</dt>
             <dd>
               <time dateTime={asset.updatedAt}>
                 {formatDate(locale, asset.updatedAt)}
@@ -284,16 +373,16 @@ export default async function VaultAsset({
           {phrase(
             locale,
             "SHA-256 is recorded at upload for reference only. No scanner is connected, so scan state is unavailable.",
-            "ØªÙØ³Ø¬ÙÙ‘Ù„ Ø¨ØµÙ…Ø© SHA-256 Ø¹Ù†Ø¯ Ø§Ù„Ø±ÙØ¹ Ù„Ù„Ø±Ø¬ÙˆØ¹ ÙÙ‚Ø·. Ù„Ø§ ÙŠÙˆØ¬Ø¯ ÙØ§Ø­Øµ Ù…ØªØµÙ„ØŒ Ù„Ø°Ø§ Ø­Ø§Ù„Ø© Ø§Ù„ÙØ­Øµ ØºÙŠØ± Ù…ØªØ§Ø­Ø©.",
-            "SHA-256 yalnÄ±zca baÅŸvuru iÃ§in kaydedilir. TarayÄ±cÄ± baÄŸlÄ± deÄŸil, tarama durumu kullanÄ±lamÄ±yor.",
+            "تُسجَّل بصمة SHA-256 عند الرفع للرجوع فقط. لا يوجد فاحص متصل، لذا حالة الفحص غير متاحة.",
+            "SHA-256 yalnızca başvuru için kaydedilir. Tarayıcı bağlı değil, tarama durumu kullanılamıyor.",
           )}
         </p>
         <p className="admin-note">
           {phrase(
             locale,
             `Dependencies: ${details.dependencies.content} content link(s), ${details.dependencies.documents} document(s), ${details.dependencies.shares} share link(s), ${details.dependencies.portraitOriginal + details.dependencies.portraitDerivative} portrait binding(s).`,
-            `Ø§Ù„ØªØ¨Ø¹ÙŠØ§Øª: ${details.dependencies.content} Ø±Ø¨Ø· Ù…Ø­ØªÙˆÙ‰ØŒ ${details.dependencies.documents} Ù…Ø³ØªÙ†Ø¯ØŒ ${details.dependencies.shares} Ø±Ø§Ø¨Ø· Ù…Ø´Ø§Ø±ÙƒØ©ØŒ ${details.dependencies.portraitOriginal + details.dependencies.portraitDerivative} Ø±Ø¨Ø· ØµÙˆØ±Ø© Ø´Ø®ØµÙŠØ©.`,
-            `BaÄŸÄ±mlÄ±lÄ±klar: ${details.dependencies.content} iÃ§erik baÄŸlantÄ±sÄ±, ${details.dependencies.documents} belge, ${details.dependencies.shares} paylaÅŸÄ±m baÄŸlantÄ±sÄ±, ${details.dependencies.portraitOriginal + details.dependencies.portraitDerivative} portre baÄŸÄ±.`,
+            `التبعيات: ${details.dependencies.content} ربط محتوى، ${details.dependencies.documents} مستند، ${details.dependencies.shares} رابط مشاركة، ${details.dependencies.portraitOriginal + details.dependencies.portraitDerivative} ربط صورة شخصية.`,
+            `Bağımlılıklar: ${details.dependencies.content} içerik bağlantısı, ${details.dependencies.documents} belge, ${details.dependencies.shares} paylaşım bağlantısı, ${details.dependencies.portraitOriginal + details.dependencies.portraitDerivative} portre bağı.`,
           )}
         </p>
       </section>
@@ -304,19 +393,14 @@ export default async function VaultAsset({
             {phrase(
               locale,
               "Edit display metadata",
-              "ØªØ¹Ø¯ÙŠÙ„ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„Ù…Ø¹Ø±ÙˆØ¶Ø©",
-              "GÃ¶rÃ¼nen Ã¼st verileri dÃ¼zenle",
+              "تعديل البيانات المعروضة",
+              "Görünen üst verileri düzenle",
             )}
           </h2>
           <AdminForm
             action={renameVaultAsset.bind(null, locale)}
             locale={locale}
-            submit={phrase(
-              locale,
-              "Save name",
-              "Ø­ÙØ¸ Ø§Ù„Ø§Ø³Ù…",
-              "AdÄ± kaydet",
-            )}
+            submit={phrase(locale, "Save name", "حفظ الاسم", "Adı kaydet")}
             secondary
           >
             <input type="hidden" name="id" value={asset.id} />
@@ -325,8 +409,8 @@ export default async function VaultAsset({
               {phrase(
                 locale,
                 "Display file name",
-                "Ø§Ø³Ù… Ø§Ù„Ù…Ù„Ù Ø§Ù„Ù…Ø¹Ø±ÙˆØ¶",
-                "GÃ¶rÃ¼nen dosya adÄ±",
+                "اسم الملف المعروض",
+                "Görünen dosya adı",
               )}
               <input
                 name="filename"
@@ -339,8 +423,8 @@ export default async function VaultAsset({
               {phrase(
                 locale,
                 "Renaming never changes the private storage path or the file contents.",
-                "Ø¥Ø¹Ø§Ø¯Ø© Ø§Ù„ØªØ³Ù…ÙŠØ© Ù„Ø§ ØªØºÙŠÙ‘Ø± Ù…Ø³Ø§Ø± Ø§Ù„ØªØ®Ø²ÙŠÙ† Ø§Ù„Ø®Ø§Øµ Ø£Ùˆ Ù…Ø­ØªÙˆÙ‰ Ø§Ù„Ù…Ù„Ù.",
-                "Yeniden adlandÄ±rma Ã¶zel depolama yolunu veya dosya iÃ§eriÄŸini deÄŸiÅŸtirmez.",
+                "إعادة التسمية لا تغيّر مسار التخزين الخاص أو محتوى الملف.",
+                "Yeniden adlandırma özel depolama yolunu veya dosya içeriğini değiştirmez.",
               )}
             </p>
           </AdminForm>
@@ -355,8 +439,8 @@ export default async function VaultAsset({
           {phrase(
             locale,
             "Localized metadata",
-            "Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„Ù…ØªØ±Ø¬Ù…Ø©",
-            "YerelleÅŸtirilmiÅŸ Ã¼st veriler",
+            "البيانات المترجمة",
+            "Yerelleştirilmiş üst veriler",
           )}
         </h2>
         {details.translations.length === 0 ? (
@@ -364,8 +448,8 @@ export default async function VaultAsset({
             {phrase(
               locale,
               "No localized alt text or captions yet. Editorial translations are entered manually.",
-              "Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ù†Øµ Ø¨Ø¯ÙŠÙ„ Ø£Ùˆ ØªØ¹Ù„ÙŠÙ‚ Ù…ØªØ±Ø¬Ù… Ø¨Ø¹Ø¯. ØªÙØ¯Ø®Ù„ Ø§Ù„ØªØ±Ø¬Ù…Ø§Øª Ø§Ù„ØªØ­Ø±ÙŠØ±ÙŠØ© ÙŠØ¯ÙˆÙŠÙ‹Ø§.",
-              "HenÃ¼z yerelleÅŸtirilmiÅŸ alternatif metin veya baÅŸlÄ±k yok. Editoryal Ã§eviriler elle girilir.",
+              "لا يوجد نص بديل أو تعليق مترجم بعد. تُدخل الترجمات التحريرية يدويًا.",
+              "Henüz yerelleştirilmiş alternatif metin veya başlık yok. Editoryal çeviriler elle girilir.",
             )}
           </p>
         ) : (
@@ -374,18 +458,18 @@ export default async function VaultAsset({
               <thead>
                 <tr>
                   <th scope="col">
-                    {phrase(locale, "Language", "Ø§Ù„Ù„ØºØ©", "Dil")}
+                    {phrase(locale, "Language", "اللغة", "Dil")}
                   </th>
                   <th scope="col">
                     {phrase(
                       locale,
                       "Alt text",
-                      "Ø§Ù„Ù†Øµ Ø§Ù„Ø¨Ø¯ÙŠÙ„",
+                      "النص البديل",
                       "Alternatif metin",
                     )}
                   </th>
                   <th scope="col">
-                    {phrase(locale, "Caption", "Ø§Ù„ØªØ¹Ù„ÙŠÙ‚", "BaÅŸlÄ±k")}
+                    {phrase(locale, "Caption", "التعليق", "Başlık")}
                   </th>
                 </tr>
               </thead>
@@ -393,8 +477,8 @@ export default async function VaultAsset({
                 {details.translations.map((entry) => (
                   <tr key={entry.locale}>
                     <th scope="row">{entry.locale.toUpperCase()}</th>
-                    <td>{entry.altText || "â€”"}</td>
-                    <td>{entry.caption || "â€”"}</td>
+                    <td>{entry.altText || "—"}</td>
+                    <td>{entry.caption || "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -405,19 +489,14 @@ export default async function VaultAsset({
 
       <section className="admin-card" aria-labelledby="vault-review-title">
         <h2 id="vault-review-title">
-          {phrase(
-            locale,
-            "Owner review",
-            "Ù…Ø±Ø§Ø¬Ø¹Ø© Ø§Ù„Ù…Ø§Ù„Ùƒ",
-            "Sahip incelemesi",
-          )}
+          {phrase(locale, "Owner review", "مراجعة المالك", "Sahip incelemesi")}
         </h2>
         <p className="admin-note">
           {phrase(
             locale,
             "Approval records your review decision. It never publishes the file or changes its private visibility.",
-            "ÙŠØ³Ø¬Ù‘Ù„ Ø§Ù„Ø§Ø¹ØªÙ…Ø§Ø¯ Ù‚Ø±Ø§Ø± Ù…Ø±Ø§Ø¬Ø¹ØªÙƒ. Ù„Ø§ ÙŠÙ†Ø´Ø± Ø§Ù„Ù…Ù„Ù ÙˆÙ„Ø§ ÙŠØºÙŠÙ‘Ø± Ø±Ø¤ÙŠØªÙ‡ Ø§Ù„Ø®Ø§ØµØ©.",
-            "Onay, inceleme kararÄ±nÄ±zÄ± kaydeder. DosyayÄ± yayÄ±nlamaz veya Ã¶zel gÃ¶rÃ¼nÃ¼rlÃ¼ÄŸÃ¼nÃ¼ deÄŸiÅŸtirmez.",
+            "يسجّل الاعتماد قرار مراجعتك. لا ينشر الملف ولا يغيّر رؤيته الخاصة.",
+            "Onay, inceleme kararınızı kaydeder. Dosyayı yayınlamaz veya özel görünürlüğünü değiştirmez.",
           )}
         </p>
         {deleting ? (
@@ -425,7 +504,7 @@ export default async function VaultAsset({
             {phrase(
               locale,
               "This file is pending deletion and cannot be reviewed.",
-              "Ù‡Ø°Ø§ Ø§Ù„Ù…Ù„Ù Ø¨Ø§Ù†ØªØ¸Ø§Ø± Ø§Ù„Ø­Ø°Ù ÙˆÙ„Ø§ ÙŠÙ…ÙƒÙ† Ù…Ø±Ø§Ø¬Ø¹ØªÙ‡.",
+              "هذا الملف بانتظار الحذف ولا يمكن مراجعته.",
               "Bu dosya silme bekliyor ve incelenemez.",
             )}
           </p>
@@ -455,6 +534,15 @@ export default async function VaultAsset({
           }
         />
       )}
+      <VaultLifecycle
+        locale={locale}
+        id={asset.id}
+        expected={asset.updatedAt}
+        archived={asset.status === "archived"}
+        pending={deleting}
+        dependencies={dependencies.data}
+        factors={factors}
+      />
     </>
   );
 }

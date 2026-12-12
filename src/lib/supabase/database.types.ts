@@ -1442,6 +1442,7 @@ export type Database = {
           attested_storage_id: string | null;
           attested_storage_version: string | null;
           derivative_preset: string | null;
+          archived_from: Database["app"]["Enums"]["media_status"] | null;
         };
         Insert: {
           id?: string;
@@ -1468,6 +1469,7 @@ export type Database = {
           attested_storage_id?: string | null;
           attested_storage_version?: string | null;
           derivative_preset?: string | null;
+          archived_from?: Database["app"]["Enums"]["media_status"] | null;
         };
         Update: {
           id?: string;
@@ -1494,6 +1496,7 @@ export type Database = {
           attested_storage_id?: string | null;
           attested_storage_version?: string | null;
           derivative_preset?: string | null;
+          archived_from?: Database["app"]["Enums"]["media_status"] | null;
         };
         Relationships: [
           {
@@ -2526,6 +2529,30 @@ export type Database = {
           },
         ];
       };
+      vault_orphan_claim: {
+        Row: {
+          object_id: string;
+          bucket: string;
+          object_path: string;
+          version: string | null;
+          expires_at: string;
+        };
+        Insert: {
+          object_id: string;
+          bucket: string;
+          object_path: string;
+          version?: string | null;
+          expires_at: string;
+        };
+        Update: {
+          object_id: string;
+          bucket: string;
+          object_path: string;
+          version?: string | null;
+          expires_at: string;
+        };
+        Relationships: [];
+      };
       volunteering_role: {
         Row: {
           content_item_id: string;
@@ -2579,7 +2606,21 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      vault_inventory: {
+        Row: {
+          bucket: string | null;
+          object_path: string | null;
+          asset_id: string | null;
+          object_id: string | null;
+          version: string | null;
+          updated_at: string | null;
+          validation_state: string | null;
+          registered_bytes: number | null;
+          storage_bytes: number | null;
+          derivative: boolean | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       admin_apply_subtype: {
@@ -2728,6 +2769,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_vault_document_source: {
+        Args: {
+          p_source: string;
+        };
+        Returns: Json;
+      };
       admin_vault_finalize_attested: {
         Args: {
           p_id: string;
@@ -2746,6 +2793,15 @@ export type Database = {
           p_proof: string;
         };
         Returns: string;
+      };
+      admin_vault_lifecycle: {
+        Args: {
+          p_id: string;
+          p_action: string;
+          p_expected: string;
+          p_confirmation?: string;
+        };
+        Returns: Json;
       };
       admin_vault_list: {
         Args: {
@@ -2770,6 +2826,23 @@ export type Database = {
           p_bytes: number;
           p_width: number;
           p_height: number;
+          p_issued: number;
+          p_proof: string;
+        };
+        Returns: string;
+      };
+      admin_vault_register_document_rendition: {
+        Args: {
+          p_id: string;
+          p_source: string;
+          p_source_object: string;
+          p_source_version: string;
+          p_preset: string;
+          p_object: string;
+          p_version: string;
+          p_sha256: string;
+          p_bytes: number;
+          p_filename: string;
           p_issued: number;
           p_proof: string;
         };
@@ -3007,16 +3080,88 @@ export type Database = {
         };
         Returns: unknown;
       };
+      vault_asset_has_live_use: {
+        Args: {
+          p_id: string;
+        };
+        Returns: boolean;
+      };
+      vault_bucket: {
+        Args: {
+          p_bucket: string;
+        };
+        Returns: boolean;
+      };
+      vault_budget_check: {
+        Args: {
+          p_bucket: string;
+          p_path: string;
+          p_bytes: number;
+          p_derivative: boolean;
+        };
+        Returns: boolean;
+      };
+      vault_can_upload_object: {
+        Args: {
+          p_bucket: string;
+          p_path: string;
+          p_metadata: Json;
+        };
+        Returns: boolean;
+      };
+      vault_dependencies: {
+        Args: {
+          p_asset: string;
+        };
+        Returns: Json;
+      };
       vault_derivative_id: {
         Args: {
           p_source: string;
         };
         Returns: string;
       };
+      vault_guard_json_dependencies: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
+      };
+      vault_guard_new_dependency: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
+      };
+      vault_guard_public_attachment_review: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
+      };
+      vault_guard_registration: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
+      };
+      vault_json_references: {
+        Args: {
+          p_document: Json;
+          p_asset: string;
+        };
+        Returns: boolean;
+      };
       vault_managed_upload_path: {
         Args: {
           p_bucket: string;
           p_name: string;
+        };
+        Returns: boolean;
+      };
+      vault_owner_recent_mfa: {
+        Args: {
+          [_ in never]: never;
         };
         Returns: boolean;
       };
@@ -3029,6 +3174,15 @@ export type Database = {
       vault_portrait_matches_storage: {
         Args: {
           p_id: string;
+        };
+        Returns: boolean;
+      };
+      vault_storage_orphan_grant: {
+        Args: {
+          p_bucket: string;
+          p_path: string;
+          p_id: string;
+          p_version: string;
         };
         Returns: boolean;
       };
@@ -3688,6 +3842,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_vault_dependencies: {
+        Args: {
+          p_id: string;
+        };
+        Returns: Json;
+      };
       admin_vault_derivative_source: {
         Args: {
           p_source: string;
@@ -3697,6 +3857,12 @@ export type Database = {
       admin_vault_details: {
         Args: {
           p_id: string;
+        };
+        Returns: Json;
+      };
+      admin_vault_document_source: {
+        Args: {
+          p_source: string;
         };
         Returns: Json;
       };
@@ -3719,6 +3885,15 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_vault_lifecycle: {
+        Args: {
+          p_id: string;
+          p_action: string;
+          p_expected: string;
+          p_confirmation?: string;
+        };
+        Returns: Json;
+      };
       admin_vault_list: {
         Args: {
           p_query?: string;
@@ -3728,6 +3903,20 @@ export type Database = {
           p_sort?: string;
           p_offset?: number;
           p_limit?: number;
+        };
+        Returns: Json;
+      };
+      admin_vault_orphan_change: {
+        Args: {
+          p_id: string;
+          p_action: string;
+          p_confirmation: string;
+        };
+        Returns: Json;
+      };
+      admin_vault_orphans: {
+        Args: {
+          [_ in never]: never;
         };
         Returns: Json;
       };
@@ -3742,6 +3931,23 @@ export type Database = {
           p_bytes: number;
           p_width: number;
           p_height: number;
+          p_issued: number;
+          p_proof: string;
+        };
+        Returns: string;
+      };
+      admin_vault_register_document_rendition: {
+        Args: {
+          p_id: string;
+          p_source: string;
+          p_source_object: string;
+          p_source_version: string;
+          p_preset: string;
+          p_object: string;
+          p_version: string;
+          p_sha256: string;
+          p_bytes: number;
+          p_filename: string;
           p_issued: number;
           p_proof: string;
         };

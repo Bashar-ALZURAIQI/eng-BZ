@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { bootstrapSql, createVerificationDatabase } from "./db-bootstrap.mjs";
 import {
   attestVaultDerivative,
+  attestVaultDocumentRendition,
   attestVaultUpload,
 } from "../src/lib/vault/attestation.ts";
 
@@ -140,6 +141,10 @@ function emptyUsage() {
     pendingFiles: 0,
     orphanBytes: 0,
     orphanFiles: 0,
+    budgetBytes: 0,
+    budgetFiles: 0,
+    derivativeBytes: 0,
+    derivativeBudget: 209715200,
     buckets: [],
   };
 }
@@ -262,6 +267,8 @@ try {
     files: 1,
     storageBytes: 1024,
     storageFiles: 1,
+    budgetBytes: 1024,
+    budgetFiles: 1,
     buckets: [{ bucket: "eng-bz-originals", bytes: 1024, files: 1 }],
   });
   const stored = await db.query(
@@ -577,6 +584,155 @@ try {
     "private",
   );
 
+  // A separately prepared PDF rendition stays a private draft until the owner
+  // approves it. The original remains private and is never served directly.
+  const pdfDetails = await one("select public.admin_vault_details($1) result", [
+    pdf,
+  ]);
+  assert.equal(pdfDetails.asset.status, "draft");
+  const pdfApproved = await one(
+    "select public.admin_vault_review($1,'approve',$2) result",
+    [pdf, pdfDetails.asset.updatedAt],
+  );
+  assert.equal(pdfApproved.status, "approved");
+  const documentSourceQuery =
+    "select public.admin_vault_document_source($1) result";
+  const documentSource = await one(documentSourceQuery, [pdf]);
+  assert.equal(documentSource.objectId, pdf);
+  assert.equal(documentSource.mime, "application/pdf");
+  assert.deepEqual(documentSource.renditions, []);
+  assert.equal(await one(documentSourceQuery, [png]), null);
+
+  const renditionId = randomUUID();
+  await putObject({
+    id: renditionId,
+    bucket: "eng-bz-shared-documents",
+    mime: "application/pdf",
+    size: 4096,
+  });
+  const renditionProof = attestVaultDocumentRendition(
+    key,
+    { user: ownerUser, session },
+    {
+      p_id: renditionId,
+      p_source: pdf,
+      p_source_object: pdf,
+      p_source_version: pdf,
+      p_preset: "pdf-prepared-v1",
+      p_object: renditionId,
+      p_version: renditionId,
+      p_sha256: "c".repeat(64),
+      p_bytes: 4096,
+      p_filename: "prepared-report.pdf",
+    },
+  );
+  const registerRendition = (overrides = {}) =>
+    one(
+      "select public.admin_vault_register_document_rendition($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) result",
+      Object.values({ ...renditionProof, ...overrides }),
+    );
+  await assert.rejects(() => registerRendition({ p_proof: "0".repeat(64) }), {
+    code: "42501",
+  });
+  await assert.rejects(() => registerRendition({ p_preset: "pdf-other-v1" }), {
+    code: "22023",
+  });
+  const wrongSizeProof = attestVaultDocumentRendition(
+    key,
+    { user: ownerUser, session },
+    {
+      p_id: renditionId,
+      p_source: pdf,
+      p_source_object: pdf,
+      p_source_version: pdf,
+      p_preset: "pdf-prepared-v1",
+      p_object: renditionId,
+      p_version: renditionId,
+      p_sha256: "c".repeat(64),
+      p_bytes: 4097,
+      p_filename: "prepared-report.pdf",
+    },
+  );
+  await assert.rejects(
+    () =>
+      registerRendition({
+        p_bytes: 4097,
+        p_proof: wrongSizeProof.p_proof,
+        p_issued: wrongSizeProof.p_issued,
+      }),
+    { code: "23505" },
+  );
+  assert.equal(await registerRendition(), renditionId);
+  assert.equal(await registerRendition(), renditionId);
+  const renditionDetails = await one(
+    "select public.admin_vault_details($1) result",
+    [renditionId],
+  );
+  assert.equal(renditionDetails.asset.status, "draft");
+  assert.equal(renditionDetails.asset.visibility, "private");
+  assert.equal(renditionDetails.asset.derivativePreset, "pdf-prepared-v1");
+  assert.equal(
+    (await one(documentSourceQuery, [pdf])).renditions[0].id,
+    renditionId,
+  );
+  await assert.rejects(
+    () =>
+      one(
+        "select public.admin_vault_register_document_rendition($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) result",
+        Object.values({
+          ...attestVaultDocumentRendition(
+            key,
+            { user: ownerUser, session },
+            {
+              p_id: randomUUID(),
+              p_source: pdf,
+              p_source_object: pdf,
+              p_source_version: pdf,
+              p_preset: "pdf-prepared-v1",
+              p_object: renditionId,
+              p_version: renditionId,
+              p_sha256: "c".repeat(64),
+              p_bytes: 4096,
+              p_filename: "second-report.pdf",
+            },
+          ),
+        }),
+      ),
+    { code: "23505" },
+  );
+  const delivery = await one("select public.admin_vault_delivery($1) result", [
+    renditionId,
+  ]);
+  assert.equal(delivery.bucket, "eng-bz-shared-documents");
+  assert.equal(delivery.mimeType, "application/pdf");
+  await assert.rejects(
+    () =>
+      one(
+        "select public.admin_vault_review($1,'approve','2000-01-01T00:00:00Z') result",
+        [renditionId],
+      ),
+    { code: "40001" },
+  );
+  const renditionApproved = await one(
+    "select public.admin_vault_review($1,'approve',$2) result",
+    [renditionId, renditionDetails.asset.updatedAt],
+  );
+  assert.equal(renditionApproved.status, "approved");
+  assert.equal(
+    await one(
+      "select visibility::text result from app.media_asset where id=$1",
+      [renditionId],
+    ),
+    "private",
+  );
+  await as("postgres");
+  await db.query("delete from app.audit_event where entity_id=$1", [
+    renditionId,
+  ]);
+  await db.query("delete from app.media_asset where id=$1", [renditionId]);
+  await db.query("delete from storage.objects where id=$1", [renditionId]);
+  await as("authenticated", ownerUser);
+
   const rejected = await one(
     "select public.admin_vault_review($1,'reject',$2) result",
     [png, approved.updatedAt],
@@ -606,11 +762,203 @@ try {
     { code: "22023" },
   );
 
+  // Lifecycle: reversible archive, dependency inspection, fresh reauthentication,
+  // staged deletion, resumable finish and direct-update denial.
+  async function recentMfa() {
+    await db.query("select set_config('request.jwt.claims',$1,false)", [
+      JSON.stringify({
+        role: "authenticated",
+        sub: ownerUser,
+        aal: "aal2",
+        session_id: session,
+        amr: [{ method: "totp", timestamp: Math.floor(Date.now() / 1000) }],
+      }),
+    ]);
+  }
+  const life = randomUUID();
+  const lifePath = `${ownerUser}/${life}.png`;
+  await putObject({ id: life });
+  assert.equal(
+    await create({
+      p_id: life,
+      p_object_path: lifePath,
+      p_checksum_sha256: "9".repeat(64),
+    }),
+    life,
+  );
+  const lifeDetails = () =>
+    one("select public.admin_vault_details($1) result", [life]);
+  let lifeAsset = (await lifeDetails()).asset;
+  await one("select public.admin_vault_review($1,'approve',$2) result", [
+    life,
+    lifeAsset.updatedAt,
+  ]);
+  lifeAsset = (await lifeDetails()).asset;
+  assert.deepEqual(
+    await one("select public.admin_vault_dependencies($1) result", [life]),
+    {},
+  );
+  const lifecycle = (action, expected, confirmation) =>
+    one("select public.admin_vault_lifecycle($1,$2,$3,$4) result", [
+      life,
+      action,
+      expected,
+      confirmation ?? null,
+    ]);
+  await as("authenticated", stranger);
+  await assert.rejects(() => lifecycle("archive", lifeAsset.updatedAt), {
+    code: "42501",
+  });
+  await as("authenticated", ownerUser, "aal2");
+  await assert.rejects(() => lifecycle("archive", "2000-01-01T00:00:00Z"), {
+    code: "40001",
+  });
+  assert.deepEqual(await lifecycle("archive", lifeAsset.updatedAt), {
+    state: "saved",
+  });
+  lifeAsset = (await lifeDetails()).asset;
+  assert.equal(lifeAsset.status, "archived");
+  await assert.rejects(() => lifecycle("archive", lifeAsset.updatedAt), {
+    code: "55000",
+  });
+  assert.deepEqual(await lifecycle("restore", lifeAsset.updatedAt), {
+    state: "saved",
+  });
+  lifeAsset = (await lifeDetails()).asset;
+  assert.equal(lifeAsset.status, "approved");
+  await assert.rejects(
+    () =>
+      db.query(
+        "update app.media_asset set validation_state='deletion_pending' where id=$1",
+        [life],
+      ),
+    { code: "55000" },
+  );
+  assert.deepEqual(await lifecycle("archive", lifeAsset.updatedAt), {
+    state: "saved",
+  });
+  lifeAsset = (await lifeDetails()).asset;
+  await assert.rejects(
+    () => lifecycle("stage_delete", lifeAsset.updatedAt, "delete"),
+    { code: "42501" },
+  );
+  await assert.rejects(
+    () => lifecycle("stage_delete", lifeAsset.updatedAt, "DELETE"),
+    { code: "42501" },
+  );
+  await recentMfa();
+  const dependencyId = randomUUID();
   await as("postgres");
+  await db.query(
+    `insert into app.document (id, media_asset_id, kind, title)
+     values ($1,$2,'image','Synthetic lifecycle dependency')`,
+    [dependencyId, life],
+  );
+  await as("authenticated", ownerUser, "aal2");
+  await recentMfa();
+  assert.deepEqual(
+    await one("select public.admin_vault_dependencies($1) result", [life]),
+    { document: 1 },
+  );
+  await assert.rejects(
+    () => lifecycle("stage_delete", lifeAsset.updatedAt, "DELETE"),
+    { code: "55000" },
+  );
+  await as("postgres");
+  await db.query("delete from app.document where id=$1", [dependencyId]);
+  await as("authenticated", ownerUser, "aal2");
+  await recentMfa();
+  assert.equal(
+    (await lifecycle("stage_delete", lifeAsset.updatedAt, "DELETE")).state,
+    "deletion_pending",
+  );
+  await assert.rejects(
+    () =>
+      db.query(
+        `insert into app.document (media_asset_id, kind, title)
+         values ($1,'image','Blocked dependency')`,
+        [life],
+      ),
+    { code: "55000" },
+  );
+  lifeAsset = (await lifeDetails()).asset;
+  assert.equal(lifeAsset.validationState, "deletion_pending");
+  await assert.rejects(() => lifecycle("archive", lifeAsset.updatedAt), {
+    code: "55000",
+  });
+  await assert.rejects(
+    () => lifecycle("finish_delete", lifeAsset.updatedAt, "DELETE"),
+    { code: "55000" },
+  );
+  await as("postgres");
+  await db.query("delete from storage.objects where id=$1", [life]);
+  await as("authenticated", ownerUser, "aal2");
+  await recentMfa();
+  assert.deepEqual(
+    await lifecycle("finish_delete", lifeAsset.updatedAt, "DELETE"),
+    {
+      state: "deleted",
+    },
+  );
+  assert.deepEqual(
+    await lifecycle("finish_delete", lifeAsset.updatedAt, "DELETE"),
+    {
+      state: "deleted",
+    },
+  );
+
+  // Orphan inventory and claim recovery: an unregistered object becomes
+  // claimable only after the grace period, and a removed claim can resume.
+  const orphanId = randomUUID();
+  const orphanPath = `${ownerUser}/${orphanId}.webp`;
+  await as("postgres");
+  await db.query(
+    `insert into storage.objects (bucket_id,name,owner,metadata,id,version,updated_at)
+     values ('eng-bz-public-media',$1,$2,$3::jsonb,$4::uuid,$4::text,now()-interval '30 minutes')`,
+    [
+      orphanPath,
+      ownerUser,
+      JSON.stringify({ size: 2048, mimetype: "image/webp" }),
+      orphanId,
+    ],
+  );
+  await as("authenticated", ownerUser, "aal2");
+  const orphanInventory = await one(
+    "select public.admin_vault_orphans() result",
+  );
+  assert.ok(
+    orphanInventory.some((entry) => entry.id === orphanId && entry.eligible),
+  );
+  const changeOrphan = (action) =>
+    one("select public.admin_vault_orphan_change($1,$2,'DELETE') result", [
+      orphanId,
+      action,
+    ]);
+  await assert.rejects(() => changeOrphan("stage"), { code: "42501" });
+  await recentMfa();
+  assert.deepEqual(await changeOrphan("stage"), {
+    bucket: "eng-bz-public-media",
+    path: orphanPath,
+  });
+  await as("postgres");
+  await db.query("delete from storage.objects where id=$1", [orphanId]);
+  await as("authenticated", ownerUser, "aal2");
+  await recentMfa();
+  assert.deepEqual(await changeOrphan("stage"), { state: "bytes_removed" });
+  assert.deepEqual(await changeOrphan("finish"), { state: "deleted" });
+  assert.deepEqual(await changeOrphan("finish"), { state: "deleted" });
+  await as("postgres");
+  await db.query("delete from app.audit_event where entity_id=$1", [life]);
+  await db.query("delete from app.audit_event where entity_id=$1", [orphanId]);
+  await as("authenticated", ownerUser, "aal2");
+
+  await as("postgres");
+  await db.query("select set_config('app.vault_lifecycle','on',false)");
   await db.query(
     "update app.media_asset set validation_state='deletion_pending' where id=$1",
     [pdf],
   );
+  await db.query("select set_config('app.vault_lifecycle','',false)");
   await as("authenticated", ownerUser, "aal2");
   await assert.rejects(
     () =>
@@ -677,7 +1025,9 @@ try {
     storageFiles: 2,
     pendingBytes: 2048,
     pendingFiles: 1,
-    buckets: [{ bucket: "eng-bz-originals", bytes: 1024, files: 1 }],
+    budgetBytes: 3072,
+    budgetFiles: 2,
+    buckets: [{ bucket: "eng-bz-originals", bytes: 3072, files: 2 }],
   });
 
   await as("postgres");

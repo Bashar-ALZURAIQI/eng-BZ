@@ -91,3 +91,41 @@ export function attestVaultDerivative(
   ];
   return { ...derivative, p_issued: issuedAt, p_proof: sign(key, fields) };
 }
+
+type DocumentRendition = {
+  p_id: string;
+  p_source: string;
+  p_source_object: string;
+  p_source_version: string;
+  p_preset: string;
+  p_object: string;
+  p_version: string;
+  p_sha256: string;
+  p_bytes: number;
+  p_filename: string;
+};
+
+export function attestVaultDocumentRendition(
+  key: string,
+  identity: { user: string; session: string },
+  rendition: DocumentRendition,
+  issuedAt = Math.floor(Date.now() / 1000),
+) {
+  const fields = [
+    "vault.pdf-rendition-v1",
+    identity.user,
+    identity.session,
+    rendition.p_id,
+    rendition.p_source,
+    rendition.p_source_object,
+    rendition.p_source_version,
+    rendition.p_preset,
+    rendition.p_object,
+    rendition.p_version,
+    rendition.p_sha256,
+    rendition.p_bytes,
+    rendition.p_filename,
+    issuedAt,
+  ];
+  return { ...rendition, p_issued: issuedAt, p_proof: sign(key, fields) };
+}

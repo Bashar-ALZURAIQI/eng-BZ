@@ -53,6 +53,7 @@ const deliverySchema = z.object({
     "eng-bz-originals",
     "eng-bz-portraits",
     "eng-bz-public-media",
+    "eng-bz-shared-documents",
   ]),
   path: z.string().min(1),
   mimeType: z.string(),

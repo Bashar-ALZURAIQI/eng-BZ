@@ -20,6 +20,10 @@ export const vaultUsageSchema = z.object({
   pendingFiles: z.number().int().nonnegative(),
   orphanBytes: bytes,
   orphanFiles: z.number().int().nonnegative(),
+  budgetBytes: bytes,
+  budgetFiles: z.number().int().nonnegative(),
+  derivativeBytes: bytes,
+  derivativeBudget: bytes,
   buckets: z.array(
     z.object({
       bucket: z.enum([
@@ -72,6 +76,7 @@ export const vaultDetailsSchema = z.object({
   asset: vaultRecordSchema.omit({ attachments: true, documents: true }).extend({
     checksumSha256: z.string().nullable(),
     derivativeOf: z.uuid().nullable(),
+    derivativePreset: z.string().nullable(),
   }),
   translations: z.array(
     z.object({

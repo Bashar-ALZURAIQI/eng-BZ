@@ -8,7 +8,10 @@ import { text } from "node:stream/consumers";
 import { deflateSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 import { postgresClaims, reachSyntheticAal2 } from "./synthetic-totp.mjs";
-import { attestVaultUpload } from "../src/lib/vault/attestation.ts";
+import {
+  attestVaultDocumentRendition,
+  attestVaultUpload,
+} from "../src/lib/vault/attestation.ts";
 import { provisionSyntheticVaultKey } from "./vault-attestation-fixture.mjs";
 import {
   exerciseAdminData,
@@ -171,7 +174,7 @@ const catalog = JSON.parse(
 `,
   ),
 );
-assert.equal(catalog.tables, 58);
+assert.equal(catalog.tables, 59);
 assert.equal(catalog.rls, catalog.tables);
 assert.ok(catalog.foreignKeys > 0);
 assert.equal(catalog.invalidForeignKeys, 0);
@@ -877,15 +880,144 @@ const stillPresent = checked(
   "Direct owner deletion leaves a registered Vault object intact",
 );
 assert.deepEqual(Buffer.from(await stillPresent.arrayBuffer()), vaultImage);
+const lifecycleDetails = async () =>
+  checked(
+    await owner.client.rpc("admin_vault_details", { p_id: vaultAsset }),
+    "synthetic lifecycle details",
+  ).asset;
+const changeLifecycle = async (action, confirmation) =>
+  owner.client.rpc("admin_vault_lifecycle", {
+    p_id: vaultAsset,
+    p_expected: (await lifecycleDetails()).updatedAt,
+    p_action: action,
+    ...(confirmation ? { p_confirmation: confirmation } : {}),
+  });
+checked(await changeLifecycle("archive"), "archive synthetic Vault file");
+assert.equal((await lifecycleDetails()).status, "archived");
+checked(await changeLifecycle("restore"), "restore synthetic Vault file");
+assert.equal((await lifecycleDetails()).status, "draft");
+checked(await changeLifecycle("archive"), "archive before permanent deletion");
+assert.equal((await changeLifecycle("stage_delete")).error?.code, "42501");
+const deletingDependency = randomUUID();
 sql(
+  "create synthetic deletion dependency",
+  `insert into app.document(id,media_asset_id,title,kind) values ('${deletingDependency}','${vaultAsset}','Synthetic dependency','image');`,
+);
+try {
+  assert.deepEqual(
+    checked(
+      await owner.client.rpc("admin_vault_dependencies", { p_id: vaultAsset }),
+      "inspect dependencies",
+    ),
+    { document: 1 },
+  );
+  assert.equal(
+    (await changeLifecycle("stage_delete", "DELETE")).error?.code,
+    "55000",
+  );
+} finally {
+  sql(
+    "remove synthetic deletion dependency",
+    `delete from app.document where id='${deletingDependency}';`,
+  );
+}
+checked(
+  await changeLifecycle("stage_delete", "DELETE"),
   "stage synthetic Vault deletion",
-  `update app.media_asset set validation_state = 'deletion_pending' where id = '${vaultAsset}';`,
+);
+assert.equal(
+  (await changeLifecycle("finish_delete", "DELETE")).error?.code,
+  "55000",
 );
 checked(
   await registeredVaultStorage.remove([vaultPath]),
   "remove the staged synthetic Vault object",
 );
 assert.ok((await registeredVaultStorage.download(vaultPath)).error);
+const finishArgs = {
+  p_id: vaultAsset,
+  p_expected: (await lifecycleDetails()).updatedAt,
+  p_action: "finish_delete",
+  p_confirmation: "DELETE",
+};
+checked(
+  await owner.client.rpc("admin_vault_lifecycle", finishArgs),
+  "finish synthetic Vault deletion",
+);
+checked(
+  await owner.client.rpc("admin_vault_lifecycle", finishArgs),
+  "retry completed synthetic Vault deletion",
+);
+const orphanPath = `${owner.id}/${randomUUID()}.webp`;
+const orphanStorage = owner.client.storage.from(publicBucket);
+try {
+  checked(
+    await orphanStorage.upload(orphanPath, image, {
+      contentType: "image/webp",
+      cacheControl: "0",
+    }),
+    "synthetic orphan upload",
+  );
+  const orphan = JSON.parse(
+    sql(
+      "synthetic orphan identity",
+      `select json_build_object('id',id,'version',version) from storage.objects where bucket_id='${publicBucket}' and name='${orphanPath}';`,
+    ),
+  );
+  assert.match(orphan.id, /^[a-f0-9-]{36}$/);
+  const changeOrphan = (action) =>
+    owner.client.rpc("admin_vault_orphan_change", {
+      p_id: orphan.id,
+      p_action: action,
+      p_confirmation: "DELETE",
+    });
+  assert.equal(
+    (await changeOrphan("stage")).error?.code,
+    "55000",
+    "fresh unregistered uploads cannot be claimed",
+  );
+  await orphanStorage.remove([orphanPath]);
+  checked(
+    await orphanStorage.download(orphanPath),
+    "an unclaimed orphan is immutable",
+  );
+  sql(
+    "age the synthetic orphan",
+    `begin;
+     set local storage.allow_delete_query = 'true';
+     with moved as (
+       delete from storage.objects where id='${orphan.id}'
+       returning id, bucket_id, name, owner, version, metadata, created_at
+     )
+     insert into storage.objects
+       (id, bucket_id, name, owner, version, metadata, created_at, updated_at)
+     select id, bucket_id, name, owner, version, metadata, created_at,
+       now() - interval '30 minutes'
+     from moved;
+     commit;`,
+  );
+  const orphans = checked(
+    await owner.client.rpc("admin_vault_orphans"),
+    "orphan inventory",
+  );
+  assert.ok(orphans.some((entry) => entry.id === orphan.id && entry.eligible));
+  checked(await changeOrphan("stage"), "claim the recorded orphan version");
+  checked(
+    await orphanStorage.remove([orphanPath]),
+    "remove the claimed orphan",
+  );
+  assert.deepEqual(
+    checked(
+      await changeOrphan("stage"),
+      "resume after interrupted orphan removal",
+    ),
+    { state: "bytes_removed" },
+  );
+  checked(await changeOrphan("finish"), "finish orphan reconciliation");
+  assert.ok((await orphanStorage.download(orphanPath)).error);
+} finally {
+  await service.storage.from(publicBucket).remove([orphanPath]);
+}
 sql(
   "clean synthetic vault asset",
   `insert into app.audit_event (actor_account_id, action, entity_type, entity_id)
@@ -894,6 +1026,216 @@ sql(
 );
 console.log(
   "Vault attestation, concurrent finalize, stale object and checksum denial, live owner isolation, list/review/delivery, immutability and staged Storage deletion passed.",
+);
+
+// A separately prepared PDF rendition is attested against real Storage bytes,
+// stays private until an explicit review and only then can be shared.
+const documentSource = randomUUID();
+const documentSourcePath = `${owner.id}/${documentSource}.pdf`;
+const documentSourceHash = createHash("sha256").update(pdf).digest("hex");
+{
+  const bucket = owner.client.storage.from(vaultBucket);
+  checked(
+    await bucket.upload(documentSourcePath, pdf, {
+      contentType: "application/pdf",
+      cacheControl: "0",
+    }),
+    "owner uploads synthetic PDF source",
+  );
+  const documentArgs = {
+    p_id: documentSource,
+    p_kind: "document",
+    p_bucket: vaultBucket,
+    p_object_path: documentSourcePath,
+    p_mime_type: "application/pdf",
+    p_byte_size: pdf.length,
+    p_checksum_sha256: documentSourceHash,
+    p_original_filename: "synthetic-source.pdf",
+    p_width: null,
+    p_height: null,
+  };
+  const documentObject = checked(
+    await bucket.info(documentSourcePath),
+    "synthetic PDF source identity",
+  );
+  assert.equal(
+    checked(
+      await owner.client.rpc(
+        "admin_vault_finalize_attested",
+        attestVaultUpload(
+          vaultKey.value,
+          vaultIdentity,
+          documentObject,
+          documentArgs,
+        ),
+      ),
+      "finalize synthetic PDF source",
+    ),
+    documentSource,
+  );
+}
+const documentDetails = async (id = documentSource) =>
+  checked(
+    await owner.client.rpc("admin_vault_details", { p_id: id }),
+    "synthetic PDF details",
+  ).asset;
+const approvedSource = checked(
+  await owner.client.rpc("admin_vault_review", {
+    p_id: documentSource,
+    p_decision: "approve",
+    p_expected_updated_at: (await documentDetails()).updatedAt,
+  }),
+  "approve synthetic PDF source",
+);
+assert.equal(approvedSource.status, "approved");
+
+const renditionId = randomUUID();
+const renditionPath = `${owner.id}/${renditionId}.pdf`;
+const preparedPdf = Buffer.from(
+  "%PDF-1.7\n% Synthetic prepared rendition\n%%EOF\n",
+);
+const renditionHash = createHash("sha256").update(preparedPdf).digest("hex");
+const renditionBucket = owner.client.storage.from(sharedBucket);
+try {
+  checked(
+    await renditionBucket.upload(renditionPath, preparedPdf, {
+      contentType: "application/pdf",
+      cacheControl: "0",
+    }),
+    "owner uploads synthetic PDF rendition",
+  );
+  const renditionObject = checked(
+    await renditionBucket.info(renditionPath),
+    "synthetic PDF rendition identity",
+  );
+  const renditionFields = {
+    p_id: renditionId,
+    p_source: documentSource,
+    p_source_object: "",
+    p_source_version: "",
+    p_preset: "pdf-prepared-v1",
+    p_object: renditionObject.id,
+    p_version: renditionObject.version,
+    p_sha256: renditionHash,
+    p_bytes: preparedPdf.length,
+    p_filename: "synthetic-prepared.pdf",
+  };
+  const sourceObject = checked(
+    await owner.client.storage.from(vaultBucket).info(documentSourcePath),
+    "synthetic PDF source object identity",
+  );
+  renditionFields.p_source_object = sourceObject.id;
+  renditionFields.p_source_version = sourceObject.version;
+  const renditionProof = attestVaultDocumentRendition(
+    vaultKey.value,
+    vaultIdentity,
+    renditionFields,
+  );
+  const registerRendition = (args) =>
+    owner.client.rpc("admin_vault_register_document_rendition", args);
+  assert.equal(
+    (await registerRendition({ ...renditionProof, p_proof: "0".repeat(64) }))
+      .error?.code,
+    "42501",
+  );
+  assert.equal(
+    (
+      await registerRendition(
+        attestVaultDocumentRendition(vaultKey.value, vaultIdentity, {
+          ...renditionFields,
+          p_bytes: preparedPdf.length + 1,
+        }),
+      )
+    ).error?.code,
+    "23505",
+  );
+  assert.equal(
+    checked(await registerRendition(renditionProof), "register PDF rendition"),
+    renditionId,
+  );
+  assert.equal(
+    checked(
+      await registerRendition(renditionProof),
+      "idempotent PDF rendition registration",
+    ),
+    renditionId,
+  );
+  const renditionDetails = await documentDetails(renditionId);
+  assert.equal(renditionDetails.status, "draft");
+  assert.equal(renditionDetails.visibility, "private");
+  assert.equal(renditionDetails.derivativePreset, "pdf-prepared-v1");
+  const documentSourceDetails = checked(
+    await owner.client.rpc("admin_vault_document_source", {
+      p_source: documentSource,
+    }),
+    "document source renditions",
+  );
+  assert.deepEqual(
+    documentSourceDetails.renditions.map(({ id }) => id),
+    [renditionId],
+  );
+  assert.equal(
+    (
+      await owner.client.rpc("admin_vault_review", {
+        p_id: renditionId,
+        p_decision: "approve",
+        p_expected_updated_at: "2000-01-01T00:00:00Z",
+      })
+    ).error?.code,
+    "40001",
+  );
+  checked(
+    await owner.client.rpc("admin_vault_review", {
+      p_id: renditionId,
+      p_decision: "approve",
+      p_expected_updated_at: renditionDetails.updatedAt,
+    }),
+    "approve PDF rendition",
+  );
+  const renditionDelivery = checked(
+    await owner.client.rpc("admin_vault_delivery", { p_id: renditionId }),
+    "PDF rendition delivery",
+  );
+  assert.equal(renditionDelivery.bucket, sharedBucket);
+  assert.equal(renditionDelivery.mimeType, "application/pdf");
+  const shareId = checked(
+    await owner.client.rpc("admin_create_share", {
+      p_asset: renditionId,
+      p_hash: randomBytes(32).toString("hex"),
+      p_expires: new Date(Date.now() + 3_600_000).toISOString(),
+      p_max: 2,
+      p_access: "download",
+    }),
+    "share approved PDF rendition",
+  );
+  assert.ok(
+    checked(
+      await owner.client.rpc("admin_asset_shares", { p_asset: renditionId }),
+      "PDF rendition shares",
+    ).some(({ id }) => id === shareId),
+  );
+  checked(
+    await owner.client.rpc("admin_revoke_share", { p_link: shareId }),
+    "revoke PDF rendition share",
+  );
+} finally {
+  sql(
+    "clean synthetic PDF rendition fixtures",
+    `delete from app.audit_event where entity_id in ('${documentSource}','${renditionId}');
+     delete from app.share_link where document_id in (
+       select id from app.document where media_asset_id='${renditionId}'
+     );
+     delete from app.document where media_asset_id in ('${documentSource}','${renditionId}');
+     delete from app.media_asset where id in ('${documentSource}','${renditionId}');`,
+  );
+  for (const [bucket, path] of [
+    [vaultBucket, documentSourcePath],
+    [sharedBucket, renditionPath],
+  ])
+    await service.storage.from(bucket).remove([path]);
+}
+console.log(
+  "PDF rendition attestation, stored-byte verification, explicit review, delivery and share creation passed.",
 );
 
 const adminCreated = {

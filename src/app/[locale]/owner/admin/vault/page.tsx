@@ -1,4 +1,5 @@
 import { VaultUploader } from "../../../../../components/admin/vault-uploader";
+import { VaultOrphans } from "../../../../../components/admin/vault-lifecycle";
 import { adminRead } from "../../../../../lib/admin/data";
 import { adminHref, phrase } from "../../../../../lib/admin/labels";
 import {
@@ -57,7 +58,7 @@ export default async function VaultList({
     typeof query.page === "string" && /^\d{1,3}$/.test(query.page)
       ? Math.min(501, Math.max(1, Number(query.page)))
       : 1;
-  const [usage, list] = await Promise.all([
+  const [usage, list, orphans] = await Promise.all([
     readVaultUsage(client),
     readVaultList(client, {
       query: q,
@@ -67,7 +68,14 @@ export default async function VaultList({
       sort: sort || "newest",
       offset: (page - 1) * 20,
     }),
+    client.rpc("admin_vault_orphans"),
   ]);
+  const factors =
+    Array.isArray(orphans.data) && orphans.data.length
+      ? ((await client.auth.mfa.listFactors()).data?.totp.filter(
+          (factor) => factor.status === "verified",
+        ) ?? [])
+      : [];
   const root = adminHref(locale, "vault");
   const pageLink = (index: number) =>
     `${root}?${new URLSearchParams({ q, kind, status, validation, sort, page: String(index) })}`;
@@ -75,7 +83,7 @@ export default async function VaultList({
   const filtered = Boolean(q || kind || status || validation);
   const pct =
     usage && usage.hardBytes > 0
-      ? Math.min(100, Math.round((usage.bytes / usage.hardBytes) * 100))
+      ? Math.min(100, Math.round((usage.budgetBytes / usage.hardBytes) * 100))
       : 0;
 
   return (
@@ -133,24 +141,38 @@ export default async function VaultList({
             <div>
               <dt>{phrase(locale, "Files", "الملفات", "Dosyalar")}</dt>
               <dd>
-                {usage.files} / {usage.hardFiles}
+                {usage.budgetFiles} / {usage.hardFiles}
               </dd>
             </div>
             <div>
               <dt>
                 {phrase(
                   locale,
-                  "Stored originals and portrait sources",
-                  "الأصول ومصادر الصور الشخصية المخزّنة",
-                  "Depolanan orijinaller ve portre kaynakları",
+                  "Stored across five buckets",
+                  "المخزّن في الحاويات الخمس",
+                  "Beş kovadaki depolama",
                 )}
               </dt>
               <dd>{formatBytes(locale, usage.storageBytes)}</dd>
             </div>
+            <div>
+              <dt>
+                {phrase(
+                  locale,
+                  "Rendition budget",
+                  "ميزانية النسخ المشتقة",
+                  "Türev bütçesi",
+                )}
+              </dt>
+              <dd>
+                {formatBytes(locale, usage.derivativeBytes)} /{" "}
+                {formatBytes(locale, usage.derivativeBudget)}
+              </dd>
+            </div>
           </dl>
           <progress
             max={usage.hardBytes}
-            value={usage.bytes}
+            value={usage.budgetBytes}
             aria-label={phrase(
               locale,
               `Private storage ${pct}% of the hard budget`,
@@ -166,7 +188,8 @@ export default async function VaultList({
               `${formatBytes(locale, usage.softBytes)} ve ${usage.softFiles} dosyada uyarı. ${formatBytes(locale, usage.hardBytes)} ve ${usage.hardFiles} dosyada kesin sınır.`,
             )}
           </p>
-          {usage.bytes >= usage.softBytes && (
+          {(usage.budgetBytes >= usage.softBytes ||
+            usage.budgetFiles >= usage.softFiles) && (
             <p className="admin-feedback" role="status">
               {phrase(
                 locale,
@@ -200,6 +223,7 @@ export default async function VaultList({
       )}
 
       <VaultUploader locale={locale} />
+      <VaultOrphans locale={locale} entries={orphans.data} factors={factors} />
 
       <form method="get" className="admin-card admin-field-grid">
         <label>

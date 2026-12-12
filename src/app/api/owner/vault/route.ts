@@ -10,6 +10,10 @@ import {
   isVaultUploadId,
   storeVaultUpload,
 } from "../../../../lib/vault/upload";
+import {
+  documentRenditionPresets,
+  storeVaultDocumentRendition,
+} from "../../../../lib/vault/renditions";
 
 export const runtime = "nodejs";
 
@@ -110,6 +114,30 @@ export async function POST(request: Request) {
   const parsedKind = kind.safeParse(form.get("kind"));
   if (!(file instanceof File) || !parsedKind.success)
     return reply({ state: "invalid", issue: "type" }, 422);
+
+  if (form.get("mode") === "rendition") {
+    const source = z.uuid().safeParse(form.get("source"));
+    const preset = z
+      .enum(documentRenditionPresets)
+      .safeParse(form.get("preset"));
+    if (!source.success || !preset.success)
+      return reply({ state: "invalid", issue: "type" }, 422);
+    const rendition = await storeVaultDocumentRendition(owner.client, {
+      bytes: new Uint8Array(await file.arrayBuffer()),
+      filename: file.name,
+      declaredMime: file.type,
+      sourceId: source.data,
+      preset: preset.data,
+      uploadId: uploadId ?? undefined,
+    });
+    if (rendition.state === "uploaded") return reply(rendition, 201);
+    if (rendition.state === "invalid")
+      return reply(rendition, issueStatus[rendition.issue]);
+    if (rendition.state === "blocked") return reply(rendition, 403);
+    if (rendition.state === "quota") return reply(rendition, 507);
+    if (rendition.state === "conflict") return reply(rendition, 409);
+    return reply(rendition, 503);
+  }
 
   const result = await storeVaultUpload(owner.client, {
     bytes: new Uint8Array(await file.arrayBuffer()),
