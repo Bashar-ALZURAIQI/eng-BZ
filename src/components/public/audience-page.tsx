@@ -4,8 +4,16 @@ import {
   portfolioSections,
   type Audience,
 } from "../../lib/content/portfolio";
-import { loadPublishedRecords } from "../../lib/supabase/publication";
-import { publishedDataEnabled } from "../../lib/supabase/publication";
+import {
+  loadPublishedAppearance,
+  loadPublishedRecords,
+  publishedDataEnabled,
+} from "../../lib/supabase/publication";
+import {
+  appearancePortraitVisible,
+  type AppearanceConfig,
+} from "../../lib/design/appearance";
+import { appearanceMotion } from "../../lib/design/appearance-motion";
 import { createPublicSupabaseClient } from "../../lib/supabase/server";
 import { z } from "zod";
 import type { Locale } from "../../lib/locales";
@@ -13,14 +21,20 @@ import { locales } from "../../lib/locales";
 import { localeHref } from "../../lib/site";
 import { PageHeader, SectionIntro } from "../page-header";
 import { RecordCards } from "../published-records";
+import { PublishedPortrait } from "../published-portrait";
+import { PortraitPlaceholder } from "../portrait-placeholder";
 import { Container, TextLink } from "../ui";
 
 export async function AudiencePage({
   locale,
   audience,
+  appearance,
+  ownerPreview = false,
 }: {
   locale: Locale;
   audience: Audience;
+  appearance?: AppearanceConfig;
+  ownerPreview?: boolean;
 }) {
   const kinds = audienceKinds[audience];
   const selected =
@@ -49,6 +63,12 @@ export async function AudiencePage({
         ? parsed.data
         : [];
   const intro = records.find((record) => record.kind === "profile");
+  const visual =
+    audience === "skills"
+      ? null
+      : (appearance ?? (await loadPublishedAppearance()));
+  const photo = visual?.portrait;
+  const motion = appearanceMotion(visual);
   const language = Object.keys(locales).indexOf(locale);
   const empty = {
     en: "No reviewed records have been published here yet.",
@@ -62,6 +82,24 @@ export async function AudiencePage({
         lead={intro?.summary ?? ""}
       />
       {intro?.title && <p className="prose-lead">{intro.title}</p>}
+      {audience !== "skills" &&
+        photo &&
+        appearancePortraitVisible(photo, audience) &&
+        (photo.appearance === "derivative" ? (
+          <PublishedPortrait
+            config={photo}
+            locale={locale}
+            ownerPreview={ownerPreview}
+            motion={motion.presets.about}
+          />
+        ) : (
+          <PortraitPlaceholder
+            page={audience}
+            monogram={visual?.brand.monogram}
+            motion={motion.presets.about}
+            enabled={motion.enabled}
+          />
+        ))}
       {!records.length && <p>{empty[locale]}</p>}
       {kinds.map((kind) => {
         const group = records.filter((record) => record.kind === kind);

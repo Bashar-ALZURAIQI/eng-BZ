@@ -32,8 +32,8 @@ export default async function DraftPreviewLayout({
   const locale = preview.locale;
   const copy = messages[locale];
   const appearance = preview.appearance;
-  const publicPath = `/${locale}${preview.page === "home" ? "" : "/about"}`;
-  const studio = preview.page === "about" ? "portrait" : "appearance";
+  const publicPath = `/${locale}${preview.page === "home" ? "" : `/${preview.page}`}`;
+  const studio = preview.page === "home" ? "appearance" : "portrait";
 
   return (
     <DocumentShell locale={locale} appearance={appearance}>
@@ -74,7 +74,7 @@ export default async function DraftPreviewLayout({
         copy={copy}
         showBreadcrumbs={appearance.internalPages.breadcrumbs}
         readingRail={appearance.internalPages.readingRail}
-        pageOverride={preview.page}
+        pageOverride={preview.page === "home" ? "home" : "about"}
         pathnameOverride={publicPath}
       >
         {children}

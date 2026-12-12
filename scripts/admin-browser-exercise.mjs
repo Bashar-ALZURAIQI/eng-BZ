@@ -533,6 +533,10 @@ export async function exerciseAdminBrowser({
     await portraitForm.getByLabel("Homepage", { exact: true }).uncheck();
     await portraitForm.getByLabel("About", { exact: true }).check();
     await portraitForm
+      .getByLabel("Professional profile", { exact: true })
+      .check();
+    await portraitForm.getByLabel("Academic profile", { exact: true }).check();
+    await portraitForm
       .getByRole("button", { name: "Save as draft", exact: true })
       .click();
     await expect(page).toHaveURL(new RegExp(`${root}/portrait\\?revision=`));
@@ -551,6 +555,14 @@ export async function exerciseAdminBrowser({
     await page.goto(`${origin}/owner-preview/en/about/${portraitDraftId}`);
     await expect(page.locator("main.page .portrait")).toHaveCount(1);
     await screenshot(page, "portrait-draft-about");
+    for (const audience of ["professional", "academic"]) {
+      await independent.goto(`${origin}/tr/${audience}`);
+      await expect(independent.locator("main.page .portrait")).toHaveCount(0);
+      await page.goto(
+        `${origin}/owner-preview/tr/${audience}/${portraitDraftId}`,
+      );
+      await expect(page.locator("main.page .portrait")).toHaveCount(1);
+    }
 
     await page.goto(`${root}/portrait?revision=${portraitDraftId}`);
     await page
@@ -570,6 +582,10 @@ export async function exerciseAdminBrowser({
     await independent.goto(`${origin}/en/about`);
     await expect(independent.locator("main.page .portrait")).toHaveCount(1);
     await screenshot(independent, "portrait-after-about");
+    for (const audience of ["professional", "academic"]) {
+      await independent.goto(`${origin}/ar/${audience}`);
+      await expect(independent.locator("main.page .portrait")).toHaveCount(1);
+    }
 
     const restorePortrait = page.locator("details").filter({
       has: page.locator(`input[name="source"][value="${portraitBaselineId}"]`),
@@ -603,6 +619,10 @@ export async function exerciseAdminBrowser({
     await independent.goto(`${origin}/en/about`);
     await expect(independent.locator("main.page .portrait")).toHaveCount(0);
     await screenshot(independent, "portrait-restored-phase033");
+    for (const audience of ["professional", "academic"]) {
+      await independent.goto(`${origin}/ar/${audience}`);
+      await expect(independent.locator("main.page .portrait")).toHaveCount(0);
+    }
   } finally {
     await appearanceVisitor.close();
   }

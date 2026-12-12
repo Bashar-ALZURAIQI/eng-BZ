@@ -1,4 +1,5 @@
 import { AboutPageContent } from "../../../../../../components/public/about-page";
+import { AudiencePage } from "../../../../../../components/public/audience-page";
 import { HomePageContent } from "../../../../../../components/public/home-page";
 import { loadDraftAppearancePreview } from "../../../../../../lib/admin/preview";
 import { loadPublishedSeo } from "../../../../../../lib/supabase/publication";
@@ -13,6 +14,15 @@ export default async function DraftPublicPage({
 }) {
   const { locale: localeInput, page, revision } = await params;
   const preview = await loadDraftAppearancePreview(localeInput, page, revision);
+  if (preview.page === "professional" || preview.page === "academic")
+    return (
+      <AudiencePage
+        locale={preview.locale}
+        audience={preview.page}
+        appearance={preview.appearance}
+        ownerPreview
+      />
+    );
   if (preview.page === "about")
     return (
       <AboutPageContent

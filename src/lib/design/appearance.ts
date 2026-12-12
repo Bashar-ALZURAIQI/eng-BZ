@@ -335,7 +335,7 @@ export const appearanceConfigSchema = z
           "Removed-background blending requires an approved derivative with its background removed.",
       });
     }
-    for (const page of ["professional", "academic", "card", "cv"] as const) {
+    for (const page of ["card", "cv"] as const) {
       if (config.portrait.pages[page]) {
         context.addIssue({
           code: "custom",
@@ -444,10 +444,11 @@ export type PortraitConfig = z.infer<typeof portraitConfigSchema>;
 
 export function appearancePortraitVisible(
   portrait: PortraitConfig | null | undefined,
-  page: "home" | "about",
+  page: "home" | "about" | "professional" | "academic",
 ) {
   if (!portrait || portrait.placement === "hidden" || !portrait.pages[page])
     return false;
+  if (page === "professional" || page === "academic") return true;
   return page === "home"
     ? portrait.placement === "hero"
     : portrait.placement === "about";

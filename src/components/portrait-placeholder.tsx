@@ -11,7 +11,7 @@ export function PortraitPlaceholder({
   motion,
   enabled,
 }: {
-  page?: Extract<PortraitPage, "home" | "about">;
+  page?: Extract<PortraitPage, "home" | "about" | "professional" | "academic">;
   monogram?: string;
   motion?: MotionPreset;
   enabled?: boolean;
@@ -21,7 +21,7 @@ export function PortraitPlaceholder({
       ? defaultPortraitPresentation
       : {
           ...defaultPortraitPresentation,
-          pages: { ...defaultPortraitPresentation.pages, about: true },
+          pages: { ...defaultPortraitPresentation.pages, [page]: true },
         };
   return (
     <PortraitStage

@@ -775,7 +775,7 @@ export function StudioField({
         )}
       </p>
     );
-  if (/^portrait\.pages\.(professional|academic|card|cv)$/.test(key))
+  if (/^portrait\.pages\.(card|cv)$/.test(key))
     return (
       <p className="admin-note">
         <strong>{label}</strong>{" "}

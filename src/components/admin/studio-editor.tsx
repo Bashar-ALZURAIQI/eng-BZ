@@ -13,6 +13,7 @@ import {
 import { defaultSeoConfig, validateSeoConfig } from "../../lib/seo/seo";
 import { appearanceMotion } from "../../lib/design/appearance-motion";
 import type { AdminReferences } from "../../lib/admin/editorial";
+import { portfolioTitles } from "../../lib/content/portfolio";
 import { adminHref, phrase } from "../../lib/admin/labels";
 import {
   asObject,
@@ -262,26 +263,30 @@ export function StudioEditor({
             selected.status === "draft" &&
             selected.id !== data.live.id && (
               <div className="admin-inline">
-                {(["home", "about"] as const).map((page) => (
-                  <a
-                    className="ui-button ui-button--outline"
-                    href={`/owner-preview/${previewLocale}/${page}/${selected.id}`}
-                    key={page}
-                    rel="noopener"
-                    target="_blank"
-                  >
-                    {phrase(
-                      locale,
-                      `Open full-page ${page === "home" ? "Home" : "About"} preview`,
-                      page === "home"
-                        ? "فتح معاينة الرئيسية كاملة"
-                        : "فتح معاينة «نبذة» كاملة",
-                      page === "home"
-                        ? "Tam sayfa ana sayfa önizlemesini aç"
-                        : "Tam sayfa hakkında önizlemesini aç",
-                    )}
-                  </a>
-                ))}
+                {(["home", "about", "professional", "academic"] as const).map(
+                  (page) => (
+                    <a
+                      className="ui-button ui-button--outline"
+                      href={`/owner-preview/${previewLocale}/${page}/${selected.id}`}
+                      key={page}
+                      rel="noopener"
+                      target="_blank"
+                    >
+                      {page === "professional" || page === "academic"
+                        ? portfolioTitles[page][locale]
+                        : phrase(
+                            locale,
+                            `Open full-page ${page === "home" ? "Home" : "About"} preview`,
+                            page === "home"
+                              ? "فتح معاينة الرئيسية كاملة"
+                              : "فتح معاينة «نبذة» كاملة",
+                            page === "home"
+                              ? "Tam sayfa ana sayfa önizlemesini aç"
+                              : "Tam sayfa hakkında önizlemesini aç",
+                          )}
+                    </a>
+                  ),
+                )}
               </div>
             )}
           <div className="admin-field-grid">

@@ -7,7 +7,7 @@ import { isLocale } from "../locales";
 import { adminRead } from "./data";
 import { studioVersions, validateStudio } from "./studio";
 
-const previewPage = z.enum(["home", "about"]);
+const previewPage = z.enum(["home", "about", "professional", "academic"]);
 const revisionId = z.uuid();
 
 export const loadDraftAppearancePreview = cache(
