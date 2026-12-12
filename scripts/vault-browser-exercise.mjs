@@ -676,7 +676,9 @@ async function exerciseDocumentRendition({
         await page.getByLabel(summary, { exact: true }).fill(text);
       }
       await page.getByText("Shared fields", { exact: true }).click();
-      await page.getByLabel("Approved public email").fill("portfolio-fixture@example.invalid");
+      await page
+        .getByLabel("Approved public email")
+        .fill("portfolio-fixture@example.invalid");
       await page
         .getByLabel("Visibility on publication")
         .selectOption("public_view_only");
