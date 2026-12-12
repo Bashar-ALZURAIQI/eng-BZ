@@ -260,6 +260,9 @@ export async function exerciseAdminBrowser({
     await expect(
       page.getByRole("listitem").filter({ hasText: /^(EN|AR|TR) Reviewed$/ }),
     ).toHaveCount(3);
+    await expect(page.getByText(/^Current revision \d+ · Live$/)).toBeVisible();
+    await expect(page.getByText(/No source reference entered/)).toBeVisible();
+    await expect(page.getByText("Academic profile Not selected")).toBeVisible();
     await page.goto(researchEditor);
     await page
       .getByRole("button", { name: "Withdraw from publication" })

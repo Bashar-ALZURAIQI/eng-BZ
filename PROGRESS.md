@@ -2,6 +2,9 @@
 
 ## Phase 09 — Professional and academic portfolio
 
+- Recovery increment `1f325bd` is on canonical main. Native and hosted migration parity is 52, with 62 RLS tables, 93 validated foreign keys, 32 security-invoker views and five private buckets. The hosted synthetic exercise and cleanup passed. Clean-state Advisors reported Security 0, Health 0 and one grouped Performance warning. Local unit tests passed 84/84, and database, Admin and Vault SQL replays passed.
+
+- A separate native Chromium portrait exercise verified each audience in isolation, localized Arabic and Turkish alternative text, desktop and mobile focal points, cropping, withdrawal, restoration and continued exclusion of originals.
 - Recovery verified canonical main at `d48b934` and [successful Quality run 48989807443](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48989807443). Nine unpublished files were preserved in a restricted SHA-256-verified snapshot. The native ledger had gallery categories at migration 51. The credential identifier migration 52 passed a scoped dry-run and applied locally. SQL replay verified that identifiers remain private by default and appear after explicit review and opt-in. Lint and type checking passed.
 
 - Native Chromium exercised a generated WebP derivative for both audience routes in Arabic protected preview and Turkish public rendering. Restoring the baseline removed the derivative from both audience routes and blocked its public endpoint. The original stayed private throughout. The Gallery category selector supports EN/AR/TR. Populated Gallery browser verification and separate audience portrait visibility remain acceptance work.

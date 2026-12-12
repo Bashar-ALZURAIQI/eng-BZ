@@ -11,6 +11,10 @@ import {
   rowLabel,
 } from "../../../../../../lib/admin/labels";
 import { ownerLocale } from "../../../../../../lib/owner/pages";
+import { portfolioTitles } from "../../../../../../lib/content/portfolio";
+
+const audiences = ["professional", "academic"] as const;
+const audienceState = z.object({ records: z.array(z.uuid()).nullable() });
 
 export default async function PortfolioInventory({
   params,
@@ -29,7 +33,7 @@ export default async function PortfolioInventory({
     typeof input.page === "string" && /^\d{1,3}$/.test(input.page)
       ? Math.max(1, Number(input.page))
       : 1;
-  const [listResult, recordResult] = await Promise.all([
+  const [listResult, recordResult, audienceResults] = await Promise.all([
     client.rpc("admin_records", {
       p_locale: locale,
       p_query: "",
@@ -39,11 +43,40 @@ export default async function PortfolioInventory({
       p_offset: (page - 1) * 20,
     }),
     id.success ? client.rpc("admin_record", { p_id: id.data }) : null,
+    id.success
+      ? Promise.all(
+          audiences.map(async (audience) => ({
+            audience,
+            state: audienceState.safeParse(
+              (
+                await client.rpc("portfolio_audience_state", {
+                  p_audience: audience,
+                  p_locale: locale,
+                })
+              ).data,
+            ),
+          })),
+        )
+      : [],
   ]);
   const list = adminRecordList.safeParse(listResult.data);
   const record = adminRecordSchema.safeParse(recordResult?.data);
   const root = adminHref(locale, "portfolio/inventory");
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
+  const fields = record.success ? record.data.metadata.fields : {};
+  const sources = [
+    ...new Set(
+      [
+        fields.verification_url,
+        fields.canonical_url,
+        fields.url,
+        fields.doi,
+      ].filter(
+        (source): source is string =>
+          typeof source === "string" && !!source.trim(),
+      ),
+    ),
+  ];
   return (
     <>
       <header className="admin-heading">
@@ -146,6 +179,17 @@ export default async function PortfolioInventory({
               <bdi>{record.data.item.status}</bdi>
             </li>
             <li>
+              {t("Current revision", "الإصدار الحالي", "Mevcut sürüm")}{" "}
+              {record.data.revision} ·{" "}
+              {record.data.revision === record.data.live
+                ? t("Live", "منشور", "Yayında")
+                : t(
+                    "Unpublished changes",
+                    "تغييرات غير منشورة",
+                    "Yayımlanmamış değişiklikler",
+                  )}
+            </li>
+            <li>
               {t("Attachments", "المرفقات", "Ekler")}{" "}
               {record.data.metadata.attachments?.length ?? 0}
             </li>
@@ -155,6 +199,38 @@ export default async function PortfolioInventory({
                 {String(record.data.metadata.fields.verification ?? "—")}
               </bdi>
             </li>
+            <li>
+              {t("Recorded sources", "المصادر المسجلة", "Kayıtlı kaynaklar")}{" "}
+              {sources.length > 0 ? (
+                <ul>
+                  {sources.map((source) => (
+                    <li key={source}>
+                      <bdi>{source}</bdi>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                t(
+                  "No source reference entered",
+                  "لم يُدخل مرجع مصدر",
+                  "Kaynak referansı girilmedi",
+                )
+              )}
+            </li>
+            {audienceResults.map(({ audience, state }) => (
+              <li key={audience}>
+                {portfolioTitles[audience][locale]}{" "}
+                {!state.success
+                  ? t(
+                      "Selection unavailable",
+                      "التحديد غير متاح",
+                      "Seçim kullanılamıyor",
+                    )
+                  : state.data.records?.includes(record.data.item.id)
+                    ? t("Selected", "مُختار", "Seçili")
+                    : t("Not selected", "غير مختار", "Seçili değil")}
+              </li>
+            ))}
           </ul>
           <a
             className="ui-link"

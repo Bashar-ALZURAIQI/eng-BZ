@@ -627,6 +627,7 @@ async function exerciseGeneratedPortrait({
     await expect
       .poll(() => element.evaluate((img) => img.naturalWidth))
       .toBeGreaterThan(0);
+    return element;
   };
   const assertPublicStatus = async (expected) => {
     assert.equal(
@@ -638,7 +639,7 @@ async function exerciseGeneratedPortrait({
       404,
     );
   };
-  const draft = async (placement, location) => {
+  const draft = async (placement, location, audience) => {
     await page.goto(root);
     const form = page
       .locator("form")
@@ -655,9 +656,25 @@ async function exerciseGeneratedPortrait({
     await form
       .getByLabel(location === "home" ? "Homepage" : "About", { exact: true })
       .check();
-    if (process.env.ENG_BZ_TEST_PORTFOLIO === "true" && location === "home") {
-      await form.getByLabel("Professional profile", { exact: true }).check();
-      await form.getByLabel("Academic profile", { exact: true }).check();
+    if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
+      await form
+        .getByLabel("Professional profile", { exact: true })
+        .setChecked(audience === "professional");
+      await form
+        .getByLabel("Academic profile", { exact: true })
+        .setChecked(audience === "academic");
+      if (audience) {
+        for (const [field, value] of Object.entries({
+          "crop-x": "0",
+          "crop-y": "0",
+          "crop-width": "80",
+          "crop-height": "100",
+          "desktop-focalPoint-x": "36",
+          "mobile-focalPoint-x": "64",
+        })) {
+          await form.locator(`#studio-field-portrait-${field}`).fill(value);
+        }
+      }
     }
     for (const [language, label] of Object.entries({
       en: "Synthetic portrait",
@@ -694,47 +711,62 @@ async function exerciseGeneratedPortrait({
     await expect(live).not.toHaveValue(previous);
   };
 
-  try {
-    const homeDraft = await draft("hero", "home");
-    if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
-      for (const audience of ["professional", "academic"]) {
-        await image(
-          page,
-          `${origin}/owner-preview/ar/${audience}/${homeDraft}`,
-          privatePath,
-        );
-        await publicPage.goto(`${origin}/ar/${audience}`);
-        await expect(
-          publicPage.locator(`img[src="${publicPath}"]`),
-        ).toHaveCount(0);
-      }
-    }
-    await draft("about", "about");
-    await assertPublicStatus(404);
-
-    await page.goto(`${root}?revision=${homeDraft}`);
+  const publish = async (revision) => {
+    await page.goto(`${root}?revision=${revision}`);
     await page
       .getByRole("button", { name: "Publish this draft", exact: true })
       .click();
     await expect(page).toHaveURL(root);
-    await assertPublicStatus(200);
-    await image(publicPage, `${origin}/en`, publicPath);
+  };
+
+  const hide = async (audience) => {
+    await publicPage.goto(`${origin}/tr/${audience}`);
+    await expect(publicPage.locator(`img[src="${publicPath}"]`)).toHaveCount(0);
+  };
+
+  try {
     if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
       for (const audience of ["professional", "academic"]) {
-        await image(publicPage, `${origin}/tr/${audience}`, publicPath);
+        const other = audience === "professional" ? "academic" : "professional";
+        const revision = await draft("hero", "home", audience);
+        const preview = await image(
+          page,
+          `${origin}/owner-preview/ar/${audience}/${revision}`,
+          privatePath,
+        );
+        await expect(preview).toHaveAttribute("alt", "صورة اختبارية");
+        await hide(audience);
+        await publish(revision);
+        await assertPublicStatus(200);
+        await hide(other);
+        const url = `${origin}/tr/${audience}`;
+        await publicPage.setViewportSize({ width: 1200, height: 900 });
+        const portrait = await image(publicPage, url, publicPath);
+        await expect(portrait).toHaveAttribute("alt", "Deneme portresi");
+        await expect(portrait).toHaveCSS("object-position", /^36% /);
+        await expect(portrait).toHaveCSS("clip-path", /20%/);
+        await publicPage.setViewportSize({ width: 390, height: 844 });
+        await expect(portrait).toHaveCSS("object-position", /^64% /);
+        await restore(baseline.revision_id);
+        await assertPublicStatus(404);
+        await hide(audience);
+        await restore(revision);
+        await image(publicPage, url, publicPath);
+        await hide(other);
+        await restore(baseline.revision_id);
+        await assertPublicStatus(404);
       }
     }
+    const homeDraft = await draft("hero", "home");
+    await draft("about", "about");
+    await assertPublicStatus(404);
+
+    await publish(homeDraft);
+    await assertPublicStatus(200);
+    await image(publicPage, `${origin}/en`, publicPath);
 
     await restore(baseline.revision_id);
     await assertPublicStatus(404);
-    if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
-      for (const audience of ["professional", "academic"]) {
-        await publicPage.goto(`${origin}/tr/${audience}`);
-        await expect(
-          publicPage.locator(`img[src="${publicPath}"]`),
-        ).toHaveCount(0);
-      }
-    }
     await restore(homeDraft);
     await assertPublicStatus(200);
     await image(publicPage, `${origin}/en`, publicPath);
