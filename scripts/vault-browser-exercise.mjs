@@ -655,6 +655,10 @@ async function exerciseGeneratedPortrait({
     await form
       .getByLabel(location === "home" ? "Homepage" : "About", { exact: true })
       .check();
+    if (process.env.ENG_BZ_TEST_PORTFOLIO === "true" && location === "home") {
+      await form.getByLabel("Professional profile", { exact: true }).check();
+      await form.getByLabel("Academic profile", { exact: true }).check();
+    }
     for (const [language, label] of Object.entries({
       en: "Synthetic portrait",
       ar: "صورة اختبارية",
@@ -692,6 +696,19 @@ async function exerciseGeneratedPortrait({
 
   try {
     const homeDraft = await draft("hero", "home");
+    if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
+      for (const audience of ["professional", "academic"]) {
+        await image(
+          page,
+          `${origin}/owner-preview/ar/${audience}/${homeDraft}`,
+          privatePath,
+        );
+        await publicPage.goto(`${origin}/ar/${audience}`);
+        await expect(
+          publicPage.locator(`img[src="${publicPath}"]`),
+        ).toHaveCount(0);
+      }
+    }
     await draft("about", "about");
     await assertPublicStatus(404);
 
@@ -702,9 +719,22 @@ async function exerciseGeneratedPortrait({
     await expect(page).toHaveURL(root);
     await assertPublicStatus(200);
     await image(publicPage, `${origin}/en`, publicPath);
+    if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
+      for (const audience of ["professional", "academic"]) {
+        await image(publicPage, `${origin}/tr/${audience}`, publicPath);
+      }
+    }
 
     await restore(baseline.revision_id);
     await assertPublicStatus(404);
+    if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
+      for (const audience of ["professional", "academic"]) {
+        await publicPage.goto(`${origin}/tr/${audience}`);
+        await expect(
+          publicPage.locator(`img[src="${publicPath}"]`),
+        ).toHaveCount(0);
+      }
+    }
     await restore(homeDraft);
     await assertPublicStatus(200);
     await image(publicPage, `${origin}/en`, publicPath);

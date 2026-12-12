@@ -745,6 +745,7 @@ export type Database = {
           verification_url: string | null;
           verification: Database["app"]["Enums"]["verification_state"];
           sort_order: number;
+          identifier_public: boolean;
         };
         Insert: {
           content_item_id: string;
@@ -756,6 +757,7 @@ export type Database = {
           verification_url?: string | null;
           verification?: Database["app"]["Enums"]["verification_state"];
           sort_order?: number;
+          identifier_public?: boolean;
         };
         Update: {
           content_item_id: string;
@@ -767,6 +769,7 @@ export type Database = {
           verification_url?: string | null;
           verification?: Database["app"]["Enums"]["verification_state"];
           sort_order?: number;
+          identifier_public?: boolean;
         };
         Relationships: [
           {
@@ -1286,6 +1289,7 @@ export type Database = {
           captured_at: string | null;
           location: string | null;
           sort_order: number;
+          category: string | null;
         };
         Insert: {
           content_item_id: string;
@@ -1293,6 +1297,7 @@ export type Database = {
           captured_at?: string | null;
           location?: string | null;
           sort_order?: number;
+          category?: string | null;
         };
         Update: {
           content_item_id: string;
@@ -1300,6 +1305,7 @@ export type Database = {
           captured_at?: string | null;
           location?: string | null;
           sort_order?: number;
+          category?: string | null;
         };
         Relationships: [
           {
@@ -3761,6 +3767,7 @@ export type Database = {
           captured_at: string | null;
           location: string | null;
           sort_order: number | null;
+          category: string | null;
         };
         Relationships: [];
       };

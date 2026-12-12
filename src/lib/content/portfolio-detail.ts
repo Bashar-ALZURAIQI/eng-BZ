@@ -35,7 +35,7 @@ export const loadPortfolioDetail = cache(
         const { data: fields } = await client
           .from("public_credentials")
           .select(
-            "category,issuer,issued_at,expires_at,verification,verification_url",
+            "category,issuer,issued_at,expires_at,credential_id,verification,verification_url",
           )
           .eq("id", id)
           .eq("locale", locale)

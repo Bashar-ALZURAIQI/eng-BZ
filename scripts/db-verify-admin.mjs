@@ -405,6 +405,52 @@ try {
     manual.title,
   );
   assert.equal((await readCv()).versions[0].snapshot.records[0].cvManual, true);
+  const credential = randomUUID();
+  await edit("create", credential, epoch, {
+    id: credential,
+    kind: "credential",
+    slug: "portfolio-credential-identifier",
+  });
+  const credentialTranslations = Object.fromEntries(
+    Object.entries(draft).map(([language, text]) => [
+      language,
+      { ...text, title: `Synthetic credential ${language}` },
+    ]),
+  );
+  for (const optIn of [false, true]) {
+    await edit("save", credential, (await read(credential)).item.updated_at, {
+      metadata: {
+        ...metadata,
+        fields: {
+          category: "training",
+          issuer: "Synthetic issuer",
+          credential_id: "EXAMPLE-001",
+          identifier_public: optIn,
+        },
+      },
+      translations: credentialTranslations,
+    });
+    for (const locale of ["en", "ar", "tr"]) {
+      const pending = await read(credential);
+      await edit("review", credential, pending.item.updated_at, {
+        locale,
+        revision: pending.revision,
+      });
+    }
+    const readyCredential = await read(credential);
+    await edit("publish", credential, readyCredential.item.updated_at, {
+      revision: readyCredential.revision,
+    });
+    await as("anon");
+    assert.equal(
+      await one(
+        "select credential_id result from public.public_credentials where id=$1 and locale='tr'",
+        [credential],
+      ),
+      optIn ? "EXAMPLE-001" : null,
+    );
+    await as("authenticated", user, "aal2");
+  }
   const changedSource = structuredClone(draft);
   changedSource.en.title = "Changed canonical project name";
   await edit("save", cvRecord, (await read(cvRecord)).item.updated_at, {

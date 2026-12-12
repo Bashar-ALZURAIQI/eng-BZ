@@ -71,6 +71,10 @@ export async function PortfolioDetail({
     [t("Issued", "تاريخ الإصدار", "Veriliş"), credential?.issued_at],
     [t("Expires", "تاريخ الانتهاء", "Bitiş"), credential?.expires_at],
     [
+      t("Credential identifier", "معرّف الاعتماد", "Belge kimliği"),
+      credential?.credential_id,
+    ],
+    [
       t("Research state", "حالة البحث", "Araştırma durumu"),
       research?.maturity && maturity[research.maturity],
     ],

@@ -391,6 +391,13 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
       "Belge numarası",
     ),
     field(
+      "identifier_public",
+      "Publish credential number",
+      "نشر رقم الاعتماد",
+      "Belge numarasını yayımla",
+      { type: "flag" },
+    ),
+    field(
       "verification_url",
       "Verification or source URL",
       "رابط التحقق أو المصدر",
@@ -445,6 +452,9 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     verification,
   ],
   gallery: [
+    field("category", "Gallery category", "فئة المعرض", "Galeri kategorisi", {
+      options: ["projects", "research", "events", "awards", "community"],
+    }),
     field(
       "media_asset_id",
       "Approved image",
