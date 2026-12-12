@@ -53,5 +53,6 @@ server-attested finalization in the isolated native environment. Native Auth
 and Storage verified generated portrait renditions, revision-bound attachments
 and withdrawal. Native verification covers restricted WebP and PDF delivery,
 prepared PDF renditions, archive and restore, dependency-aware deletion, and
-orphan reconciliation across the five buckets. Hosted verification and
-owner acceptance are recorded in [PROGRESS.md](PROGRESS.md).
+orphan reconciliation across the five buckets. Native and hosted migration
+histories match at 41. Phase 07 is ready for owner acceptance. See the
+[Arabic owner handover](docs/PHASE_07_OWNER_AR.md) and [verification record](PROGRESS.md).

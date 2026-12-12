@@ -283,6 +283,7 @@ try {
       context,
       origin: browserOrigin,
       ownerId: owner.id,
+      freshCode: nextPrimaryCode,
       screenshot,
       service,
       sql,

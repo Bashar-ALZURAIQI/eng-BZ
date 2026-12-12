@@ -10,6 +10,7 @@ export async function exerciseVaultUpload({
   context,
   origin,
   ownerId,
+  freshCode,
   screenshot,
   service,
   sql,
@@ -305,6 +306,89 @@ export async function exerciseVaultUpload({
     service,
     sql,
   });
+  await exercisePermanentDeletion({
+    page,
+    context,
+    origin,
+    ownerId,
+    service,
+    sql,
+    freshCode,
+  });
+}
+
+async function exercisePermanentDeletion({
+  page,
+  context,
+  origin,
+  ownerId,
+  service,
+  sql,
+  freshCode,
+}) {
+  const id = randomUUID();
+  const bucket = "eng-bz-originals";
+  const path = `${ownerId}/${id}.pdf`;
+  const vault = `${origin}/en/owner/admin/vault`;
+  try {
+    const upload = await context.request.post(`${origin}/api/owner/vault`, {
+      headers: {
+        origin,
+        "sec-fetch-site": "same-origin",
+        "x-vault-upload-id": id,
+      },
+      multipart: {
+        kind: "document",
+        file: {
+          name: "synthetic-deletion.pdf",
+          mimeType: "application/pdf",
+          buffer: Buffer.from("%PDF-1.7\n%Synthetic deletion\n%%EOF\n"),
+        },
+      },
+    });
+    assert.equal(upload.status(), 201);
+    await page.goto(`${vault}/${id}`);
+    await page
+      .getByRole("button", { name: "Archive file", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Restore archived file" }),
+    ).toBeVisible();
+    await page
+      .locator("summary")
+      .filter({ hasText: "Permanently delete file" })
+      .click();
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByLabel("New authenticator code").fill(await freshCode());
+    await page
+      .getByRole("button", { name: "Permanently delete file", exact: true })
+      .click();
+    await expect(page).toHaveURL(vault);
+    assert.equal(
+      sql(`select count(*) from app.media_asset where id='${id}';`),
+      "0",
+    );
+    assert.equal(
+      sql(
+        `select count(*) from storage.objects where bucket_id='${bucket}' and name='${path}';`,
+      ),
+      "0",
+    );
+    assert.equal(
+      sql(
+        `select count(*) from app.audit_event where entity_id='${id}' and action in ('vault.delete.stage','vault.delete.finish');`,
+      ),
+      "2",
+    );
+  } finally {
+    await service.storage.from(bucket).remove([path]);
+    sql(
+      `delete from app.audit_event where entity_id='${id}'; delete from app.media_asset where id='${id}';`,
+    );
+  }
+  console.log(
+    "Chromium verified fresh MFA, staged deletion, audited completion and synthetic Storage cleanup.",
+  );
 }
 
 async function exerciseDocumentRendition({

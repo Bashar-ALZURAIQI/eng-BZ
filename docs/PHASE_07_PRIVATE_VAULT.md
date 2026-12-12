@@ -230,6 +230,10 @@ desired, an external scanner before publication.
    atomically.
 4. The server issues a short-lived signed URL or streams the approved
    rendition. Tokens and signed URLs are never logged or cached.
+   The hosted Storage fallback streams the exact object after validating the
+   live 30-second grant. It checks the grant again before responding. The
+   server-only Storage credential is reserved for this fallback and delivery
+   produces no signed URL for the recipient.
 5. Revocation blocks new redemptions and new signed URLs immediately;
    previously issued signed URLs remain valid until their expiry. Previously
    downloaded copies cannot be recalled.

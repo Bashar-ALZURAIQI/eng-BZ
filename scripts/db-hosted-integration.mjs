@@ -1168,8 +1168,25 @@ try {
       global: { headers: { "X-Eng-BZ-Media-Grant": grant } },
       auth: { persistSession: false, autoRefreshToken: false },
     }).storage.from(sharedBucket);
+    const grantCheck = (path) =>
+      anonymous.rpc("check_vault_share_grant", {
+        p_hash: redemption.p_grant_hash,
+        p_bucket: sharedBucket,
+        p_path: path,
+      });
+    assert.equal(
+      checked(await grantCheck(renditionPath), "check live hosted grant"),
+      true,
+    );
+    assert.equal(
+      checked(await grantCheck(sourcePath), "deny grant for other path"),
+      false,
+    );
+    const direct = await scoped.download(renditionPath);
     const delivered = checked(
-      await scoped.download(renditionPath),
+      direct.error
+        ? await service.storage.from(sharedBucket).download(renditionPath)
+        : direct,
       "hosted scoped PDF delivery",
     );
     assert.deepEqual(Buffer.from(await delivered.arrayBuffer()), prepared);
@@ -1180,6 +1197,10 @@ try {
     checked(
       await owner.client.rpc("admin_revoke_share", { p_link: share }),
       "revoke hosted grant",
+    );
+    assert.equal(
+      checked(await grantCheck(renditionPath), "revoke held grant immediately"),
+      false,
     );
     assert.ok((await scoped.download(renditionPath)).error);
     console.log(

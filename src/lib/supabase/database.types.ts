@@ -2897,6 +2897,14 @@ export type Database = {
         };
         Returns: unknown;
       };
+      check_vault_share_grant: {
+        Args: {
+          p_hash: string;
+          p_bucket: string;
+          p_path: string;
+        };
+        Returns: boolean;
+      };
       create_appearance_draft: {
         Args: {
           p_preset_id: string;
@@ -4034,6 +4042,14 @@ export type Database = {
           p_id: string;
         };
         Returns: string;
+      };
+      check_vault_share_grant: {
+        Args: {
+          p_hash: string;
+          p_bucket: string;
+          p_path: string;
+        };
+        Returns: boolean;
       };
       owner_security_activity: {
         Args: {

@@ -189,6 +189,99 @@ console.log(
 );
 
 const run = randomUUID();
+const originalPublications = JSON.parse(
+  sql(
+    "native publication baseline",
+    `
+  select json_build_object(
+    'appearance',(select to_jsonb(p) from app.appearance_publication p where id=1),
+    'seo',(select to_jsonb(p) from app.seo_publication p where id=1)
+  );`,
+  ),
+);
+const testLogins = [];
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Disposal runs when the suite exits.
+await using nativeFixtures = {
+  async [Symbol.asyncDispose]() {
+    if (!testLogins.length) return;
+    const authIds = testLogins.map((id) => `'${id}'`).join(",");
+    const paths = `'${run}',${authIds}`;
+    const objects = JSON.parse(
+      sql(
+        "scoped native fixture objects",
+        `
+      select coalesce(json_agg(json_build_object('bucket',bucket_id,'path',name)),'[]'::json)
+      from storage.objects where split_part(name,'/',1) in (${paths})
+        and bucket_id in ('eng-bz-originals','eng-bz-portraits','eng-bz-public-media','eng-bz-shared-documents','eng-bz-private-exports');
+    `,
+      ),
+    );
+    for (const bucket of new Set(objects.map((entry) => entry.bucket))) {
+      checked(
+        await service.storage
+          .from(bucket)
+          .remove(
+            objects
+              .filter((entry) => entry.bucket === bucket)
+              .map((entry) => entry.path),
+          ),
+        "remove exact native fixture objects",
+      );
+    }
+    const restore = (kind) => {
+      const {
+        revision_id: id,
+        published_by: actor,
+        published_at: at,
+      } = originalPublications[kind];
+      assert.match(id, /^[0-9a-f-]{36}$/);
+      if (actor) assert.match(actor, /^[0-9a-f-]{36}$/);
+      if (at) assert.match(at, /^[\dT:.+Z-]+$/);
+      return `update app.${kind}_revision set status='published' where id='${id}';
+        update app.${kind}_publication set revision_id='${id}',published_by=${actor ? `'${actor}'` : "null"},
+        published_at=${at ? `'${at}'` : "null"} where id=1;`;
+    };
+    sql(
+      "remove exact native suite fixtures",
+      `begin;
+      create temp table fixture_accounts on commit drop as select id from app.owner_account
+        where auth_user_id in (${authIds}) and display_name='Synthetic owner';
+      create temp table fixture_items on commit drop as select id from app.content_item
+        where slug in ('integration-${run}','integration-${run}-private','phase06-project-${run}','phase06-credential-${run}','synthetic-pdf-${run}');
+      create temp table fixture_assets on commit drop as select id from app.media_asset
+        where split_part(object_path,'/',1) in (${paths});
+      ${restore("appearance")}
+      ${restore("seo")}
+      update app.site_setting set updated_by=null where updated_by in (select id from fixture_accounts);
+      delete from app.audit_event where actor_account_id in (select id from fixture_accounts);
+      delete from app.content_publication where content_item_id in (select id from fixture_items);
+      delete from app.content_version where content_item_id in (select id from fixture_items);
+      delete from app.content_item where id in (select id from fixture_items);
+      delete from app.portrait_revision where created_by in (select id from fixture_accounts);
+      delete from app.appearance_revision where created_by in (select id from fixture_accounts);
+      delete from app.seo_revision where created_by in (select id from fixture_accounts);
+      delete from app.share_link where document_id in (select id from app.document where media_asset_id in (select id from fixture_assets));
+      delete from app.document where media_asset_id in (select id from fixture_assets);
+      delete from app.media_asset where id in (select id from fixture_assets);
+      delete from app.owner_account where id in (select id from fixture_accounts);
+      delete from auth.users where id in (${authIds});
+      commit;`,
+    );
+    assert.equal(
+      sql(
+        "verify exact native cleanup",
+        `select
+      (select count(*) from auth.users where id in (${authIds})) +
+      (select count(*) from storage.objects where split_part(name,'/',1) in (${paths})) +
+      (select count(*) from app.media_asset where split_part(object_path,'/',1) in (${paths}));`,
+      ),
+      "0",
+    );
+    console.log(
+      "Native suite Auth, Vault metadata and Storage fixtures cleaned.",
+    );
+  },
+};
 async function createActor(name) {
   const email = `${name}-${run}@example.com`;
   const password = randomBytes(32).toString("base64url");
@@ -200,6 +293,8 @@ async function createActor(name) {
     }),
     "create synthetic Auth user",
   );
+  assert.match(user.id, /^[a-f0-9-]{36}$/);
+  testLogins.push(user.id);
   const client = makeClient(anonKey);
   const session = checked(
     await client.auth.signInWithPassword({ email, password }),
