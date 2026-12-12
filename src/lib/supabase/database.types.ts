@@ -2581,6 +2581,7 @@ export type Database = {
           verification: Database["app"]["Enums"]["verification_state"];
           sort_order: number;
           organization_id: string | null;
+          public_city: string | null;
         };
         Insert: {
           content_item_id: string;
@@ -2593,6 +2594,7 @@ export type Database = {
           verification?: Database["app"]["Enums"]["verification_state"];
           sort_order?: number;
           organization_id?: string | null;
+          public_city?: string | null;
         };
         Update: {
           content_item_id: string;
@@ -2605,6 +2607,7 @@ export type Database = {
           verification?: Database["app"]["Enums"]["verification_state"];
           sort_order?: number;
           organization_id?: string | null;
+          public_city?: string | null;
         };
         Relationships: [
           {

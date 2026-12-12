@@ -18,7 +18,7 @@ export async function JourneyTimeline({
   const { data } = await client
     .from("public_journey")
     .select(
-      "id,title,summary,category,organization,start_year,end_year,ongoing",
+      "id,title,summary,category,organization,location,start_year,end_year,ongoing",
     )
     .eq("locale", locale)
     .order("start_year", { ascending: false, nullsFirst: false })
@@ -124,6 +124,11 @@ export async function JourneyTimeline({
                 <h2>{record.title}</h2>
                 <p>{record.summary}</p>
                 {record.organization && <p>{record.organization}</p>}
+                {record.location && (
+                  <p>
+                    <bdi>{record.location}</bdi>
+                  </p>
+                )}
                 <RelatedRecords
                   locale={locale}
                   records={related.filter(

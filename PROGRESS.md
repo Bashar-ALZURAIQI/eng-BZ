@@ -2,6 +2,7 @@
 
 ## Phase 09 — Professional and academic portfolio
 
+- Migration 54 removes legacy locations from the public Journey and Gallery projections. Journey accepts a separately reviewed city or region. Gallery returns an image reference only when the corresponding WebP attachment is eligible on the current record revision. Admin SQL verification passed with a synthetic private address and an independently approved city. The complete native database exercise passed at 54 with fixture cleanup.
 - `2b815ff` published the protected inventory fields and separate audience portrait verification. The earlier [Quality run 49008151309](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/49008151309) passed with 34 Chromium tests, one skipped, and zero npm audit vulnerabilities. See [Quality 49008897666](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/49008897666) for the readiness increment.
 
 - Migration 53 binds related records to the published source revision and resolves the target's current exact-locale public state. Skills, Journey and Gallery consume the same projection. Admin SQL replay verified draft isolation, de-duplication, exact Arabic and Turkish titles, and disappearance after target withdrawal.

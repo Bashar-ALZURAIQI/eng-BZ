@@ -316,6 +316,52 @@ try {
   );
   await as("authenticated", user, "aal2");
 
+  const milestone = randomUUID();
+  await edit("create", milestone, epoch, {
+    id: milestone,
+    kind: "journey",
+    slug: "portfolio-coarse-place",
+  });
+  for (const publicCity of [null, "İstanbul"]) {
+    await edit("save", milestone, (await read(milestone)).item.updated_at, {
+      metadata: {
+        ...metadata,
+        fields: {
+          category: "milestone",
+          location: "42 Synthetic Lane",
+          public_city: publicCity,
+          start_year: 2020,
+          end_year: 2022,
+        },
+      },
+      translations: draft,
+    });
+    for (const locale of ["en", "ar", "tr"]) {
+      const pending = await read(milestone);
+      await edit("review", milestone, pending.item.updated_at, {
+        locale,
+        revision: pending.revision,
+      });
+    }
+    const ready = await read(milestone);
+    await edit("publish", milestone, ready.item.updated_at, {
+      revision: ready.revision,
+    });
+    assert.equal(
+      (await read(milestone)).metadata.fields.location,
+      "42 Synthetic Lane",
+    );
+    await as("anon");
+    assert.equal(
+      await one(
+        "select location result from public.public_journey where id=$1 and locale='tr'",
+        [milestone],
+      ),
+      publicCity,
+    );
+    await as("authenticated", user, "aal2");
+  }
+
   const original = (await studio("appearance")).live;
   const candidate = structuredClone(appearance);
   candidate.layout.density = "compact";

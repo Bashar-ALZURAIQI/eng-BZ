@@ -205,6 +205,12 @@ const orgText = field(
   "Kuruluş adı",
 );
 const location = field("location", "Location", "الموقع", "Konum");
+const privateLocation = field(
+  "location",
+  "Private location",
+  "الموقع الخاص",
+  "Özel konum",
+);
 export const relatedSourceKinds = ["skill", "journey", "gallery"] as const;
 export const relatedTargetKinds = [
   "project",
@@ -452,6 +458,12 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
   ],
   journey: [
     relatedRecords,
+    field(
+      "public_city",
+      "Approved public city or region",
+      "المدينة أو المنطقة المعتمدة للنشر",
+      "Onaylı herkese açık şehir veya bölge",
+    ),
     field("category", "Category", "الفئة", "Kategori", {
       options: [
         "education",
@@ -467,7 +479,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     }),
     orgText,
     org,
-    location,
+    privateLocation,
     field("start_year", "Start year", "سنة البدء", "Başlangıç yılı", {
       type: "number",
     }),
@@ -492,7 +504,7 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     field("captured_at", "Capture date", "تاريخ الالتقاط", "Çekim tarihi", {
       type: "date",
     }),
-    location,
+    privateLocation,
   ],
 };
 
@@ -513,6 +525,11 @@ export function parseDomainFields(
       continue;
     }
     if (field.options && !field.options.includes(incoming)) return null;
+    if (
+      field.name === "public_city" &&
+      !/^\p{L}[\p{L}\p{M} .’'-]{0,79}$/u.test(incoming.trim())
+    )
+      return null;
     if (field.type === "related") {
       const ids = incoming.toLowerCase().split(",");
       if (ids.length > 20 || !ids.every((id) => z.uuid().safeParse(id).success))
