@@ -87,11 +87,11 @@ presented some Arabic words in visual order. A trial with the installed Noto
 Arabic font introduced spurious spaces within words in Poppler. The renderer
 retains Cairo and its verified visual shaping.
 
-A mixed-script A4 sample verified selectable `AISC 360`, `Bridge-01` and
-`12.5`. Poppler emitted `17-05-2024` for the source date
-`2024-05-17` in an RTL paragraph and moved the unit and punctuation within
-the extracted line. Those differences matter for automated ingestion even
-where the rendered page communicates the intended content.
+Explicit left-to-right isolation preserves ISO dates and Latin technical
+quantities inside Arabic paragraphs. The mixed-script sample rendered
+`2024-05-17` and `12.5 kN` in source order, and Poppler extracted both
+sequences along with `AISC 360` and `Bridge-01`. Some Arabic glyph sequences
+and the placement of sentence-ending punctuation still differ on extraction.
 
 | Increment | Deliverable                                        | Verification                                                         |
 | --------- | -------------------------------------------------- | -------------------------------------------------------------------- |

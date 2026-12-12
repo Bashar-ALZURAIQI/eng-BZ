@@ -2,6 +2,8 @@
 
 ## Phase 08 — Professional CV Studio
 
+- The mixed Arabic PDF probe exposed a visually reversed ISO date and quantity. Explicit LTR isolation fixed visual presentation and Poppler extraction of `2024-05-17` and `12.5 kN`. The reproducible evidence matrix includes this additional page. Some Arabic glyph sequences and sentence punctuation still differ by extractor.
+
 - Recovery verified `787ab18` on canonical main and preserved the sole unpublished test change. The authorized hosted dry-run and apply covered migrations 46–48. Native and hosted match at 48, with 60 RLS tables, 91 validated foreign keys, 32 security-invoker views and five private Storage buckets. Real hosted verification passed CV approval, attested private PDF registration, exact bytes, anonymous and unrelated denial, scoped restricted grants, opt-in verification, revocation and zero remaining synthetic records. Clean-state Security and Health each reported zero issues. Performance reported one grouped `multiple_permissive_policies` warning.
 - Final wording checks reject modifications to signs, decimals, currencies, date delimiters, contact data and technical identifiers. The provider contract passed with synthetic responses. No local Ollama inference was exercised because no installed executable was found.
 

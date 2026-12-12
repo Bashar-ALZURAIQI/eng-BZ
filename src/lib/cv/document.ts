@@ -125,6 +125,14 @@ function embeddedFonts() {
 }
 
 export async function renderCvHtml(data: CvDocument) {
+  const text = (value: string) => {
+    if (data.locale !== "ar") return escape(value);
+    // Keep ISO dates and Latin technical quantities together inside RTL text.
+    return escape(value).replace(
+      /\b(?:\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?[ \u00a0]+[A-Za-z]{1,8})\b/g,
+      (token) => `<bdi dir="ltr">${token}</bdi>`,
+    );
+  };
   const language = ["en", "ar", "tr"].indexOf(data.locale);
   const priority = data.sections?.length
     ? data.sections.filter(({ visible }) => visible).map(({ key }) => key)
@@ -143,7 +151,7 @@ export async function renderCvHtml(data: CvDocument) {
         `<section class="${escape(kind)}"><h2>${escape(label)}</h2>${rows
           .map(
             (item) =>
-              `<article><h3>${escape(item.title)}</h3><p>${escape((item.id && data.config.descriptions?.[item.id]) || item.summary)}</p></article>`,
+              `<article><h3>${text(item.title)}</h3><p>${text((item.id && data.config.descriptions?.[item.id]) || item.summary)}</p></article>`,
           )
           .join("")}</section>`,
       ];
@@ -167,10 +175,10 @@ header{padding-bottom:8pt;break-inside:avoid}article{margin-block:0 6pt;break-in
 .cv-photo{float:inline-end;width:24mm;height:29mm;object-fit:cover;margin-inline-start:8pt;border-radius:3pt}header::after{content:"";display:block;clear:both}
 @media screen{body{max-width:210mm;padding:16mm;margin:auto}}
 ${styleByTemplate[data.template]}</style></head><body>
-<header>${data.photo ? `<img class="cv-photo" src="${data.photo}" alt="">` : ""}<h1>${escape(data.name)}</h1><p>${escape(data.target)}</p>
-${data.config.position ? `<p>${escape(data.config.position)}</p>` : ""}
-${data.config.location ? `<p>${escape(data.config.location)}</p>` : ""}
+<header>${data.photo ? `<img class="cv-photo" src="${data.photo}" alt="">` : ""}<h1>${text(data.name)}</h1><p>${text(data.target)}</p>
+${data.config.position ? `<p>${text(data.config.position)}</p>` : ""}
+${data.config.location ? `<p>${text(data.config.location)}</p>` : ""}
 ${links.map(({ url, label }) => `<a href="${escape(url)}">${escape(label)}</a>`).join(" · ")}</header>
-${data.config.summary ? `<section><h2>${summary}</h2><p>${escape(data.config.summary)}</p></section>` : ""}
+${data.config.summary ? `<section><h2>${summary}</h2><p>${text(data.config.summary)}</p></section>` : ""}
 ${group}</body></html>`;
 }

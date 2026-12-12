@@ -74,6 +74,19 @@ for (const [locale, [name, target, title, summary]] of Object.entries(
     }
   }
 }
+const mixed = await chromiumCvRenderer.render(
+  cvDocument.parse({
+    locale: "ar",
+    template: "ats",
+    name: "آية مثال",
+    target: "AISC 360 — هندسة إنشائية",
+    config: {
+      summary: "راجعت مشروع Bridge-01 بتاريخ 2024-05-17، والحمل 12.5 kN.",
+    },
+    records: [],
+  }),
+);
+await writeFile(join(directory, "mixed-ar.pdf"), mixed);
 console.log(
-  "Rendered 18 template PDFs and 3 overflow PDFs from synthetic records.",
+  "Rendered 18 template PDFs, 3 overflow PDFs and 1 mixed Arabic PDF.",
 );
