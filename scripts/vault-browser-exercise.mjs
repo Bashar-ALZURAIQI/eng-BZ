@@ -306,6 +306,9 @@ export async function exerciseVaultUpload({
     service,
     sql,
   });
+  if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
+    await exerciseGalleryRendition({ page, context, origin, service, sql });
+  }
   await exercisePermanentDeletion({
     page,
     context,
@@ -315,6 +318,177 @@ export async function exerciseVaultUpload({
     sql,
     freshCode,
   });
+}
+
+async function exerciseGalleryRendition({
+  page,
+  context,
+  origin,
+  service,
+  sql,
+}) {
+  const id = randomUUID();
+  const derivativeId = sql(`select app.vault_derivative_id('${id}')`);
+  assert.match(derivativeId, /^[a-f0-9-]{36}$/);
+  const root = `${origin}/en/owner/admin`;
+  const translations = [
+    [
+      /English/,
+      "Title",
+      "Summary",
+      "Synthetic gallery image",
+      "Synthetic gallery caption",
+    ],
+    [
+      /العربية/,
+      "العنوان",
+      "الملخص",
+      "صورة معرض اختبارية",
+      "تعليق معرض اختباري",
+    ],
+    [
+      /Türkçe/,
+      "Başlık",
+      "Özet",
+      "Sentetik galeri görseli",
+      "Sentetik galeri açıklaması",
+    ],
+  ];
+  let recordId;
+  try {
+    const buffer = await sharp({
+      create: { width: 32, height: 24, channels: 3, background: "#487286" },
+    })
+      .png()
+      .toBuffer();
+    const upload = await context.request.post(`${origin}/api/owner/vault`, {
+      headers: {
+        origin,
+        "sec-fetch-site": "same-origin",
+        "x-vault-upload-id": id,
+      },
+      multipart: {
+        kind: "image",
+        file: { name: "synthetic-gallery.png", mimeType: "image/png", buffer },
+      },
+    });
+    assert.equal(upload.status(), 201);
+    const approve = async () => {
+      await page.getByRole("button", { name: "Approve", exact: true }).click();
+      await page.getByRole("button", { name: "Confirm approval" }).click();
+      await expect(
+        page.getByRole("button", { name: "Approve", exact: true }),
+      ).toBeDisabled();
+    };
+    await page.goto(`${root}/vault/${id}`);
+    await approve();
+    await page.getByRole("button", { name: "Generate private WebP" }).click();
+    await page.getByRole("link", { name: "Review private derivative" }).click();
+    await approve();
+    await page.goto(`${root}/content?create=1`);
+    recordId = await page.locator('form input[name="id"]').inputValue();
+    assert.match(recordId, /^[a-f0-9-]{36}$/);
+    const editor = `${root}/content/${recordId}`;
+    await page.getByLabel("Record type").selectOption("gallery");
+    await page.getByLabel("URL identifier").fill(`synthetic-gallery-${id}`);
+    await page
+      .getByRole("button", { name: "Create draft", exact: true })
+      .click();
+    await expect(page).toHaveURL(editor);
+    for (const [button, title, summary, alt, caption] of translations) {
+      await page.getByRole("button", { name: button }).click();
+      await page.getByLabel(title, { exact: true }).fill(alt);
+      await page.getByLabel(summary, { exact: true }).fill(caption);
+    }
+    await page.getByText("Shared fields", { exact: true }).click();
+    await page.getByLabel("Gallery category").selectOption("events");
+    await page
+      .getByLabel("Visibility on publication")
+      .selectOption("public_view_only");
+    await page
+      .getByLabel("Add approved Vault asset")
+      .selectOption(derivativeId);
+    await page
+      .getByRole("group", { name: "Attachments" })
+      .getByRole("combobox", { name: /Access/ })
+      .selectOption("public_view_only");
+    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await expect(page).toHaveURL(`${editor}?saved=save`);
+    const gallery = `${origin}/ar/journey/gallery?category=events`;
+    const publish = async () => {
+      for (const [button] of translations) {
+        await page.goto(editor);
+        await page.getByRole("button", { name: button }).click();
+        await page
+          .getByRole("button", { name: "Approve this language", exact: true })
+          .click();
+        await expect(page).toHaveURL(`${editor}?saved=review`);
+      }
+      await page
+        .getByRole("button", { name: "Publish reviewed revision" })
+        .click();
+      await expect(page).toHaveURL(`${editor}?saved=publish`);
+    };
+    assert.ok(
+      !(await (await fetch(gallery)).text()).includes(translations[1][3]),
+    );
+    await publish();
+    await page.goto(gallery);
+    const image = page.getByRole("img", {
+      name: translations[1][3],
+      exact: true,
+    });
+    await expect(image).toBeVisible();
+    await expect(
+      page.getByText(translations[1][4], { exact: true }),
+    ).toBeVisible();
+    const imagePath = await image.getAttribute("src");
+    assert.match(imagePath ?? "", /^\/api\/content-media\/[a-f0-9-]{36}$/);
+    assert.equal(
+      (await fetch(origin + imagePath)).headers.get("content-type"),
+      "image/webp",
+    );
+    assert.equal((await fetch(`${origin}/api/media/${id}`)).status, 404);
+    await page.goto(editor);
+    await page
+      .getByRole("button", { name: "Withdraw from publication", exact: true })
+      .click();
+    await expect(page).toHaveURL(`${editor}?saved=withdraw`);
+    assert.equal((await fetch(origin + imagePath)).status, 404);
+    await page
+      .locator("summary")
+      .filter({ hasText: /^Revision 1/ })
+      .click();
+    await page.getByRole("button", { name: "Restore in a new draft" }).click();
+    await expect(page).toHaveURL(`${editor}?saved=restore_version`);
+    await publish();
+    await page.goto(gallery);
+    await expect(image).toBeVisible();
+    assert.notEqual(await image.getAttribute("src"), imagePath);
+    assert.equal((await fetch(origin + imagePath)).status, 404);
+    console.log(
+      "Chromium verified the populated Gallery category, localized labels, approved WebP, withdrawal and revision-bound restoration.",
+    );
+  } finally {
+    if (recordId) {
+      sql(`begin;
+        delete from app.content_publication where content_item_id='${recordId}';
+        delete from app.content_version where content_item_id='${recordId}';
+        delete from app.content_item where id='${recordId}';
+        delete from app.audit_event where entity_id='${recordId}';
+        commit;`);
+    }
+    const assets = JSON.parse(
+      sql(
+        `select coalesce(json_agg(json_build_object('bucket',bucket,'path',object_path)), '[]'::json) from app.media_asset where id in ('${id}','${derivativeId}')`,
+      ),
+    );
+    for (const asset of assets)
+      await service.storage.from(asset.bucket).remove([asset.path]);
+    sql(`delete from app.audit_event where entity_id in ('${id}','${derivativeId}');
+      delete from app.media_asset where id='${derivativeId}';
+      delete from app.media_asset where id='${id}';`);
+  }
 }
 
 async function exercisePermanentDeletion({
@@ -400,6 +574,7 @@ async function exerciseDocumentRendition({
   sql,
 }) {
   const id = randomUUID();
+  let profileId;
   const source = Buffer.from("%PDF-1.7\n%Synthetic original\n%%EOF\n");
   const prepared = Buffer.from(
     "%PDF-1.7\n%Synthetic prepared rendition\n%%EOF\n",
@@ -478,7 +653,118 @@ async function exerciseDocumentRendition({
       (await fetch(`${origin}/api/content-media/${renditionId}`)).status,
       404,
     );
+    if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
+      const root = `${origin}/en/owner/admin`;
+      await page.goto(`${root}/content?create=1`);
+      profileId = await page.locator('form input[name="id"]').inputValue();
+      assert.match(profileId, /^[a-f0-9-]{36}$/);
+      await page.getByLabel("Record type").selectOption("profile");
+      await page.getByLabel("URL identifier").fill(`synthetic-cv-${id}`);
+      await page
+        .getByRole("button", { name: "Create draft", exact: true })
+        .click();
+      const editor = `${root}/content/${profileId}`;
+      await expect(page).toHaveURL(editor);
+      const translations = [
+        [/English/, "Title", "Summary", "Synthetic CV audience"],
+        [/العربية/, "العنوان", "الملخص", "سيرة ذاتية اختبارية"],
+        [/Türkçe/, "Başlık", "Özet", "Sentetik CV profili"],
+      ];
+      for (const [button, title, summary, text] of translations) {
+        await page.getByRole("button", { name: button }).click();
+        await page.getByLabel(title, { exact: true }).fill(text);
+        await page.getByLabel(summary, { exact: true }).fill(text);
+      }
+      await page.getByText("Shared fields", { exact: true }).click();
+      await page.getByLabel("Approved public email").fill("portfolio-fixture@example.invalid");
+      await page
+        .getByLabel("Visibility on publication")
+        .selectOption("public_view_only");
+      await page
+        .getByLabel("Add approved Vault asset")
+        .selectOption(renditionId);
+      await page
+        .getByRole("group", { name: "Attachments" })
+        .getByRole("combobox", { name: /Access/ })
+        .selectOption("public_download");
+      await page
+        .getByRole("button", { name: "Save draft", exact: true })
+        .click();
+      await expect(page).toHaveURL(`${editor}?saved=save`);
+      for (const [button] of translations) {
+        await page.goto(editor);
+        await page.getByRole("button", { name: button }).click();
+        await page
+          .getByRole("button", { name: "Approve this language", exact: true })
+          .click();
+        await expect(page).toHaveURL(`${editor}?saved=review`);
+      }
+      await page
+        .getByRole("button", { name: "Publish reviewed revision" })
+        .click();
+      await expect(page).toHaveURL(`${editor}?saved=publish`);
+      const attachmentId = sql(
+        `select id from public.public_content_attachments where content_item_id='${profileId}' and media_asset_id='${renditionId}'`,
+      );
+      assert.match(attachmentId, /^[a-f0-9-]{36}$/);
+      await page.goto(`${root}/portfolio`);
+      const professional = page.locator("section").filter({
+        has: page.getByRole("heading", {
+          name: "Professional profile",
+          exact: true,
+        }),
+      });
+      const admission = professional.getByRole("group", {
+        name: "Synthetic CV audience",
+      });
+      await admission.getByLabel("Include").check();
+      const publish = professional.getByRole("button", {
+        name: "Publish selection",
+      });
+      const flag = `href="/api/content-media/${attachmentId}"`;
+      const publicAudience = async (audience) =>
+        (await fetch(`${origin}/tr/${audience}`)).text();
+      await publish.click();
+      await expect(
+        professional.getByText(/Selection saved|Changes saved|Saved/),
+      ).toBeVisible();
+      assert.ok(!(await publicAudience("professional")).includes(flag));
+      await professional
+        .getByLabel("Approved public CV download")
+        .selectOption(attachmentId);
+      await publish.click();
+      await expect
+        .poll(async () => (await publicAudience("professional")).includes(flag))
+        .toBe(true);
+      assert.ok(!(await publicAudience("academic")).includes(flag));
+      const download = await fetch(
+        `${origin}/api/content-media/${attachmentId}`,
+      );
+      assert.equal(download.status, 200);
+      assert.deepEqual(Buffer.from(await download.arrayBuffer()), prepared);
+      await page.goto(editor);
+      await page
+        .getByRole("button", { name: "Withdraw from publication", exact: true })
+        .click();
+      await expect(page).toHaveURL(`${editor}?saved=withdraw`);
+      assert.ok(!(await publicAudience("professional")).includes(flag));
+      assert.equal(
+        (await fetch(`${origin}/api/content-media/${attachmentId}`)).status,
+        404,
+      );
+      console.log(
+        "Chromium verified a separately approved CV rendition, exact bytes, audience selection, cross-audience isolation and withdrawal.",
+      );
+    }
   } finally {
+    if (profileId) {
+      sql(`begin;
+        delete from app.content_publication where content_item_id='${profileId}';
+        delete from app.content_version where content_item_id='${profileId}';
+        delete from app.content_item where id='${profileId}';
+        delete from app.audit_event where entity_id='${profileId}';
+        commit;`);
+    }
     const files = JSON.parse(
       sql(
         `select coalesce(json_agg(json_build_object('id',id,'bucket',bucket,'path',object_path)), '[]'::json) from app.media_asset where id='${id}' or derivative_of='${id}';`,

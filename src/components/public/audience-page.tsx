@@ -20,12 +20,10 @@ import type { Locale } from "../../lib/locales";
 import { locales } from "../../lib/locales";
 import { localeHref } from "../../lib/site";
 import { isRichContent, isSafeRichLink } from "../../lib/content/rich";
-import { loadPublishedAttachments } from "../../lib/supabase/publication";
 import { PageHeader, SectionIntro } from "../page-header";
 import { RecordCards } from "../published-records";
 import { PublishedPortrait } from "../published-portrait";
 import { PortraitPlaceholder } from "../portrait-placeholder";
-import { PublishedAttachments } from "../published-attachments";
 import { RichContent } from "../rich-content";
 import { Container, TextLink } from "../ui";
 
@@ -90,11 +88,20 @@ export async function AudiencePage({
         ({ url }) => url.startsWith("https://") && isSafeRichLink(url),
       )
     : [];
-  const documents = intro?.item_id
-    ? (await loadPublishedAttachments([intro.item_id])).filter(
-        ({ mime_type }) => mime_type === "application/pdf",
-      )
-    : [];
+  const cv =
+    audience !== "skills" && publishedDataEnabled()
+      ? z.uuid().safeParse(
+          (
+            await createPublicSupabaseClient().rpc("portfolio_audience_cv", {
+              p_audience: audience,
+              p_locale: locale,
+            })
+          ).data,
+        )
+      : null;
+  const featured = records.filter(
+    (record) => record.kind !== "profile" && record.featured,
+  );
   const contact = { en: "Contact", ar: "التواصل", tr: "İletişim" };
   const visual =
     audience === "skills"
@@ -127,7 +134,15 @@ export async function AudiencePage({
           ))}
         </ul>
       )}
-      <PublishedAttachments locale={locale} attachments={documents} />
+      {cv?.success && (
+        <TextLink href={`/api/content-media/${cv.data}`}>
+          {
+            { en: "Download CV", ar: "تنزيل السيرة الذاتية", tr: "CV indir" }[
+              locale
+            ]
+          }
+        </TextLink>
+      )}
       {audience !== "skills" &&
         photo &&
         appearancePortraitVisible(photo, audience) &&
@@ -147,8 +162,25 @@ export async function AudiencePage({
           />
         ))}
       {!records.length && <p>{empty[locale]}</p>}
+      {featured.length > 0 && (
+        <section className="page-section" aria-labelledby="portfolio-featured">
+          <SectionIntro
+            id="portfolio-featured"
+            title={
+              {
+                en: "Featured records",
+                ar: "سجلات مميّزة",
+                tr: "Öne çıkan kayıtlar",
+              }[locale]
+            }
+          />
+          <RecordCards locale={locale} records={featured} headingLevel={3} />
+        </section>
+      )}
       {kinds.map((kind) => {
-        const group = records.filter((record) => record.kind === kind);
+        const group = records.filter(
+          (record) => record.kind === kind && !record.featured,
+        );
         if (!group.length) return null;
         return (
           <section

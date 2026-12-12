@@ -1797,6 +1797,9 @@ export type Database = {
           records: string[];
           created_by: string;
           created_at: string;
+          featured_records: string[] | null;
+          cv_attachment: string | null;
+          cv_access: string | null;
         };
         Insert: {
           id?: string;
@@ -1804,6 +1807,9 @@ export type Database = {
           records: string[];
           created_by: string;
           created_at?: string;
+          featured_records?: string[] | null;
+          cv_attachment?: string | null;
+          cv_access?: string | null;
         };
         Update: {
           id?: string;
@@ -1811,6 +1817,9 @@ export type Database = {
           records: string[];
           created_by: string;
           created_at?: string;
+          featured_records?: string[] | null;
+          cv_attachment?: string | null;
+          cv_access?: string | null;
         };
         Relationships: [
           {
@@ -3266,6 +3275,13 @@ export type Database = {
         };
         Returns: unknown;
       };
+      portfolio_audience_cv: {
+        Args: {
+          p_audience: string;
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: string;
+      };
       portfolio_audience_records: {
         Args: {
           p_audience: string;
@@ -3279,6 +3295,24 @@ export type Database = {
           p_locale: Database["app"]["Enums"]["locale"];
         };
         Returns: Json;
+      };
+      portfolio_cv_attachment_matches: {
+        Args: {
+          p_attachment: string;
+          p_records: string[];
+        };
+        Returns: boolean;
+      };
+      portfolio_publish: {
+        Args: {
+          p_audience: string;
+          p_records: string[];
+          p_featured: string[];
+          p_expected: string;
+          p_cv_attachment: string;
+          p_cv_access: string;
+        };
+        Returns: string;
       };
       portfolio_related_records: {
         Args: {
@@ -4460,6 +4494,13 @@ export type Database = {
         };
         Returns: string;
       };
+      portfolio_audience_cv: {
+        Args: {
+          p_audience: string;
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: string;
+      };
       portfolio_audience_records: {
         Args: {
           p_audience: string;
@@ -4473,6 +4514,17 @@ export type Database = {
           p_locale: Database["app"]["Enums"]["locale"];
         };
         Returns: Json;
+      };
+      portfolio_publish: {
+        Args: {
+          p_audience: string;
+          p_records: string[];
+          p_featured: string[];
+          p_expected?: string;
+          p_cv_attachment?: string;
+          p_cv_access?: string;
+        };
+        Returns: string;
       };
       portfolio_related_records: {
         Args: {

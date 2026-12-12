@@ -250,6 +250,31 @@ try {
       ]),
     { code: "40001" },
   );
+  await assert.rejects(
+    () =>
+      one(
+        "select public.portfolio_publish('professional',$1,$1,$2,$3,'public_download') result",
+        [[item], selection, randomUUID()],
+      ),
+    { code: "22023" },
+  );
+  await as("authenticated", user, "aal1");
+  await assert.rejects(
+    () =>
+      one("select public.portfolio_publish('professional',$1,$1,$2) result", [
+        [item],
+        selection,
+      ]),
+    { code: "42501" },
+  );
+  await as("authenticated", user, "aal2");
+  assert.match(
+    await one(
+      "select public.portfolio_publish('professional',$1,$1,$2) result",
+      [[item], selection],
+    ),
+    /^[a-f0-9-]{36}$/,
+  );
   await as("anon");
   assert.deepEqual(await skillEvidence("ar"), [draft.ar.title]);
   assert.deepEqual(await skillEvidence("tr"), [draft.tr.title]);
@@ -259,6 +284,13 @@ try {
       locale,
     ]);
   assert.equal((await audience("professional"))[0].title, draft.tr.title);
+  assert.equal((await audience("professional"))[0].featured, true);
+  assert.equal(
+    await one(
+      "select public.portfolio_audience_cv('professional','tr') result",
+    ),
+    null,
+  );
   assert.deepEqual(await audience("academic"), []);
   await assert.rejects(
     () =>

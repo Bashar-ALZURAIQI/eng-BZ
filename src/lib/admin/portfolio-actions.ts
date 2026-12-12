@@ -17,16 +17,20 @@ export async function publishPortfolio(
       audience: z.enum(["professional", "academic"]),
       revision: z.uuid().optional(),
       records: z.array(z.uuid()).max(80),
+      featured: z.array(z.uuid()).max(80),
+      cv: z.uuid().optional(),
     })
     .safeParse({
       audience: form.get("audience"),
       revision: form.get("revision") || undefined,
       records: form.getAll("record"),
+      featured: form.getAll("featured"),
+      cv: form.get("cv") || undefined,
     });
   if (!input.success) return { state: "invalid" };
   const owner = await ownerMutation("aal2");
   if (!owner) return { state: "blocked" };
-  const { audience, revision, records } = input.data;
+  const { audience, revision, records, featured, cv } = input.data;
   const eligible = await owner.client.rpc("portfolio_audience_state", {
     p_audience: audience,
     p_locale: locale,
@@ -54,10 +58,12 @@ export async function publishPortfolio(
     )
   )
     return { state: "invalid" };
-  const result = await owner.client.rpc("portfolio_save", {
+  const result = await owner.client.rpc("portfolio_publish", {
     p_audience: audience,
     p_records: [...records].sort((left, right) => order(left) - order(right)),
+    p_featured: featured.filter((id) => records.includes(id)),
     ...(revision ? { p_expected: revision } : {}),
+    ...(cv ? { p_cv_attachment: cv, p_cv_access: "public_download" } : {}),
   });
   if (result.error)
     return { state: result.error.code === "40001" ? "conflict" : "blocked" };

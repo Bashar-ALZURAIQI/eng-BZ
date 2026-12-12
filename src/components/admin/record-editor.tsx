@@ -302,17 +302,10 @@ export function RecordEditor({
               const items =
                 field.type === "organization"
                   ? references.organizations.map(({ id, name }) => [id, name])
-                  : field.type === "media"
-                    ? references.media
-                        .filter(({ kind }) => kind === "image")
-                        .map(({ id, width, height }) => [
-                          id,
-                          `${width} × ${height} · ${id.slice(0, 8)}`,
-                        ])
-                    : field.options?.map((value) => [
-                        value,
-                        value.replaceAll("_", " "),
-                      ]);
+                  : field.options?.map((value) => [
+                      value,
+                      value.replaceAll("_", " "),
+                    ]);
               if (field.type === "related") {
                 const selected = String(metadata.fields[field.name])
                   .split(",")

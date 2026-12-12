@@ -12,8 +12,15 @@ import { ownerLocale } from "../../../../../lib/owner/pages";
 const state = z.object({
   revision: z.uuid().nullable(),
   records: z.array(z.uuid()).nullable(),
+  featured: z.array(z.uuid()).nullable(),
+  cv_attachment: z.uuid().nullable(),
   choices: z.array(
-    z.object({ item_id: z.uuid(), title: z.string(), kind: z.string() }),
+    z.object({
+      item_id: z.uuid(),
+      title: z.string(),
+      kind: z.string(),
+      featured: z.boolean(),
+    }),
   ),
 });
 
@@ -38,6 +45,25 @@ export default async function PortfolioAdmin({
       ),
     })),
   );
+  const profiles = selections.flatMap(({ publication }) =>
+    publication.success
+      ? publication.data.choices.filter(({ kind }) => kind === "profile")
+      : [],
+  );
+  const cvChoices = profiles.length
+    ? ((
+        await client
+          .from("public_content_attachments")
+          .select("id,content_item_id")
+          .eq("mime_type", "application/pdf")
+          .eq("access", "public_download")
+          .in("content_item_id", [
+            ...new Set(profiles.map(({ item_id }) => item_id)),
+          ])
+          .order("sort_order")
+          .order("id")
+      ).data ?? [])
+    : [];
   return (
     <>
       <header className="admin-heading">
@@ -99,7 +125,38 @@ export default async function PortfolioAdmin({
                 name="revision"
                 value={publication.data.revision ?? ""}
               />
-              {rows.map(({ item_id, title }, index) => {
+              <label>
+                {phrase(
+                  locale,
+                  "Approved public CV download",
+                  "تنزيل السيرة الذاتية المعتمدة",
+                  "Onaylı herkese açık CV indirmesi",
+                )}
+                <select
+                  name="cv"
+                  defaultValue={publication.data.cv_attachment ?? ""}
+                >
+                  <option value="">
+                    {phrase(
+                      locale,
+                      "No public CV download",
+                      "بدون تنزيل عام للسيرة الذاتية",
+                      "Herkese açık CV indirmesi yok",
+                    )}
+                  </option>
+                  {cvChoices.map(({ id, content_item_id }) => (
+                    <option value={id ?? ""} key={id}>
+                      {
+                        profiles.find(
+                          ({ item_id }) => item_id === content_item_id,
+                        )?.title
+                      }{" "}
+                      · {id?.slice(0, 8)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {rows.map(({ item_id, title, featured }, index) => {
                 const position =
                   publication.data.records?.indexOf(item_id) ?? -1;
                 return (
@@ -113,6 +170,18 @@ export default async function PortfolioAdmin({
                         defaultChecked={position >= 0}
                       />
                       {phrase(locale, "Include", "تضمين", "Dahil et")}
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        name="featured"
+                        value={item_id}
+                        defaultChecked={
+                          publication.data.featured?.includes(item_id) ??
+                          (position >= 0 && featured)
+                        }
+                      />
+                      {phrase(locale, "Feature", "تمييز", "Öne çıkar")}
                     </label>
                     <label>
                       {phrase(locale, "Order", "الترتيب", "Sıra")}

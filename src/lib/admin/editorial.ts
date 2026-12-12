@@ -173,14 +173,7 @@ type Field = {
   name: string;
   labels: [string, string, string];
   type?:
-    | "date"
-    | "number"
-    | "url"
-    | "email"
-    | "flag"
-    | "organization"
-    | "media"
-    | "related";
+    "date" | "number" | "url" | "email" | "flag" | "organization" | "related";
   options?: readonly string[];
   defaultValue?: string;
 };
@@ -494,13 +487,6 @@ export const domainFields: Record<EditorialKind, readonly Field[]> = {
     field("category", "Gallery category", "فئة المعرض", "Galeri kategorisi", {
       options: ["projects", "research", "events", "awards", "community"],
     }),
-    field(
-      "media_asset_id",
-      "Approved image",
-      "الصورة المعتمدة",
-      "Onaylı görsel",
-      { type: "media" },
-    ),
     field("captured_at", "Capture date", "تاريخ الالتقاط", "Çekim tarihi", {
       type: "date",
     }),
@@ -544,10 +530,7 @@ export function parseDomainFields(
       return null;
     if (field.type === "date" && !z.iso.date().safeParse(incoming).success)
       return null;
-    if (
-      ["organization", "media"].includes(field.type ?? "") &&
-      !z.uuid().safeParse(incoming).success
-    )
+    if (field.type === "organization" && !z.uuid().safeParse(incoming).success)
       return null;
     if (field.type === "email" && !z.email().safeParse(incoming).success)
       return null;
