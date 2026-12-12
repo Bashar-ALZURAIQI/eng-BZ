@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AdminForm } from "../../../../../components/admin/form";
+import { VaultSharing } from "../../../../../components/admin/vault-sharing";
 import { adminRead } from "../../../../../lib/admin/data";
 import { phrase } from "../../../../../lib/admin/labels";
 import { changeCv } from "../../../../../lib/cv/actions";
@@ -29,6 +30,7 @@ const detailSchema = z.object({
       approved_at: z.string(),
       locale: z.string(),
       template: z.string(),
+      asset: z.uuid().nullish(),
       snapshot: z.record(z.string(), z.unknown()),
     }),
   ),
@@ -58,6 +60,7 @@ export default async function CvStudio({
     q?: string;
     status?: string;
     preview?: string;
+    share?: string;
   }>;
 }) {
   const locale = await ownerLocale(params);
@@ -72,6 +75,13 @@ export default async function CvStudio({
   const parsed = z.array(profileSchema).safeParse(result.data);
   const selected = detailSchema.safeParse(detail?.data);
   const profile = selected.success ? selected.data.profile : null;
+  const shareVersion = selected.success
+    ? selected.data.versions.find((version) => version.id === query.share)
+    : null;
+  const shareAsset = shareVersion?.asset;
+  const shares = shareAsset
+    ? (await client.rpc("admin_asset_shares", { p_asset: shareAsset })).data
+    : null;
   const cvLocale = profile?.locale ?? locale;
   const response = await client
     .from("public_content")
@@ -377,10 +387,27 @@ export default async function CvStudio({
                     {t("Download PDF", "تنزيل PDF", "PDF indir")}
                   </button>
                 </form>
+                {version.asset && (
+                  <a
+                    className="ui-link"
+                    href={`${root}?id=${profile.id}&share=${version.id}`}
+                  >
+                    {t("Manage sharing", "إدارة المشاركة", "Paylaşımı yönet")}
+                  </a>
+                )}
               </li>
             ))}
           </ol>
         </section>
+      )}
+      {shareAsset && (
+        <VaultSharing
+          locale={locale}
+          id={shareAsset}
+          image={false}
+          canCreate={profile?.status !== "archived"}
+          shares={shares}
+        />
       )}
       {previewHtml && (
         <iframe

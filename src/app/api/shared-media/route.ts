@@ -17,7 +17,11 @@ const bodyShape = z.object({
   access: z.enum(["view", "download"]),
 });
 const redemptionShape = z.object({
-  bucket: z.enum(["eng-bz-shared-documents", "eng-bz-public-media"]),
+  bucket: z.enum([
+    "eng-bz-shared-documents",
+    "eng-bz-public-media",
+    "eng-bz-private-exports",
+  ]),
   path: z.string().min(1).max(512),
   mime: z.enum(["application/pdf", "image/webp"]),
   bytes: z

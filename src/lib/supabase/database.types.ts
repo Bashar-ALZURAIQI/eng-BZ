@@ -2714,6 +2714,17 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_create_vault_derivative_share: {
+        Args: {
+          p_asset: string;
+          p_hash: string;
+          p_expires: string;
+          p_max: number;
+          p_access: string;
+          p_recipient?: string;
+        };
+        Returns: string;
+      };
       admin_edit_record: {
         Args: {
           p_action: string;
@@ -3011,6 +3022,18 @@ export type Database = {
           p_proof: string;
         };
         Returns: string;
+      };
+      cv_revoke_archived_exports: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
+      };
+      cv_share_export_matches: {
+        Args: {
+          p_asset: string;
+        };
+        Returns: boolean;
       };
       guard_content_item_status: {
         Args: {
@@ -3311,6 +3334,12 @@ export type Database = {
       vault_portrait_matches_storage: {
         Args: {
           p_id: string;
+        };
+        Returns: boolean;
+      };
+      vault_share_derivative_matches: {
+        Args: {
+          p_asset: string;
         };
         Returns: boolean;
       };

@@ -379,6 +379,37 @@ try {
           ),
           "1",
         );
+        await page.goto(original);
+        await page.getByRole("link", { name: "Paylaşımı yönet" }).click();
+        await page.getByRole("button", { name: "Bağlantı oluştur" }).click();
+        const urlInput = page.getByLabel(/Bu bağlantıyı şimdi kopyalayın/);
+        await expect(urlInput).toBeVisible();
+        const token = new URL(await urlInput.inputValue()).hash.slice(1);
+        assert.match(token, /^[A-Za-z0-9_-]{43}$/);
+        const redeem = (access) =>
+          fetch(`${browserOrigin}/api/shared-media`, {
+            method: "POST",
+            headers: {
+              Origin: browserOrigin,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ token, access }),
+          });
+        assert.equal((await redeem("view")).status, 404);
+        const shared = await redeem("download");
+        assert.equal(
+          shared.status,
+          200,
+          "Approved export is readable through its restricted link",
+        );
+        assert.deepEqual(Buffer.from(await shared.arrayBuffer()), bytes);
+        assert.equal((await fetch(pdfUrl)).status, 403);
+        await page.getByRole("button", { name: "Bağlantıyı iptal et" }).click();
+        await expect(
+          page.getByText("İptal edildi", { exact: true }),
+        ).toBeVisible();
+        assert.equal((await redeem("download")).status, 404);
+        await page.goto(original);
         await page.getByRole("button", { name: "Profili çoğalt" }).click();
         await expect(page).not.toHaveURL(original);
         await page.getByRole("button", { name: "Profili arşivle" }).click();
@@ -390,7 +421,7 @@ try {
           page.getByRole("button", { name: "Taslağı kaydet" }),
         ).toBeVisible();
         console.log(
-          "Native Chromium verified CV profile creation, approval, duplication, archive, restore and concurrent private PDF export.",
+          "Native Chromium verified CV creation, approval, concurrent private PDF export, share redemption and revocation, duplication, archive and restore.",
         );
       } finally {
         const exports = service.storage.from("eng-bz-private-exports");
@@ -404,7 +435,15 @@ try {
         const remaining = await exports.list(owner.id);
         assert.deepEqual(remaining.data, []);
         sql(`begin;
-          delete from app.audit_event where actor_account_id='${adminOwnerId}' and entity_type in ('cv_profile','cv_version','cv_export');
+          delete from app.audit_event where actor_account_id='${adminOwnerId}' and entity_type in ('cv_profile','cv_version','cv_export','share_link');
+          delete from app.share_redemption where share_link_id in (
+            select link.id from app.share_link link join app.document doc on doc.id=link.document_id
+            join app.media_asset asset on asset.id=doc.media_asset_id where asset.created_by='${adminOwnerId}' and asset.kind='cv_export');
+          delete from app.share_link where document_id in (
+            select doc.id from app.document doc join app.media_asset asset on asset.id=doc.media_asset_id
+            where asset.created_by='${adminOwnerId}' and asset.kind='cv_export');
+          delete from app.document where media_asset_id in (
+            select id from app.media_asset where created_by='${adminOwnerId}' and kind='cv_export');
           delete from app.cv_export where cv_profile_id in (select id from app.cv_profile where created_by='${adminOwnerId}');
           delete from app.media_asset where created_by='${adminOwnerId}' and kind='cv_export';
           delete from app.cv_version where approved_by='${adminOwnerId}';

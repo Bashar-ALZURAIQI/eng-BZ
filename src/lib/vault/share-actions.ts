@@ -46,6 +46,7 @@ export async function createVaultShare(
   });
   if (error) return { state: error.code === "22023" ? "invalid" : "blocked" };
   revalidatePath(`/${locale}/owner/admin/vault/${id}`);
+  revalidatePath(`/${locale}/owner/admin/cv`);
   return {
     state: "saved",
     url: new URL(`/${locale}/shared#${token}`, environment.origin).href,
@@ -67,5 +68,6 @@ export async function revokeVaultShare(
   });
   if (error) return { state: "blocked" };
   revalidatePath(`/${locale}/owner/admin/vault/${assetId}`);
+  revalidatePath(`/${locale}/owner/admin/cv`);
   return { state: "saved" };
 }
