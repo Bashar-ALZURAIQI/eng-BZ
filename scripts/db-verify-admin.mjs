@@ -195,7 +195,33 @@ try {
   assert.equal(live.history.length, 1);
   assert.equal(live.live, 1);
   assert.equal(live.item.status, "published");
+  const selection = await one(
+    "select public.portfolio_save('professional', $1::uuid[]) result",
+    [[item]],
+  );
+  assert.match(selection, /^[0-9a-f-]{36}$/);
+  await assert.rejects(
+    () =>
+      one("select public.portfolio_save('professional', $1::uuid[]) result", [
+        [item],
+      ]),
+    { code: "40001" },
+  );
   await as("anon");
+  const audience = (name, locale = "tr") =>
+    one("select public.portfolio_audience_records($1,$2) result", [
+      name,
+      locale,
+    ]);
+  assert.equal((await audience("professional"))[0].title, draft.tr.title);
+  assert.deepEqual(await audience("academic"), []);
+  await assert.rejects(
+    () =>
+      one("select public.portfolio_save('academic', $1::uuid[]) result", [
+        [item],
+      ]),
+    { code: "42501" },
+  );
   assert.equal(
     await one(
       "select count(*)::int result from public.public_projects where id=$1",
@@ -224,6 +250,9 @@ try {
   );
   await as("authenticated", user, "aal2");
   await edit("withdraw", item, working.item.updated_at);
+  await as("anon");
+  assert.deepEqual(await audience("professional"), []);
+  await as("authenticated", user, "aal2");
   await edit("archive", item, (await read()).item.updated_at);
   assert.equal((await read()).item.status, "archived");
   await edit("restore", item, (await read()).item.updated_at);

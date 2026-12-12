@@ -2,6 +2,8 @@
 
 ## Phase 09 — Professional and academic portfolio
 
+- Native migration 49 adds professional and academic audience selections and the localized owner composition screen. The public routes consume the same canonical published translations and attachment checks. Native Chromium verified publication in one audience, isolation from the other audience and removal after source withdrawal. The Skills route currently lists the published canonical skills and languages. Evidence filtering, portrait consumers, protected previews and hosted parity remain pending.
+
 - Owner accepted Phase 08, including its documented PDF reader and offline provider limitations. Phase 09 starts at verified `c049cbe` with a clean tree and 48 native migrations. The [architecture and acceptance plan](docs/PHASE_09_PORTFOLIO.md) defines the shared publication model and eight increments.
 
 ## Phase 08 — Professional CV Studio

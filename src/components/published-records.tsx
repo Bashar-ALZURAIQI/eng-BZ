@@ -10,18 +10,26 @@ import { SectionIntro } from "./page-header";
 import { PublishedAttachments } from "./published-attachments";
 import { TextLink } from "./ui";
 
-type Records = Awaited<ReturnType<typeof loadPublishedRecords>>;
+type Records = {
+  item_id: string | null;
+  kind: string | null;
+  slug: string | null;
+  title: string | null;
+  summary: string | null;
+}[];
 
-async function RecordCards({
+export async function RecordCards({
   locale,
   records,
   featured,
+  headingLevel,
 }: {
   locale: Locale;
   records: Records;
   featured?: boolean;
+  headingLevel?: 2 | 3;
 }) {
-  const Heading = featured ? "h3" : "h2";
+  const Heading = (headingLevel ?? (featured ? 3 : 2)) === 3 ? "h3" : "h2";
   const attachments = featured
     ? []
     : await loadPublishedAttachments(

@@ -139,11 +139,46 @@ export async function exerciseAdminBrowser({
   } finally {
     await visitor.close();
   }
+  if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
+    setStage("publish professional audience selection");
+    await page.goto(`${root}/portfolio`);
+    const professional = page.locator("section").filter({
+      has: page.getByRole("heading", {
+        name: "Professional profile",
+        exact: true,
+      }),
+    });
+    await professional
+      .getByRole("group", { name: "Fictional engineering project" })
+      .getByLabel("Include")
+      .check();
+    await professional
+      .getByRole("button", { name: "Publish selection" })
+      .click();
+    await expect(professional.getByLabel("Include").first()).toBeChecked();
+    await expect
+      .poll(async () => {
+        const response = await fetch(`${origin}/tr/professional`);
+        return (await response.text()).includes("Kurgusal mühendislik projesi");
+      })
+      .toBe(true);
+    const academic = await fetch(`${origin}/tr/academic`);
+    assert.ok(
+      !(await academic.text()).includes("Kurgusal mühendislik projesi"),
+    );
+    await page.goto(file);
+  }
   setStage("withdraw, archive, restore and render the studios");
   await page
     .getByRole("button", { name: "Withdraw from publication", exact: true })
     .click();
   await expect(page).toHaveURL(`${file}?saved=withdraw`);
+  if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
+    const withdrawn = await fetch(`${origin}/tr/professional`);
+    assert.ok(
+      !(await withdrawn.text()).includes("Kurgusal mühendislik projesi"),
+    );
+  }
   await page.getByText("Archive options", { exact: true }).click();
   await page
     .getByRole("button", { name: "Confirm archive", exact: true })

@@ -4,6 +4,8 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+- Portfolio baseline `77f122d` was pushed before implementation. Migration 49 adds isolated immutable audience selections over existing public canonical records. Native dry-run and application succeeded. SQL replay verified ordered selection, stale-write rejection, anonymous write denial, exact Turkish output, independent audience visibility and withdrawal. Authenticated Chromium passed the synthetic professional publication and withdrawal path plus the existing Admin regressions. Hosted remains at the Phase 08 checkpoint of 48. Next implement audience portrait and owner preview workflows, then the remaining public sections and hosted verification.
+
 - Owner accepted Phase 08 and authorized Phase 09. Local and remote main started clean at `c049cbe`. No OpenCode process was found. The preserved native container was up and migration history matched all 48 applied files. The first increment records architecture and acceptance in `docs/PHASE_09_PORTFOLIO.md`. Next implement professional and academic public projections and owner composition controls on the canonical editorial model.
 
 - The synthetic mixed-script PDF now preserves ISO dates and Latin quantities in visual and extracted RTL text. The original 21 samples are preserved, and a 22nd mixed-script fixture records the regression. Some Arabic extraction differences remain documented in the owner guide.

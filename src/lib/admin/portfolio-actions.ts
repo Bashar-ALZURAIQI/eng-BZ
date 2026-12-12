@@ -1,0 +1,66 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import type { Locale } from "../locales";
+import { ownerMutation } from "../owner/authorization";
+import { audienceKinds } from "../content/portfolio";
+import type { AdminResult } from "./actions";
+
+export async function publishPortfolio(
+  locale: Locale,
+  _previous: AdminResult,
+  form: FormData,
+): Promise<AdminResult> {
+  const input = z
+    .object({
+      audience: z.enum(["professional", "academic"]),
+      revision: z.uuid().optional(),
+      records: z.array(z.uuid()).max(80),
+    })
+    .safeParse({
+      audience: form.get("audience"),
+      revision: form.get("revision") || undefined,
+      records: form.getAll("record"),
+    });
+  if (!input.success) return { state: "invalid" };
+  const owner = await ownerMutation("aal2");
+  if (!owner) return { state: "blocked" };
+  const { audience, revision, records } = input.data;
+  const eligible = await owner.client.rpc("portfolio_audience_state", {
+    p_audience: audience,
+    p_locale: locale,
+  });
+  const catalog = z
+    .object({
+      choices: z.array(z.object({ item_id: z.uuid(), kind: z.string() })),
+    })
+    .safeParse(eligible.data);
+  const allowed: readonly string[] = ["profile", ...audienceKinds[audience]];
+  if (
+    !catalog.success ||
+    records.some(
+      (id) =>
+        !catalog.data.choices.some(
+          (item) => item.item_id === id && allowed.includes(item.kind),
+        ),
+    )
+  )
+    return { state: "invalid" };
+  const order = (id: string) => Number(form.get(`order-${id}`));
+  if (
+    records.some(
+      (id) => !Number.isInteger(order(id)) || order(id) < 1 || order(id) > 200,
+    )
+  )
+    return { state: "invalid" };
+  const result = await owner.client.rpc("portfolio_save", {
+    p_audience: audience,
+    p_records: [...records].sort((left, right) => order(left) - order(right)),
+    ...(revision ? { p_expected: revision } : {}),
+  });
+  if (result.error)
+    return { state: result.error.code === "40001" ? "conflict" : "blocked" };
+  revalidatePath(`/${locale}/owner/admin/portfolio`);
+  return { state: "saved" };
+}

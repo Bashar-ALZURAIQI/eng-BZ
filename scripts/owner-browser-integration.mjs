@@ -714,6 +714,13 @@ try {
 } finally {
   if (browser) await browser.close();
   if (next) next.kill();
+  if (adminOwnerId && process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
+    sql(`begin;
+      delete from app.portfolio_audience_live where revision_id in (select id from app.portfolio_audience_revision where created_by='${adminOwnerId}');
+      delete from app.audit_event where actor_account_id='${adminOwnerId}' and entity_type='portfolio_audience';
+      delete from app.portfolio_audience_revision where created_by='${adminOwnerId}';
+      commit;`);
+  }
   for (const id of adminRecords) {
     assert.match(id, /^[a-f0-9-]{36}$/);
     sql(

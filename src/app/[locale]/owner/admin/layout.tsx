@@ -96,6 +96,7 @@ export default async function AdminLayout({
           "portrait",
           "vault",
           "cv",
+          "portfolio",
           "seo",
           "activity",
           "settings",

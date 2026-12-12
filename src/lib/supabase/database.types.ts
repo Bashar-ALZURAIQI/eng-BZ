@@ -1761,6 +1761,61 @@ export type Database = {
           },
         ];
       };
+      portfolio_audience_live: {
+        Row: {
+          audience: string;
+          revision_id: string;
+        };
+        Insert: {
+          audience: string;
+          revision_id: string;
+        };
+        Update: {
+          audience: string;
+          revision_id: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "portfolio_audience_live_audience_revision_id_fkey";
+            columns: ["audience", "revision_id"];
+            isOneToOne: false;
+            referencedRelation: "portfolio_audience_revision";
+            referencedColumns: ["audience", "id"];
+          },
+        ];
+      };
+      portfolio_audience_revision: {
+        Row: {
+          id: string;
+          audience: string;
+          records: string[];
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          audience: string;
+          records: string[];
+          created_by: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          audience: string;
+          records: string[];
+          created_by: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "portfolio_audience_revision_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "owner_account";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       portrait_revision: {
         Row: {
           id: string;
@@ -3194,6 +3249,28 @@ export type Database = {
         };
         Returns: unknown;
       };
+      portfolio_audience_records: {
+        Args: {
+          p_audience: string;
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: Json;
+      };
+      portfolio_audience_state: {
+        Args: {
+          p_audience: string;
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: Json;
+      };
+      portfolio_save: {
+        Args: {
+          p_audience: string;
+          p_records: string[];
+          p_expected?: string;
+        };
+        Returns: string;
+      };
       publish_appearance_revision: {
         Args: {
           p_revision_id: string;
@@ -4355,6 +4432,28 @@ export type Database = {
       owner_security_context: {
         Args: {
           [_ in never]: never;
+        };
+        Returns: string;
+      };
+      portfolio_audience_records: {
+        Args: {
+          p_audience: string;
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: Json;
+      };
+      portfolio_audience_state: {
+        Args: {
+          p_audience: string;
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: Json;
+      };
+      portfolio_save: {
+        Args: {
+          p_audience: string;
+          p_records: string[];
+          p_expected?: string;
         };
         Returns: string;
       };
