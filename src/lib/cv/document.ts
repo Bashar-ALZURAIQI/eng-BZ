@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { resolve } from "node:path";
 import { z } from "zod";
 
 export const cvTemplates = [
@@ -87,7 +87,6 @@ const escape = (value: string) =>
         "'": "&#39;",
       })[character] ?? character,
   );
-const req = createRequire(import.meta.url);
 const fontFiles = [
   [
     "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
@@ -106,7 +105,9 @@ let fontCss: Promise<string> | undefined;
 function embeddedFonts() {
   fontCss ??= Promise.all(
     fontFiles.map(async ([file, range]) => {
-      const bytes = await readFile(req.resolve(file));
+      const bytes = await readFile(
+        resolve(process.cwd(), "node_modules", file),
+      );
       return `@font-face{font-family:CV;src:url(data:font/woff2;base64,${bytes.toString("base64")}) format("woff2");font-weight:100 900;unicode-range:${range}}`;
     }),
   ).then((rules) => rules.join("\n"));

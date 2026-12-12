@@ -4,6 +4,16 @@ import { inspectBlob } from "../scripts/public-repo-check.mjs";
 
 const inspect = (path, value) => inspectBlob(path, Buffer.from(value));
 
+test("the reviewed migration path does not allow other content", () => {
+  assert.equal(
+    inspect(
+      "supabase/migrations/20261212002430_cv_private_exports.sql",
+      "select 1;",
+    ),
+    "sensitive path",
+  );
+});
+
 test("permits a placeholder environment template and project noreply identity", () => {
   assert.equal(
     inspect(".env.example", "NEXT_PUBLIC_SITE_URL=https://example.invalid"),

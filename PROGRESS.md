@@ -2,7 +2,9 @@
 
 ## Phase 08 — Professional CV Studio
 
-- The localized owner workspace supports draft preview and approved revision history. Typecheck, lint and authenticated native Chromium passed. Six templates in EN/AR/TR and three overflow samples were rendered and visually reviewed using synthetic records. Private persistent export storage, sharing and verification are pending.
+- The localized owner workspace supports draft preview and approved revision history. Typecheck, lint and authenticated native Chromium passed. Six templates in EN/AR/TR and three overflow samples were rendered and visually reviewed using synthetic records.
+
+- Migration 43 binds stored private PDF exports to the exact approved revision. The server checks the bytes, file size, MIME type and Storage object identity before attesting registration, then checks them again at delivery. Authenticated native Chromium passed concurrent generation, consistent repeat downloads and synthetic Storage cleanup. Restricted sharing, verification and hosted parity remain pending.
 
 - Migration 42 retains the existing CV tables and adds an owner-only version relation and optional exact export-to-version binding for legacy compatibility. AAL2 RPCs manage profiles and approve snapshots under a row lock. The approval lookup requires the exact reviewed owner-manual locale. Database replay, focused admin SQL tests and native integration passed.
 

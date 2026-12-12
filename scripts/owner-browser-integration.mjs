@@ -32,6 +32,7 @@ const run = randomUUID();
 const browserOrigin = "http://127.0.0.1:3015";
 const adminMode = process.env.ENG_BZ_TEST_ADMIN === "true";
 const vaultMode = process.env.ENG_BZ_TEST_VAULT === "true";
+const cvMode = process.env.ENG_BZ_TEST_CV === "true";
 const evidence = vaultMode
   ? "test-results/phase07-native"
   : adminMode
@@ -113,7 +114,7 @@ try {
     );
     assert.match(adminOwnerId, /^[a-f0-9-]{36}$/);
   }
-  using vaultKey = vaultMode ? provisionSyntheticVaultKey(sql) : null;
+  using vaultKey = vaultMode || cvMode ? provisionSyntheticVaultKey(sql) : null;
   const appEnvironment = {
     ...process.env,
     ENG_BZ_OWNER_AUTH_ENABLED: "true",
@@ -145,9 +146,14 @@ try {
     ],
     {
       env: appEnvironment,
-      stdio: "ignore",
+      stdio: cvMode ? ["ignore", "ignore", "pipe"] : "ignore",
     },
   );
+  next.stderr?.on("data", (chunk) => {
+    for (const line of chunk.toString().split("\n")) {
+      if (/^CV PDF export failed: [a-z ]+$/.test(line)) console.error(line);
+    }
+  });
   const sessionUrl = `${browserOrigin}/api/owner/session`;
   for (let attempt = 0; attempt < 90; attempt += 1) {
     const response = await fetch(sessionUrl).catch(() => null);
@@ -320,7 +326,7 @@ try {
         stage = value;
       },
     });
-    if (process.env.ENG_BZ_TEST_CV === "true") {
+    if (cvMode) {
       stage = "CV Studio owner profile lifecycle";
       const root = `${browserOrigin}/tr/owner/admin/cv`;
       try {
@@ -338,6 +344,41 @@ try {
           .getByRole("button", { name: "Kaydedilmiş taslağı onayla" })
           .click();
         await expect(page.getByText(/Sürüm 1/)).toBeVisible();
+        const pdfPath = await page
+          .getByRole("button", { name: "PDF indir" })
+          .locator("..")
+          .getAttribute("action");
+        assert.match(
+          pdfPath ?? "",
+          /^\/api\/owner\/cv\/[a-f0-9-]+\/[a-f0-9-]+$/,
+        );
+        const pdfUrl = new URL(pdfPath, browserOrigin).href;
+        assert.equal((await page.request.get(pdfUrl)).status(), 404);
+        const rejected = await page.request.post(pdfUrl, { maxRedirects: 0 });
+        assert.equal(rejected.status(), 403);
+        const parallel = await Promise.all(
+          Array.from({ length: 2 }, () =>
+            page.request.post(pdfUrl, {
+              headers: { Origin: browserOrigin },
+              maxRedirects: 0,
+            }),
+          ),
+        );
+        assert.deepEqual(
+          parallel.map((response) => response.status()),
+          [303, 303],
+        );
+        const saved = await page.request.get(pdfUrl);
+        assert.equal(saved.status(), 200);
+        const bytes = await saved.body();
+        assert.equal(bytes.subarray(0, 5).toString(), "%PDF-");
+        assert.deepEqual(await (await page.request.get(pdfUrl)).body(), bytes);
+        assert.equal(
+          sql(
+            `select count(*) from app.media_asset where created_by='${adminOwnerId}' and kind='cv_export';`,
+          ),
+          "1",
+        );
         await page.getByRole("button", { name: "Profili çoğalt" }).click();
         await expect(page).not.toHaveURL(original);
         await page.getByRole("button", { name: "Profili arşivle" }).click();
@@ -349,11 +390,23 @@ try {
           page.getByRole("button", { name: "Taslağı kaydet" }),
         ).toBeVisible();
         console.log(
-          "Native Chromium verified Turkish CV profile creation, approval, duplication, archive and restore.",
+          "Native Chromium verified CV profile creation, approval, duplication, archive, restore and concurrent private PDF export.",
         );
       } finally {
+        const exports = service.storage.from("eng-bz-private-exports");
+        const entries = await exports.list(owner.id);
+        assert.ok(!entries.error, "Enumerate synthetic CV PDF fixtures");
+        const paths = entries.data.map(({ name }) => `${owner.id}/${name}`);
+        if (paths.length) {
+          const removed = await exports.remove(paths);
+          assert.ok(!removed.error, "Remove synthetic CV PDFs by exact path");
+        }
+        const remaining = await exports.list(owner.id);
+        assert.deepEqual(remaining.data, []);
         sql(`begin;
-          delete from app.audit_event where actor_account_id='${adminOwnerId}' and entity_type in ('cv_profile','cv_version');
+          delete from app.audit_event where actor_account_id='${adminOwnerId}' and entity_type in ('cv_profile','cv_version','cv_export');
+          delete from app.cv_export where cv_profile_id in (select id from app.cv_profile where created_by='${adminOwnerId}');
+          delete from app.media_asset where created_by='${adminOwnerId}' and kind='cv_export';
           delete from app.cv_version where approved_by='${adminOwnerId}';
           delete from app.cv_profile where created_by='${adminOwnerId}';
           commit;`);

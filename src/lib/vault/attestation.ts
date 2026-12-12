@@ -22,6 +22,39 @@ function sign(key: string, fields: (string | number | null)[]) {
     .digest("hex");
 }
 
+export function attestCvExport(
+  key: string,
+  identity: { user: string; session: string },
+  pdf: {
+    p_profile: string;
+    p_revision: string;
+    p_asset: string;
+    p_object: string;
+    p_version: string;
+    p_sha256: string;
+    p_bytes: number;
+  },
+  issued = Math.floor(Date.now() / 1000),
+) {
+  return {
+    ...pdf,
+    p_issued: issued,
+    p_proof: sign(key, [
+      "cv.export.pdf.v1",
+      identity.user,
+      identity.session,
+      pdf.p_profile,
+      pdf.p_revision,
+      pdf.p_asset,
+      pdf.p_object,
+      pdf.p_version,
+      pdf.p_sha256,
+      pdf.p_bytes,
+      issued,
+    ]),
+  };
+}
+
 export function attestVaultUpload(
   key: string,
   identity: { user: string; session: string },

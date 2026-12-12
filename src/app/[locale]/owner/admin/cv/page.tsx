@@ -369,12 +369,14 @@ export default async function CvStudio({
                   {t("Preview", "معاينة", "Önizle")}
                 </a>
                 {" · "}
-                <a
-                  className="ui-link"
-                  href={`/api/owner/cv/${profile.id}/${version.id}`}
+                <form
+                  method="post"
+                  action={`/api/owner/cv/${profile.id}/${version.id}`}
                 >
-                  {t("Download PDF", "تنزيل PDF", "PDF indir")}
-                </a>
+                  <button type="submit">
+                    {t("Download PDF", "تنزيل PDF", "PDF indir")}
+                  </button>
+                </form>
               </li>
             ))}
           </ol>

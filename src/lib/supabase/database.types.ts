@@ -2998,6 +2998,20 @@ export type Database = {
         };
         Returns: string;
       };
+      cv_register_export: {
+        Args: {
+          p_profile: string;
+          p_revision: string;
+          p_asset: string;
+          p_object: string;
+          p_version: string;
+          p_sha256: string;
+          p_bytes: number;
+          p_issued: number;
+          p_proof: string;
+        };
+        Returns: string;
+      };
       guard_content_item_status: {
         Args: {
           [_ in never]: never;
@@ -4141,6 +4155,13 @@ export type Database = {
         };
         Returns: string;
       };
+      cv_private_export: {
+        Args: {
+          p_profile: string;
+          p_revision: string;
+        };
+        Returns: Json;
+      };
       cv_profile_detail: {
         Args: {
           p_id: string;
@@ -4152,6 +4173,20 @@ export type Database = {
           [_ in never]: never;
         };
         Returns: Json;
+      };
+      cv_register_export: {
+        Args: {
+          p_profile: string;
+          p_revision: string;
+          p_asset: string;
+          p_object: string;
+          p_version: string;
+          p_sha256: string;
+          p_bytes: number;
+          p_issued: number;
+          p_proof: string;
+        };
+        Returns: string;
       };
       owner_security_activity: {
         Args: {

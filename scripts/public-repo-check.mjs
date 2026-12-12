@@ -1,5 +1,6 @@
 import { isUtf8 } from "node:buffer";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -9,6 +10,12 @@ const publicEmails = new Set([
 ]);
 const sensitivePath =
   /(?:^|\/)(?:\.env[^/]*|\.npmrc|\.mcp\.json|id_(?:rsa|ed25519)|private|uploads|dumps|attachments|backups)(?:\/|$)|\.(?:pdf|docx?|xlsx?|csv|pem|key|p12|pfx|dump|sqlite\d*|bak|zip|7z|tar(?:\.gz)?|log)$|(?:^|[/_-])(?:cv|resume|certificate|portrait)[_-](?:original|private|upload)/i;
+// Preserve the applied migration filename. Only its reviewed SQL matches this
+// exception, and it still runs through the normal content checks below.
+const reviewedMigration = {
+  path: "supabase/migrations/20261212002430_cv_private_exports.sql",
+  sha256: "1ec7cbb60dbe9807680829426948ffa7874b49d5b7b6a679725bb16d0cdee771",
+};
 const markers = [
   ["private key", /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/],
   [
@@ -39,7 +46,15 @@ function allowedEmail(email) {
 export function inspectBlob(path, bytes, mode = "100644") {
   if (mode !== "100644" && mode !== "100755")
     return "unsupported Git object mode";
-  if (path !== ".env.example" && sensitivePath.test(path))
+  if (
+    path !== ".env.example" &&
+    sensitivePath.test(path) &&
+    !(
+      path === reviewedMigration.path &&
+      createHash("sha256").update(bytes).digest("hex") ===
+        reviewedMigration.sha256
+    )
+  )
     return "sensitive path";
   if (bytes.includes(0) || !isUtf8(bytes)) return "binary or non-UTF-8 file";
   const content = bytes.toString("utf8");
