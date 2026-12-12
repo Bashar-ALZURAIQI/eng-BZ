@@ -70,14 +70,38 @@ test("GitHub adapter rejects invalid names, foreign/private/renamed records and 
   await assert.rejects(redirect.inspect("sample"), { reason: "unavailable" });
 });
 
-test("GitHub adapter handles conditional requests, rate limits and response budgets", async () => {
-  const unchanged = githubAdapter(async (_url, init) => {
-    assert.equal(init.headers.get("if-none-match"), '"reviewed"');
-    return new Response(null, { status: 304 });
+test("GitHub adapter refreshes independent evidence despite stable repository metadata", async () => {
+  let tag = "v1";
+  const adapter = githubAdapter(async (url, init) => {
+    assert.equal(init.headers.has("if-none-match"), false);
+    if (url.endsWith("/readme"))
+      return Response.json({
+        encoding: "base64",
+        size: Buffer.byteLength(tag),
+        content: Buffer.from(tag).toString("base64"),
+      });
+    if (url.endsWith("?per_page=8"))
+      return Response.json([
+        {
+          id: 1,
+          tag_name: tag,
+          name: null,
+          prerelease: false,
+          draft: false,
+          published_at: null,
+        },
+      ]);
+    return Response.json(repo, { headers: { ETag: '"stable"' } });
   });
-  assert.deepEqual(await unchanged.inspect("sample", '"reviewed"'), {
-    status: "unchanged",
-  });
+  const before = await adapter.inspect("sample");
+  tag = "v2";
+  const after = await adapter.inspect("sample");
+  assert.equal(before.etag, after.etag);
+  assert.equal(after.evidence.readme, "v2");
+  assert.equal(after.evidence.releases[0].tag, "v2");
+});
+
+test("GitHub adapter handles rate limits and response budgets", async () => {
   const limited = githubAdapter(
     async () =>
       new Response(null, { status: 429, headers: { "retry-after": "30" } }),

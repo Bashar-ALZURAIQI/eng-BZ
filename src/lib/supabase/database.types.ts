@@ -1468,6 +1468,13 @@ export type Database = {
           attempt_id: string;
           status: string;
           retry_at: string | null;
+          verified_at: string | null;
+          project_id: string | null;
+          approved_stage: string | null;
+          featured: boolean;
+          sync_hours: number | null;
+          sync_owner: string | null;
+          scheduled_attempt: boolean;
         };
         Insert: {
           name: string;
@@ -1479,6 +1486,13 @@ export type Database = {
           attempt_id: string;
           status: string;
           retry_at?: string | null;
+          verified_at?: string | null;
+          project_id?: string | null;
+          approved_stage?: string | null;
+          featured?: boolean;
+          sync_hours?: number | null;
+          sync_owner?: string | null;
+          scheduled_attempt?: boolean;
         };
         Update: {
           name: string;
@@ -1490,13 +1504,41 @@ export type Database = {
           attempt_id: string;
           status: string;
           retry_at?: string | null;
+          verified_at?: string | null;
+          project_id?: string | null;
+          approved_stage?: string | null;
+          featured?: boolean;
+          sync_hours?: number | null;
+          sync_owner?: string | null;
+          scheduled_attempt?: boolean;
         };
         Relationships: [
+          {
+            foreignKeyName: "github_repository_approved_stage_fkey";
+            columns: ["approved_stage"];
+            isOneToOne: false;
+            referencedRelation: "import_staging_record";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "github_repository_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "content_item";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "github_repository_staging_id_fkey";
             columns: ["staging_id"];
             isOneToOne: false;
             referencedRelation: "import_staging_record";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "github_repository_sync_owner_fkey";
+            columns: ["sync_owner"];
+            isOneToOne: false;
+            referencedRelation: "owner_account";
             referencedColumns: ["id"];
           },
         ];
@@ -3463,11 +3505,31 @@ export type Database = {
         };
         Returns: string;
       };
+      github_attested_finish: {
+        Args: {
+          p_name: string;
+          p_attempt: string;
+          p_state: string;
+          p_proof: string;
+          p_evidence: string;
+          p_retry: number;
+          p_scheduled: boolean;
+        };
+        Returns: undefined;
+      };
       github_begin: {
         Args: {
           p_name: string;
         };
         Returns: Json;
+      };
+      github_configure: {
+        Args: {
+          p_name: string;
+          p_hours: number;
+          p_featured: boolean;
+        };
+        Returns: boolean;
       };
       github_decide: {
         Args: {
@@ -3477,20 +3539,49 @@ export type Database = {
         };
         Returns: undefined;
       };
-      github_finish: {
+      github_owner_begin: {
+        Args: {
+          p_name: string;
+        };
+        Returns: Json;
+      };
+      github_project_draft: {
+        Args: {
+          p_name: string;
+          p_stage: string;
+          p_project: string;
+          p_slug: string;
+        };
+        Returns: string;
+      };
+      github_public_evidence: {
+        Args: {
+          p_locale: Database["app"]["Enums"]["locale"];
+          p_projects: string[];
+        };
+        Returns: Json;
+      };
+      github_record_result: {
         Args: {
           p_name: string;
           p_attempt: string;
           p_state: string;
           p_payload: Json;
-          p_etag: string;
           p_retry: number;
+          p_scheduled: boolean;
         };
         Returns: undefined;
       };
       github_review_queue: {
         Args: {
           [_ in never]: never;
+        };
+        Returns: Json;
+      };
+      github_scheduled_begin: {
+        Args: {
+          p_issued: number;
+          p_proof: string;
         };
         Returns: Json;
       };
@@ -4921,11 +5012,31 @@ export type Database = {
         };
         Returns: string;
       };
+      github_attested_finish: {
+        Args: {
+          p_name: string;
+          p_attempt: string;
+          p_state: string;
+          p_proof: string;
+          p_evidence?: string;
+          p_retry?: number;
+          p_scheduled?: boolean;
+        };
+        Returns: undefined;
+      };
       github_begin: {
         Args: {
           p_name: string;
         };
         Returns: Json;
+      };
+      github_configure: {
+        Args: {
+          p_name: string;
+          p_featured: boolean;
+          p_hours?: number;
+        };
+        Returns: boolean;
       };
       github_decide: {
         Args: {
@@ -4935,20 +5046,32 @@ export type Database = {
         };
         Returns: undefined;
       };
-      github_finish: {
+      github_project_draft: {
         Args: {
           p_name: string;
-          p_attempt: string;
-          p_state: string;
-          p_payload?: Json;
-          p_etag?: string;
-          p_retry?: number;
+          p_stage: string;
+          p_project: string;
+          p_slug: string;
         };
-        Returns: undefined;
+        Returns: string;
+      };
+      github_public_evidence: {
+        Args: {
+          p_locale: Database["app"]["Enums"]["locale"];
+          p_projects: string[];
+        };
+        Returns: Json;
       };
       github_review_queue: {
         Args: {
           [_ in never]: never;
+        };
+        Returns: Json;
+      };
+      github_scheduled_begin: {
+        Args: {
+          p_issued: number;
+          p_proof: string;
         };
         Returns: Json;
       };

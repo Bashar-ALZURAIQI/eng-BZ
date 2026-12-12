@@ -13,6 +13,7 @@ import { syntheticTotp } from "./synthetic-totp.mjs";
 import { exerciseAdminBrowser } from "./admin-browser-exercise.mjs";
 import {
   provisionSyntheticContactKey,
+  provisionSyntheticGitHubKey,
   provisionSyntheticVaultKey,
 } from "./vault-attestation-fixture.mjs";
 
@@ -37,6 +38,7 @@ const adminMode = process.env.ENG_BZ_TEST_ADMIN === "true";
 const vaultMode = process.env.ENG_BZ_TEST_VAULT === "true";
 const cvMode = process.env.ENG_BZ_TEST_CV === "true";
 const contactMode = process.env.ENG_BZ_TEST_CONTACT === "true";
+const githubMode = process.env.ENG_BZ_TEST_GITHUB === "true";
 const evidence = vaultMode
   ? "test-results/phase07-native"
   : adminMode
@@ -120,6 +122,8 @@ try {
   }
   using vaultKey = vaultMode || cvMode ? provisionSyntheticVaultKey(sql) : null;
   using contactKey = contactMode ? provisionSyntheticContactKey(sql) : null;
+  using githubKey = githubMode ? provisionSyntheticGitHubKey(sql) : null;
+  const schedulerToken = githubMode ? randomBytes(32).toString("hex") : null;
   const appEnvironment = {
     ...process.env,
     ENG_BZ_OWNER_AUTH_ENABLED: "true",
@@ -127,6 +131,13 @@ try {
     ENG_BZ_AUTH_ORIGIN: browserOrigin,
     ...(process.env.ENG_BZ_TEST_CARD === "true" || contactMode
       ? { NEXT_PUBLIC_SITE_URL: browserOrigin }
+      : {}),
+    ...(githubMode
+      ? {
+          ENG_BZ_GITHUB_EVIDENCE_KEY: githubKey.value,
+          ENG_BZ_GITHUB_SCHEDULER_TOKEN: schedulerToken,
+          NODE_OPTIONS: `--import="${new URL("./github-fetch-fixture.mjs", import.meta.url).pathname}"`,
+        }
       : {}),
     ...(contactMode
       ? {
@@ -142,7 +153,7 @@ try {
     NEXT_TELEMETRY_DISABLED: "1",
     ENG_BZ_VAULT_PROCESSING_KEY: vaultKey?.value ?? "",
   };
-  if (adminMode || vaultMode || contactMode) {
+  if (adminMode || vaultMode || contactMode || githubMode) {
     stage = "build for the isolated browser exercise";
     execFileSync(
       process.execPath,
@@ -290,6 +301,20 @@ try {
   assert.deepEqual(await protectedStatus.json(), { status: "verified" });
   assert.match(protectedStatus.headers()["cache-control"], /private.*no-store/);
   assert.equal(await page.locator(".owner-enrollment-key").count(), 0);
+  if (githubMode) {
+    stage = "Phase 10 GitHub review and scheduled sync";
+    adminDiagnostic = true;
+    const { exerciseGitHubBrowser } =
+      await import("./github-browser-exercise.mjs");
+    await exerciseGitHubBrowser({
+      page,
+      origin: browserOrigin,
+      sql,
+      schedulerToken,
+    });
+    adminDiagnostic = false;
+    await page.goto(`${browserOrigin}/ar/owner/security`);
+  }
   if (contactMode) {
     stage = "Phase 10 synthetic Contact Center";
     adminDiagnostic = true;

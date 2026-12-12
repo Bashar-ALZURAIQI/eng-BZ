@@ -87,14 +87,12 @@ async function cappedJson(response: Response) {
 }
 
 export function githubAdapter(fetcher: typeof fetch = fetch) {
-  async function request(path: string, etag?: string) {
+  async function request(path: string) {
     const headers = new Headers({
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
       "User-Agent": "eng-bz-public-repository-review",
     });
-    if (etag && /^W\/"[^"\r\n]{1,160}"$|^"[^"\r\n]{1,160}"$/.test(etag))
-      headers.set("If-None-Match", etag);
     let response;
     try {
       response = await fetcher(api + path, {
@@ -119,19 +117,19 @@ export function githubAdapter(fetcher: typeof fetch = fetch) {
         seconds > 0 ? Math.min(seconds, 3600) : undefined,
       );
     }
-    if (response.status === 404 || response.status === 304) return response;
+    if (response.status === 404) return response;
     if (!response.ok || response.redirected)
       throw new GitHubImportError("unavailable");
     return response;
   }
 
   return {
-    async inspect(name: string, etag?: string) {
+    async inspect(name: string) {
       if (!repositoryName.test(name) || name === "." || name === "..")
         throw new GitHubImportError("invalid");
       const root = `/repos/${githubOwner}/${encodeURIComponent(name)}`;
-      const response = await request(root, etag);
-      if (response.status === 304) return { status: "unchanged" } as const;
+      // README and releases can change independently of the repository ETag.
+      const response = await request(root);
       if (response.status === 404) throw new GitHubImportError("ineligible");
       const parsed = repository.safeParse(await cappedJson(response));
       if (

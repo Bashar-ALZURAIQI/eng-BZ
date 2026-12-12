@@ -8,6 +8,10 @@ export function provisionSyntheticContactKey(sql) {
   return provisionSyntheticSecret(sql, "eng_bz_contact_intake_v1");
 }
 
+export function provisionSyntheticGitHubKey(sql) {
+  return provisionSyntheticSecret(sql, "eng_bz_github_evidence_v1");
+}
+
 function provisionSyntheticSecret(sql, name) {
   const [id, value] = sql(`
     with generated as materialized (

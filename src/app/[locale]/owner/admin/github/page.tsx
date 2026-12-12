@@ -1,11 +1,15 @@
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { AdminForm } from "../../../../../components/admin/form";
 import { adminRead } from "../../../../../lib/admin/data";
 import {
+  configureGitHub,
+  createGitHubProject,
   decideGitHubImport,
   importGitHubRepository,
 } from "../../../../../lib/admin/github-actions";
 import { phrase } from "../../../../../lib/admin/labels";
+import { adminRecordList } from "../../../../../lib/admin/editorial";
 import { githubOwner } from "../../../../../lib/integrations/github";
 import { ownerLocale } from "../../../../../lib/owner/pages";
 
@@ -22,6 +26,19 @@ const queue = z.array(
     last_attempt: z.string(),
     last_success: z.string().nullable(),
     decision: z.string().nullable(),
+    verified_at: z.string().nullable(),
+    approved_stage: z.uuid().nullable(),
+    project_id: z.uuid().nullable(),
+    featured: z.boolean(),
+    sync_hours: z.number().int().nullable(),
+    history: z.array(
+      z.object({
+        id: z.uuid(),
+        decision: z.string(),
+        created_at: z.string(),
+        reviewed_at: z.string().nullable(),
+      }),
+    ),
     stage: z.uuid().nullable(),
     payload: z
       .object({
@@ -43,10 +60,28 @@ export default async function GitHubImports({
 }) {
   const locale = await ownerLocale(params);
   const { client } = await adminRead(locale);
-  const records = queue.safeParse(
-    (await client.rpc("github_review_queue")).data,
-  );
+  const [imports, projectResult] = await Promise.all([
+    client.rpc("github_review_queue"),
+    client.rpc("admin_records", {
+      p_locale: locale,
+      p_query: "",
+      p_kind: "project",
+      p_status: "",
+      p_sort: "order",
+      p_offset: 0,
+    }),
+  ]);
+  const records = queue.safeParse(imports.data);
+  const projects =
+    adminRecordList
+      .safeParse(projectResult.data)
+      .data?.records.filter(({ status }) => status !== "archived") ?? [];
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
+  const decisions: Record<string, string> = {
+    approved: t("Approved", "معتمد", "Onaylandı"),
+    rejected: t("Rejected", "مرفوض", "Reddedildi"),
+    pending: t("Pending review", "قيد المراجعة", "İnceleme bekliyor"),
+  };
   const states = {
     fetching: t("Fetching", "جارٍ الجلب", "Alınıyor"),
     ready: t("Fetched", "تم الجلب", "Alındı"),
@@ -132,6 +167,12 @@ export default async function GitHubImports({
             payload,
             stage,
             decision,
+            verified_at,
+            approved_stage,
+            project_id,
+            featured,
+            sync_hours,
+            history,
           }) => (
             <article key={name} className="admin-card">
               <h2>
@@ -188,34 +229,145 @@ export default async function GitHubImports({
                   )}
                 </>
               )}
-              {stage && status === "ready" && decision === "pending" && (
+              {stage &&
+                verified_at &&
+                status === "ready" &&
+                decision === "pending" && (
+                  <AdminForm
+                    action={decideGitHubImport.bind(null, locale)}
+                    locale={locale}
+                    submit={t(
+                      "Save review decision",
+                      "حفظ قرار المراجعة",
+                      "İnceleme kararını kaydet",
+                    )}
+                  >
+                    <input type="hidden" name="stage" value={stage} />
+                    <label>
+                      {t("Decision", "القرار", "Karar")}
+                      <select name="decision" required defaultValue="">
+                        <option value="" />
+                        <option value="approved">
+                          {t(
+                            "Approve evidence",
+                            "اعتماد الدليل",
+                            "Kanıtı onayla",
+                          )}
+                        </option>
+                        <option value="rejected">
+                          {t("Reject", "رفض", "Reddet")}
+                        </option>
+                      </select>
+                    </label>
+                    {!project_id && projects.length > 0 && (
+                      <label>
+                        {t(
+                          "Link approved evidence to a project",
+                          "ربط الدليل المعتمد بمشروع",
+                          "Onaylı kanıtı projeye bağla",
+                        )}
+                        <select name="project" defaultValue="">
+                          <option value="">
+                            {t("No project", "دون مشروع", "Proje yok")}
+                          </option>
+                          {projects.map(({ id, slug, title }) => (
+                            <option key={id} value={id}>
+                              {title ?? slug}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </AdminForm>
+                )}
+              {approved_stage && !project_id && verified_at && (
                 <AdminForm
-                  action={decideGitHubImport.bind(null, locale)}
+                  action={createGitHubProject.bind(null, locale)}
                   locale={locale}
                   submit={t(
-                    "Save review decision",
-                    "حفظ قرار المراجعة",
-                    "İnceleme kararını kaydet",
+                    "Create project draft",
+                    "إنشاء مسودة مشروع",
+                    "Proje taslağı oluştur",
                   )}
                 >
-                  <input type="hidden" name="stage" value={stage} />
+                  <input type="hidden" name="name" value={name} />
+                  <input type="hidden" name="stage" value={approved_stage} />
+                  <input type="hidden" name="project" value={randomUUID()} />
                   <label>
-                    {t("Decision", "القرار", "Karar")}
-                    <select name="decision" required defaultValue="">
-                      <option value="" />
-                      <option value="approved">
-                        {t(
-                          "Approve evidence",
-                          "اعتماد الدليل",
-                          "Kanıtı onayla",
-                        )}
-                      </option>
-                      <option value="rejected">
-                        {t("Reject", "رفض", "Reddet")}
-                      </option>
-                    </select>
+                    {t("URL identifier", "معرّف الرابط", "URL tanımlayıcısı")}
+                    <input
+                      name="slug"
+                      required
+                      maxLength={100}
+                      pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                    />
                   </label>
                 </AdminForm>
+              )}
+              {last_success && (
+                <AdminForm
+                  action={configureGitHub.bind(null, locale)}
+                  locale={locale}
+                  submit={t(
+                    "Save synchronization settings",
+                    "حفظ إعدادات المزامنة",
+                    "Eşitleme ayarlarını kaydet",
+                  )}
+                >
+                  <input type="hidden" name="name" value={name} />
+                  <label>
+                    {t(
+                      "Synchronize every (hours, blank to disable)",
+                      "المزامنة كل (بالساعات، اتركه فارغًا للتعطيل)",
+                      "Eşitleme aralığı (saat, devre dışı bırakmak için boş bırakın)",
+                    )}
+                    <input
+                      type="number"
+                      name="hours"
+                      min={1}
+                      max={168}
+                      defaultValue={sync_hours ?? ""}
+                    />
+                  </label>
+                  {project_id && approved_stage && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        name="featured"
+                        defaultChecked={featured}
+                      />
+                      {t(
+                        "Feature approved repository",
+                        "إبراز المستودع المعتمد",
+                        "Onaylı depoyu öne çıkar",
+                      )}
+                    </label>
+                  )}
+                </AdminForm>
+              )}
+              {history.length > 0 && (
+                <details>
+                  <summary>
+                    {t(
+                      "Import and review history",
+                      "سجل الاستيراد والمراجعة",
+                      "İçe aktarma ve inceleme geçmişi",
+                    )}
+                  </summary>
+                  <ul>
+                    {history.map((entry) => (
+                      <li key={entry.id}>
+                        <time dateTime={entry.reviewed_at ?? entry.created_at}>
+                          {date.format(
+                            new Date(entry.reviewed_at ?? entry.created_at),
+                          )}
+                        </time>
+                        {" · "}
+                        {decisions[entry.decision] ?? entry.decision}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               )}
             </article>
           ),

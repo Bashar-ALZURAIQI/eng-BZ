@@ -28,6 +28,7 @@ import { pageMetadata } from "../../../../lib/content/metadata";
 import { contentRepository } from "../../../../lib/content/repository";
 import type { ProjectMaturity } from "../../../../lib/content/types";
 import { isLocale } from "../../../../lib/locales";
+import { loadGitHubEvidence } from "../../../../lib/integrations/github-publication";
 import { localeHref } from "../../../../lib/site";
 import { isRichContent, isSafeRichLink } from "../../../../lib/content/rich";
 import {
@@ -85,10 +86,12 @@ export default async function ProjectDetailPage({
   if (publishedDataEnabled()) {
     const row = await loadPublishedProject(locale, slug);
     if (!row?.title || !row.summary) notFound();
-    const [attachments, related] = await Promise.all([
+    const [attachments, related, [github]] = await Promise.all([
       loadPublishedAttachments(row.id ? [row.id] : []),
       loadRelatedRecords(locale, [row.id]),
+      loadGitHubEvidence(locale, row.id ? [row.id] : []),
     ]);
+    const repositoryUrl = github?.url ?? row.repository_url;
     const copy = contentCopy[locale];
     const body = z.object({ blocks: z.unknown() }).safeParse(row.body);
     return (
@@ -97,8 +100,8 @@ export default async function ProjectDetailPage({
           {copy.common.backToProjects}
         </TextLink>
         <PageHeader title={row.title} lead={row.summary}>
-          {isSafeRichLink(row.repository_url) && (
-            <ActionLink href={row.repository_url}>
+          {isSafeRichLink(repositoryUrl) && (
+            <ActionLink href={repositoryUrl}>
               {copy.common.viewRepository}
             </ActionLink>
           )}

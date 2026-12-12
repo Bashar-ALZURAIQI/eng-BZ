@@ -10,6 +10,7 @@ import { recordDetailPath } from "../lib/content/portfolio";
 import { SectionIntro } from "./page-header";
 import { PublishedAttachments } from "./published-attachments";
 import { TextLink } from "./ui";
+import { loadGitHubEvidence } from "../lib/integrations/github-publication";
 
 type Records = {
   item_id: string | null;
@@ -32,15 +33,26 @@ export async function RecordCards({
   headingLevel?: 2 | 3;
 }) {
   const Heading = (headingLevel ?? (featured ? 3 : 2)) === 3 ? "h3" : "h2";
-  const attachments = featured
-    ? []
-    : await loadPublishedAttachments(
-        records.flatMap(({ item_id }) => (item_id ? [item_id] : [])),
-      );
+  const [attachments, github] = await Promise.all([
+    featured
+      ? []
+      : loadPublishedAttachments(
+          records.flatMap(({ item_id }) => (item_id ? [item_id] : [])),
+        ),
+    loadGitHubEvidence(
+      locale,
+      records.flatMap(({ item_id, kind }) =>
+        item_id && kind === "project" ? [item_id] : [],
+      ),
+    ),
+  ]);
   return (
     <div className="record-grid">
       {records.map((item) => {
         const href = recordDetailPath(item.kind, item.slug);
+        const repository = github.find(
+          ({ project, featured }) => project === item.item_id && featured,
+        );
         return item.item_id && item.title ? (
           <article
             key={item.item_id}
@@ -63,6 +75,11 @@ export async function RecordCards({
             </Heading>
             {item.state && <p className="record-meta">{item.state}</p>}
             <p>{item.summary}</p>
+            {repository && (
+              <TextLink href={repository.url}>
+                {contentCopy[locale].common.viewRepository}
+              </TextLink>
+            )}
             <PublishedAttachments
               locale={locale}
               attachments={attachments.filter(

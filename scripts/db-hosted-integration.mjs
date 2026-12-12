@@ -25,6 +25,11 @@ import { dirname, join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { postgresClaims, reachSyntheticAal2 } from "./synthetic-totp.mjs";
 import {
+  exerciseHostedCard,
+  exerciseHostedContact,
+  exerciseHostedGitHub,
+} from "./phase10-hosted-exercise.mjs";
+import {
   attestCvExport,
   attestVaultDocumentRendition,
   attestVaultUpload,
@@ -368,7 +373,7 @@ try {
   const catalog = catalogRow.report;
   assert.equal(catalog.tables, 66);
   assert.equal(catalog.rls, 66);
-  assert.equal(catalog.foreignKeys, 99);
+  assert.equal(catalog.foreignKeys, 102);
   assert.equal(catalog.invalidForeignKeys, 0);
   assert.equal(catalog.views.length, 32);
   assert.ok(catalog.views.includes("public_content_attachments"));
@@ -616,6 +621,19 @@ try {
       ).error,
     );
     ({ claims: ownerClaims } = await reachSyntheticAal2(owner.client, checked));
+    await exerciseHostedContact({
+      owner: owner.client,
+      unrelated: unrelated.client,
+      anonymous,
+      sql: runHostedSql,
+      checked,
+    });
+    await exerciseHostedGitHub({
+      owner: owner.client,
+      anonymous,
+      sql: runHostedSql,
+      checked,
+    });
     assert.equal(
       checked(
         await owner.client.rpc("owner_security_context"),
@@ -1809,6 +1827,13 @@ try {
       }),
       "Publish exact hosted CV attachment",
     );
+    await exerciseHostedCard({
+      owner: owner.client,
+      anonymous,
+      profile: bio,
+      sql: runHostedSql,
+      checked,
+    });
     const { id: publicAttachment } = checked(
       await anonymous
         .from("public_content_attachments")

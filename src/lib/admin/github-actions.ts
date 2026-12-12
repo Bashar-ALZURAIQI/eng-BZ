@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Locale } from "../locales";
 import { ownerMutation } from "../owner/authorization";
-import { githubAdapter, GitHubImportError } from "../integrations/github";
+import { attestGitHubFetch } from "../integrations/github-sync";
 import type { AdminResult } from "./actions";
 
 export async function decideGitHubImport(
@@ -53,44 +54,83 @@ export async function importGitHubRepository(
     return { state: "invalid" };
   const owner = await ownerMutation("aal2");
   if (!owner) return { state: "blocked" };
+  const key = process.env.ENG_BZ_GITHUB_EVIDENCE_KEY;
+  if (!key || !/^[a-f0-9]{64}$/.test(key)) return { state: "unavailable" };
   const start = await owner.client.rpc("github_begin", { p_name: name.data });
-  const lease = z
-    .object({ attempt: z.uuid(), etag: z.string().nullable() })
-    .safeParse(start.data);
+  const lease = z.object({ attempt: z.uuid() }).safeParse(start.data);
   if (start.error || !lease.success)
     return {
       state: start.error?.code === "54000" ? "conflict" : "unavailable",
     };
-  const job = { p_name: name.data, p_attempt: lease.data.attempt };
-  let failed = false;
-  let stored;
-  try {
-    const found = await githubAdapter().inspect(
-      name.data,
-      lease.data.etag ?? undefined,
-    );
-    stored = await owner.client.rpc("github_finish", {
-      ...job,
-      p_state: found.status,
-      ...(found.status === "fetched"
-        ? {
-            p_payload: found.evidence,
-            ...(found.etag ? { p_etag: found.etag } : {}),
-          }
-        : {}),
-    });
-  } catch (error) {
-    failed = true;
-    const upstream =
-      error instanceof GitHubImportError
-        ? error
-        : new GitHubImportError("unavailable");
-    stored = await owner.client.rpc("github_finish", {
-      ...job,
-      p_state: upstream.reason === "invalid" ? "unavailable" : upstream.reason,
-      ...(upstream.retryAfter ? { p_retry: upstream.retryAfter } : {}),
-    });
-  }
+  const outcome = await attestGitHubFetch(
+    { name: name.data, attempt: lease.data.attempt },
+    key,
+    false,
+  );
+  const stored = await owner.client.rpc("github_attested_finish", outcome);
   revalidatePath(`/${locale}/owner/admin/github`);
-  return { state: failed || stored.error ? "unavailable" : "saved" };
+  return {
+    state:
+      outcome.p_state !== "fetched" || stored.error ? "unavailable" : "saved",
+  };
+}
+
+export async function createGitHubProject(
+  locale: Locale,
+  _previous: AdminResult,
+  form: FormData,
+): Promise<AdminResult> {
+  const input = z
+    .object({
+      name: z.string().regex(/^[a-z0-9_.-]{1,100}$/),
+      stage: z.uuid(),
+      project: z.uuid(),
+      slug: z
+        .string()
+        .trim()
+        .max(100)
+        .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return { state: "invalid" };
+  const owner = await ownerMutation("aal2");
+  if (!owner) return { state: "blocked" };
+  const { name, stage, project, slug } = input.data;
+  const result = await owner.client.rpc("github_project_draft", {
+    p_name: name,
+    p_stage: stage,
+    p_project: project,
+    p_slug: slug,
+  });
+  if (result.error || !result.data) return { state: "conflict" };
+  revalidatePath(`/${locale}/owner/admin/github`);
+  redirect(`/${locale}/owner/admin/content/${result.data}`);
+}
+
+export async function configureGitHub(
+  locale: Locale,
+  _previous: AdminResult,
+  form: FormData,
+): Promise<AdminResult> {
+  const input = z
+    .object({
+      name: z.string().regex(/^[a-z0-9_.-]{1,100}$/),
+      hours: z.coerce.number().int().min(1).max(168).optional(),
+    })
+    .safeParse({
+      name: form.get("name"),
+      hours: form.get("hours") || undefined,
+    });
+  if (!input.success) return { state: "invalid" };
+  const owner = await ownerMutation("aal2");
+  if (!owner) return { state: "blocked" };
+  const { name, hours } = input.data;
+  const result = await owner.client.rpc("github_configure", {
+    p_name: name,
+    p_featured: form.has("featured"),
+    ...(hours === undefined ? {} : { p_hours: hours }),
+  });
+  if (result.error || !result.data) return { state: "invalid" };
+  revalidatePath(`/${locale}/owner/admin/github`);
+  return { state: "saved" };
 }

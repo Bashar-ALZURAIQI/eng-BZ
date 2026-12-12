@@ -419,25 +419,58 @@ try {
     () => one("select public.github_begin('synthetic-repo') result"),
     { code: "42501" },
   );
+  await as("postgres");
+  const githubKey = randomUUID().replaceAll("-", "").repeat(2);
+  await db.query(
+    "insert into vault.decrypted_secrets values ('eng_bz_github_evidence_v1',$1)",
+    [githubKey],
+  );
   await as("authenticated", user, "aal2");
   const githubLease = await one(
-    "select public.github_begin('synthetic-repo') result",
+    "select public.github_begin('Synthetic-Repo') result",
   );
   await assert.rejects(
     () => one("select public.github_begin('synthetic-repo') result"),
     { code: "54000" },
   );
-  await one(
-    "select public.github_finish('synthetic-repo',$1,'fetched',$2) result",
-    [
-      githubLease.attempt,
-      {
-        id: 42,
-        name: "synthetic-repo",
-        url: "https://github.com/Bashar-ALZURAIQI/synthetic-repo",
-      },
-    ],
+  const githubEvidence = JSON.stringify({
+    id: 42,
+    name: "synthetic-repo",
+    url: "https://github.com/Bashar-ALZURAIQI/synthetic-repo",
+    archived: false,
+  });
+  const githubProof = (data) =>
+    createHmac("sha256", Buffer.from(githubKey, "hex"))
+      .update(data)
+      .digest("hex");
+  const githubFinish = (
+    attempt,
+    state,
+    evidence,
+    scheduled = false,
+    valid = true,
+  ) => {
+    const domain = scheduled ? "github.schedule.finish.v1" : "github.finish.v1";
+    const proof = githubProof(
+      [domain, "synthetic-repo", attempt, state, 0, evidence ?? ""].join("\n"),
+    );
+    return one(
+      "select public.github_attested_finish('synthetic-repo',$1,$2,$3,$4,null,$5) result",
+      [attempt, state, valid ? proof : "0".repeat(64), evidence, scheduled],
+    );
+  };
+  await assert.rejects(
+    () =>
+      githubFinish(
+        githubLease.attempt,
+        "fetched",
+        githubEvidence,
+        false,
+        false,
+      ),
+    { code: "42501" },
   );
+  await githubFinish(githubLease.attempt, "fetched", githubEvidence);
   const [stagedRepo] = await one("select public.github_review_queue() result");
   assert.equal(stagedRepo.decision, "pending");
   await one("select public.github_decide($1,'approved',$2) result", [
@@ -455,6 +488,45 @@ try {
     (await one("select public.github_review_queue() result"))[0]
       .content_item_id,
     item,
+  );
+  assert.equal(
+    await one("select public.github_configure('synthetic-repo',true,1) result"),
+    true,
+  );
+  await as("anon");
+  const publicGitHub = () =>
+    one("select public.github_public_evidence('en',$1) result", [[item]]);
+  assert.equal((await publicGitHub())[0].featured, true);
+  const scheduleTime = Math.floor(Date.now() / 1000);
+  const beginSync = (proof) =>
+    one("select public.github_scheduled_begin($1,$2) result", [
+      scheduleTime,
+      proof,
+    ]);
+  await assert.rejects(() => beginSync("0".repeat(64)), { code: "42501" });
+  const schedulerProof = githubProof(
+    `github.schedule.begin.v1:${scheduleTime}`,
+  );
+  assert.deepEqual(await beginSync(schedulerProof), []);
+  await as("postgres");
+  await db.exec(
+    "update app.github_repository set last_attempt=now()-interval '2 hours' where name='synthetic-repo'",
+  );
+  await as("anon");
+  const [scheduled] = await beginSync(schedulerProof);
+  assert.equal(scheduled.name, "synthetic-repo");
+  assert.deepEqual(await beginSync(schedulerProof), []);
+  await assert.rejects(
+    () => githubFinish(scheduled.attempt, "fetched", githubEvidence),
+    { code: "42501" },
+  );
+  assert.deepEqual(await publicGitHub(), []);
+  await githubFinish(scheduled.attempt, "ineligible", null, true);
+  assert.deepEqual(await publicGitHub(), []);
+  await as("authenticated", user, "aal2");
+  assert.equal(
+    (await one("select public.github_review_queue() result"))[0].status,
+    "ineligible",
   );
   const skill = randomUUID();
   await edit("create", skill, epoch, {
