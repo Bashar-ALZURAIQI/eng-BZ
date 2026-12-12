@@ -26,7 +26,9 @@ export default async function PrivateStudio({
     client.rpc("admin_studio_versions", {
       p_studio: key === "seo" ? "seo" : "appearance",
     }),
-    client.rpc("admin_references"),
+    key === "portrait"
+      ? client.rpc("admin_portrait_references")
+      : client.rpc("admin_references"),
     searchParams,
   ]);
   const data = studioVersions.safeParse(versions.data);

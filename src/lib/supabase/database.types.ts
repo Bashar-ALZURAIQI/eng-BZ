@@ -2916,6 +2916,12 @@ export type Database = {
         };
         Returns: boolean;
       };
+      vault_portrait_eligible: {
+        Args: {
+          p_id: string;
+        };
+        Returns: boolean;
+      };
     };
     Enums: {
       ai_source_kind: "manual" | "owner_approved_ai" | "public_repository";
@@ -3440,6 +3446,12 @@ export type Database = {
         Returns: Json;
       };
       admin_overview: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
+      };
+      admin_portrait_references: {
         Args: {
           [_ in never]: never;
         };

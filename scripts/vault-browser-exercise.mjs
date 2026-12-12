@@ -17,7 +17,7 @@ export async function exerciseVaultUpload({
   const id = randomUUID();
   const derivativeId = sql(`select app.vault_derivative_id('${id}')`);
   assert.match(derivativeId, /^[0-9a-f-]{36}$/);
-  const bucket = "eng-bz-originals";
+  const bucket = "eng-bz-portraits";
   const path = `${ownerId}/${id}.png`;
   const png = (background) =>
     sharp({ create: { width: 32, height: 32, channels: 4, background } })
@@ -35,7 +35,7 @@ export async function exerciseVaultUpload({
         "x-vault-upload-id": id,
       },
       multipart: {
-        kind: "image",
+        kind: "portrait",
         file: { name: "synthetic-vault.png", mimeType: "image/png", buffer },
       },
     });
@@ -124,7 +124,7 @@ export async function exerciseVaultUpload({
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(page.locator(".vault-usage")).toBeVisible();
       await page.locator('input[name="q"]').fill("synthetic-vault");
-      await page.locator('select[name="kind"]').selectOption("image");
+      await page.locator('select[name="kind"]').selectOption("portrait");
       await page.locator('select[name="sort"]').selectOption("name");
       await page.getByRole("button", { name: apply, exact: true }).click();
       await expect(page).toHaveURL(/q=synthetic-vault/);
@@ -226,6 +226,15 @@ export async function exerciseVaultUpload({
       (await fetch(`${origin}/api/media/${derivativeId}`)).status,
       404,
     );
+    await exerciseGeneratedPortrait({
+      page,
+      context,
+      origin,
+      derivativeId,
+      id,
+      ownerId,
+      sql,
+    });
     await page.goto(`${origin}/en/owner/admin/vault/${id}`);
     await page.getByRole("button", { name: "Reject", exact: true }).click();
     await page.getByRole("button", { name: "Confirm rejection" }).click();
@@ -268,4 +277,140 @@ export async function exerciseVaultUpload({
   console.log(
     "Live AAL2 Vault upload, corrupt rejection, duplicate retries, byte integrity, private derivative generation, original download and cleanup passed.",
   );
+}
+async function exerciseGeneratedPortrait({
+  page,
+  context,
+  origin,
+  derivativeId,
+  id,
+  ownerId,
+  sql,
+}) {
+  const baseline = JSON.parse(
+    sql(
+      "select to_jsonb(publication)::text from app.appearance_publication publication where id=1",
+    ),
+  );
+  const accountId = sql(
+    `select id from app.owner_account where auth_user_id='${ownerId}'`,
+  );
+  assert.match(accountId, /^[a-f0-9-]{36}$/);
+  const root = `${origin}/en/owner/admin/portrait`;
+  const privatePath = `/api/owner/assets/${derivativeId}`;
+  const publicPath = `/api/media/${derivativeId}`;
+  const browser = await context.browser().newContext();
+  const publicPage = await browser.newPage();
+  const image = async (view, url, path) => {
+    await view.goto(url);
+    const element = view.locator(`img[src="${path}"]`);
+    await expect(element).toBeVisible();
+    await expect
+      .poll(() => element.evaluate((img) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  };
+  const assertPublicStatus = async (expected) => {
+    assert.equal(
+      (await browser.request.get(origin + publicPath)).status(),
+      expected,
+    );
+    assert.equal(
+      (await browser.request.get(`${origin}/api/media/${id}`)).status(),
+      404,
+    );
+  };
+  const draft = async (placement, location) => {
+    await page.goto(root);
+    const form = page
+      .locator("form")
+      .filter({ has: page.locator('input[name="config"]') });
+    await form
+      .getByLabel("Portrait appearance", { exact: true })
+      .selectOption("derivative");
+    await form
+      .getByLabel("Approved derivative", { exact: true })
+      .selectOption(derivativeId);
+    await form
+      .getByLabel("Portrait placement", { exact: true })
+      .selectOption(placement);
+    await form
+      .getByLabel(location === "home" ? "Homepage" : "About", { exact: true })
+      .check();
+    for (const [language, label] of Object.entries({
+      en: "Synthetic portrait",
+      ar: "صورة اختبارية",
+      tr: "Deneme portresi",
+    })) {
+      await form
+        .locator(`#studio-field-portrait-altText-${language}`)
+        .fill(label);
+    }
+    await form
+      .getByRole("button", { name: "Save as draft", exact: true })
+      .click();
+    await expect(page).toHaveURL(/portrait\?revision=/);
+    const revision = new URL(page.url()).searchParams.get("revision");
+    await image(
+      page,
+      `${origin}/owner-preview/en/${location}/${revision}`,
+      privatePath,
+    );
+    return revision;
+  };
+  const restore = async (revision) => {
+    await page.goto(root);
+    const live = page.locator('input[name="live"]').first();
+    const previous = await live.inputValue();
+    const restorePanel = page.locator("details").filter({
+      has: page.locator(`input[name="source"][value="${revision}"]`),
+    });
+    await restorePanel.locator("summary").click();
+    await restorePanel
+      .getByRole("button", { name: "Confirm restore and publish" })
+      .click();
+    await expect(live).not.toHaveValue(previous);
+  };
+
+  try {
+    const homeDraft = await draft("hero", "home");
+    await draft("about", "about");
+    await assertPublicStatus(404);
+
+    await page.goto(`${root}?revision=${homeDraft}`);
+    await page
+      .getByRole("button", { name: "Publish this draft", exact: true })
+      .click();
+    await expect(page).toHaveURL(root);
+    await assertPublicStatus(200);
+    await image(publicPage, `${origin}/en`, publicPath);
+
+    await restore(baseline.revision_id);
+    await assertPublicStatus(404);
+    await restore(homeDraft);
+    await assertPublicStatus(200);
+    await image(publicPage, `${origin}/en`, publicPath);
+    await restore(baseline.revision_id);
+    await assertPublicStatus(404);
+    await publicPage.goto(`${origin}/en`);
+    await expect(publicPage.locator("main.home .hero-visual")).toBeVisible();
+    await expect(publicPage.locator(`img[src="${publicPath}"]`)).toHaveCount(0);
+  } finally {
+    await browser.close();
+    const publisher = baseline.published_by
+      ? `'${baseline.published_by}'`
+      : "null";
+    const publishedAt = baseline.published_at
+      ? `'${new Date(baseline.published_at).toISOString()}'`
+      : "null";
+    sql(`begin;
+      update app.appearance_revision set status='published' where id='${baseline.revision_id}';
+      update app.appearance_publication set revision_id='${baseline.revision_id}', published_by=${publisher}, published_at=${publishedAt} where id=1;
+      delete from app.audit_event where entity_id in (
+        select id from app.appearance_revision where created_by='${accountId}'
+        union select id from app.portrait_revision where derivative_media_asset_id='${derivativeId}'
+      );
+      delete from app.portrait_revision where derivative_media_asset_id='${derivativeId}';
+      delete from app.appearance_revision where created_by='${accountId}';
+      commit;`);
+  }
 }

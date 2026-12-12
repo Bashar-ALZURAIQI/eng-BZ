@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -394,16 +395,17 @@ console.log(
   "Auth sign-in, Data API isolation, manual publication and withdrawal, and studio lifecycle passed.",
 );
 
-const image = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aQ8sAAAAASUVORK5CYII=",
-  "base64",
-);
+const image = await sharp({
+  create: { width: 16, height: 16, channels: 4, background: "#33445588" },
+})
+  .webp()
+  .toBuffer();
 const checksum = createHash("sha256").update(image).digest("hex");
 const original = randomUUID();
 const derivative = randomUUID();
 const portrait = randomUUID();
-const originalPath = `${run}/original.png`;
-const derivativePath = `${run}/derivative.png`;
+const originalPath = `${run}/original.webp`;
+const derivativePath = `${run}/derivative.webp`;
 const privateBucket = "eng-bz-portraits";
 const publicBucket = "eng-bz-public-media";
 for (const [bucket, path] of [
@@ -412,7 +414,7 @@ for (const [bucket, path] of [
 ]) {
   checked(
     await owner.client.storage.from(bucket).upload(path, image, {
-      contentType: "image/png",
+      contentType: "image/webp",
       cacheControl: "0",
     }),
     "owner uploads synthetic image",
@@ -422,9 +424,12 @@ sql(
   "record synthetic portrait metadata",
   `
   insert into app.media_asset (id, kind, status, bucket, object_path, mime_type, byte_size, checksum_sha256, visibility, is_original, approved_at, approved_by)
-  values ('${original}', 'portrait', 'approved', '${privateBucket}', '${originalPath}', 'image/png', ${image.length}, '${checksum}', 'private', true, now(), '${account}'),
-         ('${derivative}', 'portrait', 'approved', '${publicBucket}', '${derivativePath}', 'image/png', ${image.length}, '${checksum}', 'public_view_only', false, now(), '${account}');
-  update app.media_asset set derivative_of='${original}',width=1,height=1 where id='${derivative}';
+  values ('${original}', 'portrait', 'approved', '${privateBucket}', '${originalPath}', 'image/webp', ${image.length}, '${checksum}', 'private', true, now(), '${account}'),
+         ('${derivative}', 'portrait', 'approved', '${publicBucket}', '${derivativePath}', 'image/webp', ${image.length}, '${checksum}', 'public_view_only', false, now(), '${account}');
+  update app.media_asset set derivative_of='${original}',width=16,height=16,derivative_preset='webp-1600-v1' where id='${derivative}';
+  update app.media_asset asset set validation_state='validated', attested_storage_id=object.id, attested_storage_version=object.version
+  from storage.objects object where asset.id in ('${original}','${derivative}')
+    and object.bucket_id=asset.bucket and object.name=asset.object_path;
   insert into app.portrait_revision (id, revision, original_media_asset_id, derivative_media_asset_id, created_by)
   select '${portrait}', coalesce(max(revision), 0) + 1, '${original}', '${derivative}', '${account}' from app.portrait_revision;
 `,

@@ -121,7 +121,7 @@ try {
     ENG_BZ_AUTH_ORIGIN: browserOrigin,
     ENG_BZ_LOCAL_SUPABASE_URL: api.origin,
     ENG_BZ_LOCAL_SUPABASE_ANON_KEY: anonKey,
-    ENG_BZ_CONTENT_PROVIDER: adminMode ? "supabase" : "local",
+    ENG_BZ_CONTENT_PROVIDER: adminMode || vaultMode ? "supabase" : "local",
     NEXT_TELEMETRY_DISABLED: "1",
     ENG_BZ_VAULT_PROCESSING_KEY: vaultKey?.value ?? "",
   };

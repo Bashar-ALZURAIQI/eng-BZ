@@ -2,6 +2,11 @@
 
 ## Phase 07 — Private Vault, secure assets and controlled sharing
 
+### Phase 07.04 — Portrait Studio integration
+
+- Reverified `main` at published `8676b3c` before editing. Native migration 31 restricts the portrait picker and protected preview to approved attested Vault derivatives with matching Storage versions and an approved private source. Publishing binds the selected rendition to a new portrait revision and withdrawing the revision makes that rendition private again.
+- The isolated native database integration passed with 31 migrations. Chromium used actual native Auth, AAL2 and Storage to upload a synthetic portrait, generate and approve its WebP rendition, privately preview Home and About, publish, confirm public original denial, withdraw, restore the rendition and return to the branded placeholder. The existing Admin regression passed in the same browser run.
+
 ### Authorization, baseline and workspace recovery
 
 - The owner accepted Phase 06.1 and authorized Phase 07 on 2026-12-10. The verified published baseline is `dd00bd1142468f198b7fe7da4a8e52d7f1dacb68` (74 commits). The latest previously recorded Quality workflow is [48353297773](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48353297773).
