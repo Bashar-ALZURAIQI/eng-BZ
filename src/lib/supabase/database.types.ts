@@ -2922,6 +2922,12 @@ export type Database = {
         };
         Returns: boolean;
       };
+      vault_portrait_matches_storage: {
+        Args: {
+          p_id: string;
+        };
+        Returns: boolean;
+      };
     };
     Enums: {
       ai_source_kind: "manual" | "owner_approved_ai" | "public_repository";

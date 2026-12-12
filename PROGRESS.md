@@ -6,6 +6,7 @@
 
 - Reverified `main` at published `8676b3c` before editing. Native migration 31 restricts the portrait picker and protected preview to approved attested Vault derivatives with matching Storage versions and an approved private source. Publishing binds the selected rendition to a new portrait revision and withdrawing the revision makes that rendition private again.
 - The isolated native database integration passed with 31 migrations. Chromium used actual native Auth, AAL2 and Storage to upload a synthetic portrait, generate and approve its WebP rendition, privately preview Home and About, publish, confirm public original denial, withdraw, restore the rendition and return to the branded placeholder. The existing Admin regression passed in the same browser run.
+- Native migrations 32 and 33 address concurrent editorial creation and portrait review consistency. Eight concurrent requests for the same ID and slug returned the same record. Conflicting IDs and slugs still returned `23505`. Live source protection, maintenance mode, exact Storage identity for public delivery and denial of restoring a rejected source passed native integration on all 33 migrations.
 
 ### Authorization, baseline and workspace recovery
 

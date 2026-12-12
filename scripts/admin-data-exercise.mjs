@@ -72,12 +72,36 @@ export async function exerciseAdminData({
   );
 
   const project = { id, kind: "project", slug };
-  const duplicate = await Promise.all([
-    edit(owner, "create", id, epoch, project),
-    edit(owner, "create", id, epoch, project),
-  ]);
+  let start;
+  const barrier = new Promise((resolve) => {
+    start = resolve;
+  });
+  const concurrentCreates = Array.from({ length: 8 }, async () => {
+    await barrier;
+    return edit(owner, "create", id, epoch, project);
+  });
+  start();
+  const duplicate = await Promise.all(concurrentCreates);
   for (const response of duplicate)
     assert.equal(checked(response, "idempotent project creation"), id);
+  const conflictingId = await edit(owner, "create", id, epoch, {
+    ...project,
+    slug: `${slug}-conflict`,
+  });
+  assert.equal(conflictingId.error?.code, "23505");
+  const conflictingSlugId = randomUUID();
+  created.itemIds.push(conflictingSlugId);
+  const conflictingSlug = await edit(
+    owner,
+    "create",
+    conflictingSlugId,
+    epoch,
+    {
+      ...project,
+      id: conflictingSlugId,
+    },
+  );
+  assert.equal(conflictingSlug.error?.code, "23505");
   const partial = structuredClone(translations);
   partial.tr.summary = "";
   await change("save", id, { metadata, translations: partial });
@@ -329,6 +353,17 @@ export async function exerciseAdminPortrait({
     await anonymous.storage.from("eng-bz-public-media").download(path),
     "public derivative bytes",
   );
+  const source = checked(
+    await owner.rpc("admin_vault_details", { p_id: original }),
+    "published portrait source details",
+  );
+  const rejectSource = () =>
+    owner.rpc("admin_vault_review", {
+      p_id: original,
+      p_decision: "reject",
+      p_expected_updated_at: source.asset.updatedAt,
+    });
+  assert.equal((await rejectSource()).error?.code, "55000");
   const restored = checked(
     await mutate("restore", previous.id, draft),
     "restore placeholder",
@@ -340,6 +375,41 @@ export async function exerciseAdminPortrait({
       "withdrawn portrait denied",
     ),
     null,
+  );
+  checked(
+    await owner.rpc("admin_set_maintenance", {
+      p_before: false,
+      p_enabled: true,
+    }),
+    "enable maintenance before Vault review",
+  );
+  try {
+    assert.equal((await rejectSource()).error?.code, "55000");
+    const rendition = checked(
+      await owner.rpc("admin_vault_details", { p_id: derivative }),
+      "private portrait rendition details",
+    );
+    const review = await owner.rpc("admin_vault_review", {
+      p_id: derivative,
+      p_decision: "reject",
+      p_expected_updated_at: rendition.asset.updatedAt,
+    });
+    assert.equal(review.error?.code, "55000");
+  } finally {
+    checked(
+      await owner.rpc("admin_set_maintenance", {
+        p_before: true,
+        p_enabled: false,
+      }),
+      "disable maintenance after Vault review",
+    );
+  }
+  const rejected = checked(await rejectSource(), "unbound source rejection");
+  assert.equal(rejected.validationState, "rejected");
+  assert.equal(
+    (await mutate("restore", draft, restored)).error?.code,
+    "22023",
+    "A rejected source cannot be restored through its old approved derivative",
   );
   console.log(
     "Live Portrait Studio passed draft isolation, independent desktop/mobile placement, public derivative delivery, private-original denial and placeholder restoration.",
