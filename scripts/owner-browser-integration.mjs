@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { text } from "node:stream/consumers";
 import { setTimeout as delay } from "node:timers/promises";
@@ -381,6 +381,49 @@ try {
         );
         await page.goto(original);
         await page.getByRole("link", { name: "Paylaşımı yönet" }).click();
+        const verifyUrl = `${browserOrigin}/api/cv-verify`;
+        const checksum = createHash("sha256").update(bytes).digest("hex");
+        const checkPdf = async (code, sha256 = checksum) => {
+          const response = await fetch(verifyUrl, {
+            method: "POST",
+            body: `${code}.${sha256}`,
+          });
+          assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
+          return response.json();
+        };
+        assert.deepEqual(await checkPdf("a".repeat(43)), { valid: false });
+        await page
+          .getByRole("button", { name: "Doğrulama kodu oluştur" })
+          .click();
+        const codeInput = page.getByLabel("Doğrulama kodunu kopyala");
+        await expect(codeInput).toBeVisible();
+        const code = await codeInput.inputValue();
+        assert.match(code, /^[A-Za-z0-9_-]{43}$/);
+        assert.deepEqual(await checkPdf(code), { valid: true });
+        assert.deepEqual(await checkPdf(code, "0".repeat(64)), {
+          valid: false,
+        });
+        const verifier = await page.context().newPage();
+        try {
+          await verifier.goto(`${browserOrigin}/tr/cv-verify`);
+          await verifier.getByLabel("Doğrulama kodu").fill(code);
+          await verifier.getByLabel("PDF dosyası").setInputFiles({
+            name: "synthetic.pdf",
+            mimeType: "application/pdf",
+            buffer: bytes,
+          });
+          await verifier
+            .getByRole("button", { name: "PDF’yi doğrula" })
+            .click();
+          await expect(
+            verifier.getByText("PDF, onaylı dışa aktarımla eşleşiyor."),
+          ).toBeVisible();
+        } finally {
+          await verifier.close();
+        }
+        await page.getByRole("button", { name: "Doğrulamayı kapat" }).click();
+        await expect(codeInput).toHaveCount(0);
+        assert.deepEqual(await checkPdf(code), { valid: false });
         await page.getByRole("button", { name: "Bağlantı oluştur" }).click();
         const urlInput = page.getByLabel(/Bu bağlantıyı şimdi kopyalayın/);
         await expect(urlInput).toBeVisible();
@@ -421,7 +464,7 @@ try {
           page.getByRole("button", { name: "Taslağı kaydet" }),
         ).toBeVisible();
         console.log(
-          "Native Chromium verified CV creation, approval, concurrent private PDF export, share redemption and revocation, duplication, archive and restore.",
+          "Native Chromium verified CV creation, approval, concurrent private PDF export, opt-in verification, share redemption and revocation, duplication, archive and restore.",
         );
       } finally {
         const exports = service.storage.from("eng-bz-private-exports");

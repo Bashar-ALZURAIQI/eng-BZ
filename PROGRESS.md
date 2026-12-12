@@ -8,6 +8,8 @@
 
 - Migration 44 adds restricted CV export sharing through the existing Vault. A synthetic authenticated owner created and revoked a download link. Chromium verified exact shared bytes, denial of view scope and anonymous access through the owner route, denial after revocation, and isolated fixture cleanup. Opt-in document verification and hosted parity remain pending.
 
+- Migration 45 adds optional, revocable verification of an exact approved PDF. The public page hashes the chosen PDF in the browser and submits only a digest and a verification code. Native Chromium passed opt-in, genuine PDF verification, wrong-code and wrong-checksum denial, and revocation.
+
 - Migration 42 retains the existing CV tables and adds an owner-only version relation and optional exact export-to-version binding for legacy compatibility. AAL2 RPCs manage profiles and approve snapshots under a row lock. The approval lookup requires the exact reviewed owner-manual locale. Database replay, focused admin SQL tests and native integration passed.
 
 - The owner accepted Phase 07 and authorized Phase 08. The starting revision is `e03f8a4`, with 41 migrations in the preserved native stack. The first increment defines the canonical data, rendering, security and verification plan in [CV Studio](docs/CV_STUDIO.md).

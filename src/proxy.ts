@@ -20,8 +20,10 @@ const bootstraps = [themeBootstrap, motionBootstrap]
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const sharedPage = /^\/(?:en|ar|tr)\/shared\/?$/.test(pathname);
+  const verificationPage = /^\/(?:en|ar|tr)\/cv-verify\/?$/.test(pathname);
   const secured =
     sharedPage ||
+    verificationPage ||
     pathname === "/api/shared-media" ||
     /^\/(?:en|ar|tr)\/owner(?:\/|$)|^\/api\/owner(?:\/|$)|^\/owner-preview(?:\/|$)/.test(
       pathname,

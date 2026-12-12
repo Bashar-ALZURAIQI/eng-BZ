@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AdminForm } from "../../../../../components/admin/form";
+import { CvVerification } from "../../../../../components/admin/cv-verification";
 import { VaultSharing } from "../../../../../components/admin/vault-sharing";
 import { adminRead } from "../../../../../lib/admin/data";
 import { phrase } from "../../../../../lib/admin/labels";
@@ -401,13 +402,20 @@ export default async function CvStudio({
         </section>
       )}
       {shareAsset && (
-        <VaultSharing
-          locale={locale}
-          id={shareAsset}
-          image={false}
-          canCreate={profile?.status !== "archived"}
-          shares={shares}
-        />
+        <>
+          <VaultSharing
+            locale={locale}
+            id={shareAsset}
+            image={false}
+            canCreate={profile?.status !== "archived"}
+            shares={shares}
+          />
+          <CvVerification
+            locale={locale}
+            asset={shareAsset}
+            archived={profile?.status === "archived"}
+          />
+        </>
       )}
       {previewHtml && (
         <iframe

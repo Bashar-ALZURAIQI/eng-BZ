@@ -788,6 +788,7 @@ export type Database = {
           metadata: Json;
           created_at: string;
           approved_version_id: string | null;
+          verification_hash: string | null;
         };
         Insert: {
           id?: string;
@@ -798,6 +799,7 @@ export type Database = {
           metadata?: Json;
           created_at?: string;
           approved_version_id?: string | null;
+          verification_hash?: string | null;
         };
         Update: {
           id?: string;
@@ -808,6 +810,7 @@ export type Database = {
           metadata?: Json;
           created_at?: string;
           approved_version_id?: string | null;
+          verification_hash?: string | null;
         };
         Relationships: [
           {
@@ -3009,6 +3012,13 @@ export type Database = {
         };
         Returns: string;
       };
+      cv_change_verification: {
+        Args: {
+          p_asset: string;
+          p_hash?: string;
+        };
+        Returns: boolean;
+      };
       cv_register_export: {
         Args: {
           p_profile: string;
@@ -3032,6 +3042,13 @@ export type Database = {
       cv_share_export_matches: {
         Args: {
           p_asset: string;
+        };
+        Returns: boolean;
+      };
+      cv_verify_pdf: {
+        Args: {
+          p_hash: string;
+          p_checksum: string;
         };
         Returns: boolean;
       };
@@ -4184,6 +4201,13 @@ export type Database = {
         };
         Returns: string;
       };
+      cv_change_verification: {
+        Args: {
+          p_asset: string;
+          p_hash?: string;
+        };
+        Returns: boolean;
+      };
       cv_private_export: {
         Args: {
           p_profile: string;
@@ -4216,6 +4240,13 @@ export type Database = {
           p_proof: string;
         };
         Returns: string;
+      };
+      cv_verify_pdf: {
+        Args: {
+          p_hash: string;
+          p_checksum: string;
+        };
+        Returns: boolean;
       };
       owner_security_activity: {
         Args: {
