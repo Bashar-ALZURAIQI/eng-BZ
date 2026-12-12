@@ -10,6 +10,10 @@
 
 - Migration 45 adds optional, revocable verification of an exact approved PDF. The public page hashes the chosen PDF in the browser and submits only a digest and a verification code. Native Chromium passed opt-in, genuine PDF verification, wrong-code and wrong-checksum denial, and revocation.
 
+- The personal hosted database matched the published checkpoint at migration 45. The hosted integration and exact synthetic cleanup passed, and the clean-state Security and Health Advisors returned zero issues.
+
+- Native migration 46 adds draft section controls and protects selected portrait derivatives through foreign keys. The editor accepts explicit contact details, a target position and reviewed-record description overrides. Native authenticated Chromium passed the CV workflow and Phase 07 Vault regression, including fresh-MFA deletion. Turkish text extraction and PDF link annotations passed on the regenerated samples. Arabic text extraction order remains under review.
+
 - Migration 42 retains the existing CV tables and adds an owner-only version relation and optional exact export-to-version binding for legacy compatibility. AAL2 RPCs manage profiles and approve snapshots under a row lock. The approval lookup requires the exact reviewed owner-manual locale. Database replay, focused admin SQL tests and native integration passed.
 
 - The owner accepted Phase 07 and authorized Phase 08. The starting revision is `e03f8a4`, with 41 migrations in the preserved native stack. The first increment defines the canonical data, rendering, security and verification plan in [CV Studio](docs/CV_STUDIO.md).

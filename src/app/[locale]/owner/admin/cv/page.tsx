@@ -5,7 +5,15 @@ import { VaultSharing } from "../../../../../components/admin/vault-sharing";
 import { adminRead } from "../../../../../lib/admin/data";
 import { phrase } from "../../../../../lib/admin/labels";
 import { changeCv } from "../../../../../lib/cv/actions";
-import { cvDocument, renderCvHtml } from "../../../../../lib/cv/document";
+import {
+  cvDocument,
+  cvTemplates,
+  orders,
+  renderCvHtml,
+  sectionNames,
+} from "../../../../../lib/cv/document";
+import { cvDraftOptions, sectionKeys } from "../../../../../lib/cv/options";
+import { cvPhoto } from "../../../../../lib/cv/photo";
 import { ownerLocale } from "../../../../../lib/owner/pages";
 
 const profileSchema = z.object({
@@ -19,7 +27,7 @@ const profileSchema = z.object({
 });
 const detailSchema = z.object({
   profile: profileSchema.extend({
-    config: z.object({
+    config: cvDraftOptions.extend({
       summary: z.string().optional(),
       recordIds: z.array(z.uuid()).optional(),
     }),
@@ -69,9 +77,10 @@ export default async function CvStudio({
   const query = await searchParams;
   const root = `/${locale}/owner/admin/cv`;
   const id = z.uuid().safeParse(query.id);
-  const [result, detail] = await Promise.all([
+  const [result, detail, portraitReferences] = await Promise.all([
     client.rpc("cv_profiles"),
     id.success ? client.rpc("cv_profile_detail", { p_id: id.data }) : null,
+    client.rpc("admin_portrait_references"),
   ]);
   const parsed = z.array(profileSchema).safeParse(result.data);
   const selected = detailSchema.safeParse(detail?.data);
@@ -103,6 +112,30 @@ export default async function CvStudio({
     .order("sort_order")
     .limit(100);
   const items = response.data ?? [];
+  const portraitList = z
+    .object({
+      media: z.array(
+        z.object({
+          id: z.uuid(),
+          created_at: z.string(),
+        }),
+      ),
+    })
+    .safeParse(portraitReferences.data);
+  const portraits = portraitList.success ? portraitList.data.media : [];
+  const config = profile?.config;
+  const template = z
+    .enum(cvTemplates)
+    .safeParse(profile?.template ?? "technical");
+  const defaultSections = [
+    ...new Set([
+      ...(template.success ? orders[template.data] : []),
+      ...sectionKeys,
+    ]),
+  ];
+  const sectionLayout =
+    config?.sectionLayout ??
+    defaultSections.map((key) => ({ key, visible: true }));
   const historical = selected.success
     ? selected.data.versions.find((version) => version.id === query.preview)
     : null;
@@ -116,16 +149,24 @@ export default async function CvStudio({
       : query.preview === "draft" && profile
         ? {
             ...profile,
+            sections: profile.config.sectionLayout,
             records: (profile.config.recordIds ?? []).flatMap((recordId) => {
               const item = items.find(({ item_id }) => item_id === recordId);
-              return item ? [{ ...item, summary: item.summary ?? "" }] : [];
+              return item
+                ? [{ ...item, id: recordId, summary: item.summary ?? "" }]
+                : [];
             }),
           }
         : null,
   );
-  const previewHtml = printable.success
-    ? await renderCvHtml(printable.data)
-    : null;
+  const picture =
+    printable.success && printable.data.config.portrait
+      ? await cvPhoto(client, printable.data.config.portrait)
+      : null;
+  const previewHtml =
+    printable.success && (!printable.data.config.portrait || picture)
+      ? await renderCvHtml({ ...printable.data, photo: picture ?? undefined })
+      : null;
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
   const statuses = {
     draft: t("Draft", "مسودة", "Taslak"),
@@ -224,6 +265,7 @@ export default async function CvStudio({
               value={profile ? "save" : "create"}
             />
             {identity}
+            <input type="hidden" name="sourceLocale" value={cvLocale} />
             <label>
               {t("CV name", "اسم السيرة", "Özgeçmiş adı")}
               <input
@@ -268,6 +310,131 @@ export default async function CvStudio({
               </select>
             </label>
             <label>
+              {t(
+                "Target position or program",
+                "الوظيفة أو البرنامج المستهدف",
+                "Hedef pozisyon veya program",
+              )}
+              <input
+                name="position"
+                maxLength={120}
+                defaultValue={config?.position}
+              />
+            </label>
+            <label>
+              {t("Approved photograph", "صورة معتمدة", "Onaylı fotoğraf")}
+              <select name="portrait" defaultValue={config?.portrait ?? ""}>
+                <option value="">
+                  {t("No photograph", "دون صورة", "Fotoğraf yok")}
+                </option>
+                {portraits.map(({ id, created_at }) => (
+                  <option key={id} value={id}>
+                    {new Intl.DateTimeFormat(locale).format(
+                      new Date(created_at),
+                    )}{" "}
+                    · {id.slice(0, 8)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <fieldset>
+              <legend>
+                {t(
+                  "Optional contact details",
+                  "بيانات الاتصال الاختيارية",
+                  "İsteğe bağlı iletişim bilgileri",
+                )}
+              </legend>
+              <label>
+                {t("Email", "البريد الإلكتروني", "E-posta")}
+                <input
+                  name="contactEmail"
+                  type="email"
+                  defaultValue={
+                    config?.links?.find(({ url }) => url.startsWith("mailto:"))
+                      ?.label
+                  }
+                />
+              </label>
+              <label>
+                {t("Telephone", "الهاتف", "Telefon")}
+                <input
+                  name="contactPhone"
+                  type="tel"
+                  defaultValue={
+                    config?.links?.find(({ url }) => url.startsWith("tel:"))
+                      ?.label
+                  }
+                />
+              </label>
+              <label>
+                {t(
+                  "Professional website",
+                  "الموقع المهني",
+                  "Profesyonel web sitesi",
+                )}
+                <input
+                  name="contactWebsite"
+                  type="url"
+                  defaultValue={
+                    config?.links?.find(({ url }) => url.startsWith("https:"))
+                      ?.url
+                  }
+                />
+              </label>
+              <label>
+                {t("Location", "الموقع الجغرافي", "Konum")}
+                <input
+                  name="location"
+                  maxLength={120}
+                  defaultValue={config?.location}
+                />
+              </label>
+            </fieldset>
+            <fieldset>
+              <legend>
+                {t(
+                  "Sections and order",
+                  "الأقسام وترتيبها",
+                  "Bölümler ve sıralama",
+                )}
+              </legend>
+              <label>
+                <input
+                  name="customSections"
+                  type="checkbox"
+                  defaultChecked={Boolean(config?.sectionLayout)}
+                />
+                {t(
+                  "Use custom section settings",
+                  "استخدام ترتيب أقسام مخصص",
+                  "Özel bölüm ayarlarını kullan",
+                )}
+              </label>
+              {sectionLayout.map(({ key, visible }, index) => (
+                <div key={key}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      name={`include-${key}`}
+                      defaultChecked={visible}
+                    />
+                    {sectionNames[key][["en", "ar", "tr"].indexOf(locale)]}
+                  </label>
+                  <label>
+                    {t("Position", "الترتيب", "Sıra")}
+                    <input
+                      type="number"
+                      name={`position-${key}`}
+                      min={1}
+                      max={sectionKeys.length}
+                      defaultValue={index + 1}
+                    />
+                  </label>
+                </div>
+              ))}
+            </fieldset>
+            <label>
               {t("Professional summary", "الملخص المهني", "Mesleki özet")}
               <textarea
                 name="summary"
@@ -285,20 +452,52 @@ export default async function CvStudio({
                     "İncelenmiş içerik",
                   )}
                 </legend>
+                {(config?.recordIds ?? [])
+                  .filter((id) => !items.some((item) => item.item_id === id))
+                  .map((id) => (
+                    <label key={id}>
+                      <input
+                        name="records"
+                        value={id}
+                        type="checkbox"
+                        defaultChecked
+                      />
+                      {t(
+                        "Previously selected record unavailable in this language",
+                        "سجل محدد سابقًا غير متاح بهذه اللغة",
+                        "Önceden seçilen kayıt bu dilde kullanılamıyor",
+                      )}
+                    </label>
+                  ))}
                 {items.map(
                   ({ item_id, title }) =>
                     item_id && (
-                      <label key={item_id}>
-                        <input
-                          type="checkbox"
-                          name="records"
-                          value={item_id}
-                          defaultChecked={profile.config.recordIds?.includes(
-                            item_id,
+                      <div key={item_id}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            name="records"
+                            value={item_id}
+                            defaultChecked={profile.config.recordIds?.includes(
+                              item_id,
+                            )}
+                          />{" "}
+                          <bdi>{title}</bdi>
+                        </label>
+                        <label>
+                          {t(
+                            "Optional description override",
+                            "وصف بديل اختياري",
+                            "İsteğe bağlı açıklama değişikliği",
                           )}
-                        />{" "}
-                        <bdi>{title}</bdi>
-                      </label>
+                          <textarea
+                            name={`description-${item_id}`}
+                            maxLength={2000}
+                            dir="auto"
+                            defaultValue={config?.descriptions?.[item_id]}
+                          />
+                        </label>
+                      </div>
                     ),
                 )}
               </fieldset>
@@ -424,6 +623,15 @@ export default async function CvStudio({
           sandbox=""
           srcDoc={previewHtml}
         />
+      )}
+      {printable.success && printable.data.config.portrait && !picture && (
+        <p role="status">
+          {t(
+            "The selected photograph is unavailable.",
+            "الصورة المحددة غير متاحة.",
+            "Seçilen fotoğraf kullanılamıyor.",
+          )}
+        </p>
       )}
     </>
   );

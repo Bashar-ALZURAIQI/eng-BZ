@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { z } from "zod";
+import { cvDraftOptions } from "./options.ts";
 
 export const cvTemplates = [
   "technical",
@@ -11,6 +12,7 @@ export const cvTemplates = [
   "compact",
 ] as const;
 const record = z.object({
+  id: z.uuid().optional(),
   kind: z.string(),
   title: z.string(),
   summary: z.string(),
@@ -21,11 +23,13 @@ export const cvDocument = z.object({
   template: z.enum(cvTemplates),
   name: z.string(),
   target: z.string(),
-  config: z.object({
+  config: cvDraftOptions.extend({
     summary: z.string().optional(),
-    position: z.string().optional(),
-    links: z.array(z.object({ label: z.string(), url: z.url() })).optional(),
   }),
+  photo: z
+    .string()
+    .regex(/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/)
+    .optional(),
   records: z.array(record),
   sections: z
     .array(z.object({ key: z.string(), visible: z.boolean() }))
@@ -33,7 +37,7 @@ export const cvDocument = z.object({
 });
 export type CvDocument = z.infer<typeof cvDocument>;
 
-const sectionNames: Record<string, [string, string, string]> = {
+export const sectionNames: Record<string, [string, string, string]> = {
   education: ["Education", "التعليم", "Eğitim"],
   experience: ["Experience", "الخبرة", "Deneyim"],
   project: ["Projects", "المشاريع", "Projeler"],
@@ -53,7 +57,7 @@ const sectionNames: Record<string, [string, string, string]> = {
   volunteering: ["Volunteering", "التطوع", "Gönüllülük"],
   language: ["Languages", "اللغات", "Diller"],
 };
-const orders: Record<CvDocument["template"], string[]> = {
+export const orders: Record<CvDocument["template"], string[]> = {
   technical: ["project", "skill", "experience", "education"],
   ats: ["experience", "education", "skill", "credential"],
   academic: ["education", "research", "publication", "credential"],
@@ -89,26 +93,29 @@ const escape = (value: string) =>
   );
 const fontFiles = [
   [
-    "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
-    "U+0000-00FF,U+2000-206F",
+    "@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2",
+    "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF",
+    "100 900",
   ],
   [
-    "@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2",
-    "U+0100-024F,U+1E00-1EFF",
+    "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+    "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+    "100 900",
   ],
   [
     "@fontsource-variable/cairo/files/cairo-arabic-wght-normal.woff2",
-    "U+0600-06FF,U+0750-077F,U+0870-089F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF",
+    "U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC",
+    "200 1000",
   ],
 ] as const;
 let fontCss: Promise<string> | undefined;
 function embeddedFonts() {
   fontCss ??= Promise.all(
-    fontFiles.map(async ([file, range]) => {
+    fontFiles.map(async ([file, range, weights]) => {
       const bytes = await readFile(
         resolve(process.cwd(), "node_modules", file),
       );
-      return `@font-face{font-family:CV;src:url(data:font/woff2;base64,${bytes.toString("base64")}) format("woff2");font-weight:100 900;unicode-range:${range}}`;
+      return `@font-face{font-family:CV;src:url(data:font/woff2;base64,${bytes.toString("base64")}) format("woff2");font-weight:${weights};unicode-range:${range}}`;
     }),
   ).then((rules) => rules.join("\n"));
   return fontCss;
@@ -133,15 +140,13 @@ export async function renderCvHtml(data: CvDocument) {
         `<section class="${escape(kind)}"><h2>${escape(label)}</h2>${rows
           .map(
             (item) =>
-              `<article><h3>${escape(item.title)}</h3><p>${escape(item.summary)}</p></article>`,
+              `<article><h3>${escape(item.title)}</h3><p>${escape((item.id && data.config.descriptions?.[item.id]) || item.summary)}</p></article>`,
           )
           .join("")}</section>`,
       ];
     })
     .join("");
-  const links = (data.config.links ?? []).filter(({ url }) =>
-    ["https:", "mailto:"].includes(new URL(url).protocol),
-  );
+  const links = data.config.links ?? [];
   const summary = ["Professional Summary", "الملخص المهني", "Mesleki Özet"][
     language
   ];
@@ -153,10 +158,12 @@ ${await embeddedFonts()}
 h1,h2,h3,p{margin:0} h1{font-size:25pt;line-height:1.2}h2{font-size:13pt;margin-block:10pt 4pt;break-after:avoid}
 h3{font-size:10.5pt;break-after:avoid}p{white-space:pre-wrap;orphans:3;widows:3}
 header{padding-bottom:8pt;break-inside:avoid}article{margin-block:0 6pt;break-inside:avoid}a{color:inherit;text-decoration:underline}
+.cv-photo{float:inline-end;width:24mm;height:29mm;object-fit:cover;margin-inline-start:8pt;border-radius:3pt}header::after{content:"";display:block;clear:both}
 @media screen{body{max-width:210mm;padding:16mm;margin:auto}}
 ${styleByTemplate[data.template]}</style></head><body>
-<header><h1>${escape(data.name)}</h1><p>${escape(data.target)}</p>
+<header>${data.photo ? `<img class="cv-photo" src="${data.photo}" alt="">` : ""}<h1>${escape(data.name)}</h1><p>${escape(data.target)}</p>
 ${data.config.position ? `<p>${escape(data.config.position)}</p>` : ""}
+${data.config.location ? `<p>${escape(data.config.location)}</p>` : ""}
 ${links.map(({ url, label }) => `<a href="${escape(url)}">${escape(label)}</a>`).join(" · ")}</header>
 ${data.config.summary ? `<section><h2>${summary}</h2><p>${escape(data.config.summary)}</p></section>` : ""}
 ${group}</body></html>`;

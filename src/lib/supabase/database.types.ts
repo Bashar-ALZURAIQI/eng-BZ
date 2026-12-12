@@ -848,6 +848,7 @@ export type Database = {
           created_by: string;
           created_at: string;
           updated_at: string;
+          portrait_asset_id: string | null;
         };
         Insert: {
           id?: string;
@@ -860,6 +861,7 @@ export type Database = {
           created_by: string;
           created_at?: string;
           updated_at?: string;
+          portrait_asset_id?: string | null;
         };
         Update: {
           id?: string;
@@ -872,6 +874,7 @@ export type Database = {
           created_by: string;
           created_at?: string;
           updated_at?: string;
+          portrait_asset_id?: string | null;
         };
         Relationships: [
           {
@@ -879,6 +882,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "owner_account";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cv_profile_portrait_asset_id_fkey";
+            columns: ["portrait_asset_id"];
+            isOneToOne: false;
+            referencedRelation: "media_asset";
             referencedColumns: ["id"];
           },
         ];
@@ -928,6 +938,7 @@ export type Database = {
           snapshot: Json;
           approved_by: string;
           approved_at: string;
+          portrait_asset_id: string | null;
         };
         Insert: {
           id?: string;
@@ -938,6 +949,7 @@ export type Database = {
           snapshot: Json;
           approved_by: string;
           approved_at?: string;
+          portrait_asset_id?: string | null;
         };
         Update: {
           id?: string;
@@ -948,6 +960,7 @@ export type Database = {
           snapshot: Json;
           approved_by: string;
           approved_at?: string;
+          portrait_asset_id?: string | null;
         };
         Relationships: [
           {
@@ -962,6 +975,13 @@ export type Database = {
             columns: ["cv_profile_id"];
             isOneToOne: false;
             referencedRelation: "cv_profile";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cv_version_portrait_asset_id_fkey";
+            columns: ["portrait_asset_id"];
+            isOneToOne: false;
+            referencedRelation: "media_asset";
             referencedColumns: ["id"];
           },
         ];
@@ -2996,6 +3016,12 @@ export type Database = {
         };
         Returns: string;
       };
+      cv_apply_sections: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
+      };
       cv_approve: {
         Args: {
           p_id: string;
@@ -3018,6 +3044,12 @@ export type Database = {
           p_hash?: string;
         };
         Returns: boolean;
+      };
+      cv_pin_portrait: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: unknown;
       };
       cv_register_export: {
         Args: {
@@ -4207,6 +4239,12 @@ export type Database = {
           p_hash?: string;
         };
         Returns: boolean;
+      };
+      cv_portrait: {
+        Args: {
+          p_asset: string;
+        };
+        Returns: Json;
       };
       cv_private_export: {
         Args: {

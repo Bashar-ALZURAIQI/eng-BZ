@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { cvDocument } from "../../../../../../lib/cv/document";
 import { chromiumCvRenderer } from "../../../../../../lib/cv/pdf";
+import { cvPhoto } from "../../../../../../lib/cv/photo";
 import {
   ownerMutation,
   readOwnerAccess,
@@ -122,7 +123,13 @@ export async function POST(request: Request, { params }: Context) {
   if (!document.success) return status(404);
   let stage = "render";
   try {
-    const bytes = await chromiumCvRenderer.render(document.data);
+    const portrait = document.data.config.portrait;
+    const photo = portrait ? await cvPhoto(access.client, portrait) : null;
+    if (portrait && !photo) return status(409);
+    const bytes = await chromiumCvRenderer.render({
+      ...document.data,
+      photo: photo ?? undefined,
+    });
     stage = "storage";
     if (bytes.byteLength > 20 * 1024 * 1024) return status(413);
     const current = await access.client.auth.getClaims();

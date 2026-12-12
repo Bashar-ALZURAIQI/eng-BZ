@@ -336,6 +336,10 @@ try {
           .getByLabel("Hedef şirket veya üniversite")
           .fill("Örnek üniversite");
         await page.getByLabel("Mesleki özet").fill("Örnek mesleki özet.");
+        await page
+          .getByLabel("Hedef pozisyon veya program")
+          .fill("Örnek program");
+        await page.getByLabel("Özel bölüm ayarlarını kullan").check();
         await page.getByLabel("Şablon").selectOption("ats");
         await page.getByRole("button", { name: "Profil oluştur" }).click();
         await expect(page).toHaveURL(/cv\?id=/);

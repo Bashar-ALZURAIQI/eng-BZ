@@ -50,7 +50,10 @@ for (const [locale, [name, target, title, summary]] of Object.entries(
       template,
       name,
       target,
-      config: { summary },
+      config: {
+        summary,
+        links: [{ label: "Portfolio", url: "https://example.com/portfolio" }],
+      },
       records: kinds.map((kind) => ({ kind, title, summary })),
     };
     const bytes = await chromiumCvRenderer.render(cvDocument.parse(base));
