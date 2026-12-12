@@ -14,6 +14,7 @@ export function rowLabel(
 export const modules = [
   ["", "Overview", "نظرة عامة", "Genel bakış"],
   ["content", "Content", "المحتوى", "İçerik"],
+  ["github", "GitHub imports", "استيراد GitHub", "GitHub içe aktarımları"],
   ["appearance", "Appearance & motion", "المظهر والحركة", "Görünüm ve hareket"],
   ["portrait", "Portrait", "الصورة الشخصية", "Portre"],
   ["vault", "Private Vault", "الخزنة الخاصة", "Özel kasa"],

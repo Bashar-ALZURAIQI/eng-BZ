@@ -195,6 +195,54 @@ try {
   assert.equal(live.history.length, 1);
   assert.equal(live.live, 1);
   assert.equal(live.item.status, "published");
+  await as("anon");
+  await assert.rejects(
+    () => one("select public.github_begin('synthetic-repo') result"),
+    { code: "42501" },
+  );
+  await as("authenticated", user, "aal1");
+  assert.equal(await one("select public.github_review_queue() result"), null);
+  await assert.rejects(
+    () => one("select public.github_begin('synthetic-repo') result"),
+    { code: "42501" },
+  );
+  await as("authenticated", user, "aal2");
+  const githubLease = await one(
+    "select public.github_begin('synthetic-repo') result",
+  );
+  await assert.rejects(
+    () => one("select public.github_begin('synthetic-repo') result"),
+    { code: "54000" },
+  );
+  await one(
+    "select public.github_finish('synthetic-repo',$1,'fetched',$2) result",
+    [
+      githubLease.attempt,
+      {
+        id: 42,
+        name: "synthetic-repo",
+        url: "https://github.com/Bashar-ALZURAIQI/synthetic-repo",
+      },
+    ],
+  );
+  const [stagedRepo] = await one("select public.github_review_queue() result");
+  assert.equal(stagedRepo.decision, "pending");
+  await one("select public.github_decide($1,'approved',$2) result", [
+    stagedRepo.stage,
+    item,
+  ]);
+  await assert.rejects(
+    () =>
+      one("select public.github_decide($1,'rejected') result", [
+        stagedRepo.stage,
+      ]),
+    { code: "40001" },
+  );
+  assert.equal(
+    (await one("select public.github_review_queue() result"))[0]
+      .content_item_id,
+    item,
+  );
   const skill = randomUUID();
   await edit("create", skill, epoch, {
     id: skill,

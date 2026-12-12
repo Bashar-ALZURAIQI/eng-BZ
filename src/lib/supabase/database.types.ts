@@ -1324,6 +1324,50 @@ export type Database = {
           },
         ];
       };
+      github_repository: {
+        Row: {
+          name: string;
+          github_id: number | null;
+          etag: string | null;
+          staging_id: string | null;
+          last_attempt: string;
+          last_success: string | null;
+          attempt_id: string;
+          status: string;
+          retry_at: string | null;
+        };
+        Insert: {
+          name: string;
+          github_id?: number | null;
+          etag?: string | null;
+          staging_id?: string | null;
+          last_attempt?: string;
+          last_success?: string | null;
+          attempt_id: string;
+          status: string;
+          retry_at?: string | null;
+        };
+        Update: {
+          name: string;
+          github_id?: number | null;
+          etag?: string | null;
+          staging_id?: string | null;
+          last_attempt?: string;
+          last_success?: string | null;
+          attempt_id: string;
+          status: string;
+          retry_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "github_repository_staging_id_fkey";
+            columns: ["staging_id"];
+            isOneToOne: false;
+            referencedRelation: "import_staging_record";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       import_batch: {
         Row: {
           id: string;
@@ -3208,6 +3252,37 @@ export type Database = {
         };
         Returns: string;
       };
+      github_begin: {
+        Args: {
+          p_name: string;
+        };
+        Returns: Json;
+      };
+      github_decide: {
+        Args: {
+          p_stage: string;
+          p_decision: string;
+          p_project: string;
+        };
+        Returns: undefined;
+      };
+      github_finish: {
+        Args: {
+          p_name: string;
+          p_attempt: string;
+          p_state: string;
+          p_payload: Json;
+          p_etag: string;
+          p_retry: number;
+        };
+        Returns: undefined;
+      };
+      github_review_queue: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
+      };
       guard_content_item_status: {
         Args: {
           [_ in never]: never;
@@ -4535,6 +4610,37 @@ export type Database = {
           p_action: string;
         };
         Returns: string;
+      };
+      github_begin: {
+        Args: {
+          p_name: string;
+        };
+        Returns: Json;
+      };
+      github_decide: {
+        Args: {
+          p_stage: string;
+          p_decision: string;
+          p_project?: string;
+        };
+        Returns: undefined;
+      };
+      github_finish: {
+        Args: {
+          p_name: string;
+          p_attempt: string;
+          p_state: string;
+          p_payload?: Json;
+          p_etag?: string;
+          p_retry?: number;
+        };
+        Returns: undefined;
+      };
+      github_review_queue: {
+        Args: {
+          [_ in never]: never;
+        };
+        Returns: Json;
       };
       owner_security_activity: {
         Args: {

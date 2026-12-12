@@ -2,6 +2,7 @@
 
 ## Phase 10 — Integrations, Contact Center, Search and Digital Card
 
+- Native migration 60 adds a bounded owner-only GitHub fetch lease, protected evidence staging and explicit review. The localized workspace has an import form and approval/rejection controls. Three controlled adapter tests cover scoped requests, malformed/ineligible repositories, redirects, conditional fetch, rate limits and response limits. Admin SQL verifies anonymous/AAL1 denial, rate limiting, staging and stale review rejection. Native database integration passed at 60, with 63 RLS tables, 94 validated foreign keys and synthetic cleanup.
 - Owner accepted Phase 09 and authorized Phase 10. Local and remote main matched at `86a8b91` with a clean working tree and successful Quality. The preserved native migration ledger matched 59 published migrations. [Architecture and acceptance](docs/PHASE_10_INTEGRATIONS.md) records the first increment.
 
 ## Phase 09 — Professional and academic portfolio
