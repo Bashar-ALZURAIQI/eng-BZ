@@ -34,7 +34,11 @@ import {
 import { localeHref, site } from "../../lib/site";
 import { publishedDataEnabled } from "../../lib/supabase/publication";
 import { PublishedPortrait } from "../published-portrait";
-import { PublishedEducation, PublishedFeatured } from "../published-records";
+import {
+  PublishedEducation,
+  PublishedFeatured,
+  PublishedPortfolioHighlights,
+} from "../published-records";
 
 export function HomePageContent({
   locale,
@@ -221,16 +225,21 @@ export function HomePageContent({
             ids={appearance?.featured[group] ?? []}
           />
         ))}
-      <HomeRecordPreviews
-        locale={locale}
-        projects={publishedDataEnabled() ? [] : projects}
-        skills={skills}
-        research={publishedDataEnabled() ? [] : research}
-        credentials={publishedDataEnabled() ? [] : credentials}
-        journey={journey}
-        education={publishedDataEnabled() ? [] : education}
-        featured={appearance?.featured}
-      />
+      {publishedDataEnabled() && (
+        <PublishedPortfolioHighlights locale={locale} />
+      )}
+      {!publishedDataEnabled() && (
+        <HomeRecordPreviews
+          locale={locale}
+          projects={publishedDataEnabled() ? [] : projects}
+          skills={skills}
+          research={publishedDataEnabled() ? [] : research}
+          credentials={publishedDataEnabled() ? [] : credentials}
+          journey={journey}
+          education={publishedDataEnabled() ? [] : education}
+          featured={appearance?.featured}
+        />
+      )}
 
       <section
         className="contact-band"

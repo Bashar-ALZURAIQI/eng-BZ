@@ -18,6 +18,16 @@ type Records = {
   summary: string | null;
 }[];
 
+function detailPath(kind: string | null, slug: string | null) {
+  if (!slug) return null;
+  if (kind === "project") return `/projects/${slug}`;
+  if (kind === "credential" || kind === "achievement")
+    return `/credentials/${slug}`;
+  if (kind === "research" || kind === "publication" || kind === "article")
+    return `/research/${slug}`;
+  return null;
+}
+
 export async function RecordCards({
   locale,
   records,
@@ -37,15 +47,13 @@ export async function RecordCards({
       );
   return (
     <div className="record-grid">
-      {records.map((item) =>
-        item.item_id && item.title ? (
+      {records.map((item) => {
+        const href = detailPath(item.kind, item.slug);
+        return item.item_id && item.title ? (
           <article key={item.item_id} className="ui-card">
             <Heading>
-              {item.kind === "project" && item.slug ? (
-                <a
-                  className="ui-link"
-                  href={localeHref(locale, `/projects/${item.slug}`)}
-                >
+              {href ? (
+                <a className="ui-link" href={localeHref(locale, href)}>
                   {item.title}
                 </a>
               ) : (
@@ -60,8 +68,8 @@ export async function RecordCards({
               )}
             />
           </article>
-        ) : null,
-      )}
+        ) : null;
+      })}
     </div>
   );
 }
@@ -154,5 +162,66 @@ export async function PublishedEducation({ locale }: { locale: Locale }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+export async function PublishedPortfolioHighlights({
+  locale,
+}: {
+  locale: Locale;
+}) {
+  const groups = [
+    {
+      id: "expertise",
+      kinds: ["skill", "language"],
+      link: "/skills",
+      title: { en: "Expertise", ar: "الخبرات", tr: "Uzmanlık" }[locale],
+    },
+    {
+      id: "journey",
+      kinds: ["journey", "leadership", "volunteering", "achievement"],
+      link: "/journey",
+      title: {
+        en: "Milestones and community",
+        ar: "المحطات والمشاركة المجتمعية",
+        tr: "Dönüm noktaları ve toplum",
+      }[locale],
+    },
+  ] satisfies {
+    id: string;
+    kinds: Parameters<typeof loadPublishedRecords>[1];
+    link: string;
+    title: string;
+  }[];
+  const sections = await Promise.all(
+    groups.map(async (group) => ({
+      ...group,
+      records: (await loadPublishedRecords(locale, group.kinds, [])).slice(
+        0,
+        4,
+      ),
+    })),
+  );
+  return sections.map(
+    ({ id, records, link, title }) =>
+      records.length > 0 && (
+        <section
+          className="home-section"
+          id={id}
+          key={id}
+          aria-labelledby={`${id}-title`}
+        >
+          <SectionIntro
+            id={`${id}-title`}
+            title={title}
+            action={
+              <TextLink href={localeHref(locale, link)}>
+                {contentCopy[locale].common.viewAll}
+              </TextLink>
+            }
+          />
+          <RecordCards locale={locale} records={records} featured />
+        </section>
+      ),
   );
 }

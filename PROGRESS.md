@@ -2,6 +2,9 @@
 
 ## Phase 09 — Professional and academic portfolio
 
+- Native and hosted migration parity is 50. The scoped hosted portfolio and Phase 08 regression exercise passed, and verified exact synthetic cleanup. Clean-state Security and Health Advisors reported zero, with one Performance warning group.
+- Skills categories, Journey filters, a revision-bound image gallery, research and credentials filters and detail routes, and canonical featured Home highlights are implemented. Sparse routes passed browser checks across EN/AR/TR. The [Arabic owner guide](docs/PHASE_09_OWNER_AR.md) documents implemented controls and required owner-supplied facts.
+
 - Hosted migration 49 passed synthetic audience publication and withdrawal assertions with verified cleanup. Native migration 50 makes the RPC-only RLS boundary explicit following two informational hosted Advisor findings. Hosted migration 50 and Advisor recheck are pending.
 
 - Professional and academic routes consume Portrait Studio placement and approved derivative delivery. The draft preview route uses the same public component and the owner-only asset endpoint. Native Chromium verified placeholder preview isolation, publication and withdrawal in both audiences. A derivative-specific browser case remains to verify.

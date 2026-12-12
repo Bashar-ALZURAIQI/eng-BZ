@@ -8,9 +8,12 @@ import { pageMetadata } from "../../../lib/content/metadata";
 import { contentRepository } from "../../../lib/content/repository";
 import { isLocale } from "../../../lib/locales";
 import { publishedDataEnabled } from "../../../lib/supabase/publication";
-import { PublishedRecords } from "../../../components/published-records";
+import { PortfolioCatalog } from "../../../components/public/portfolio-catalog";
 
-type Route = { params: Promise<{ locale: string }> };
+type Route = {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ category?: string; issuer?: string; year?: string }>;
+};
 
 export async function generateMetadata({ params }: Route): Promise<Metadata> {
   const { locale } = await params;
@@ -19,7 +22,7 @@ export async function generateMetadata({ params }: Route): Promise<Metadata> {
   return pageMetadata(copy.title, copy.lead, locale, "/credentials");
 }
 
-export default async function CredentialsPage({ params }: Route) {
+export default async function CredentialsPage({ params, searchParams }: Route) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const copy = contentCopy[locale].credentials;
@@ -27,9 +30,10 @@ export default async function CredentialsPage({ params }: Route) {
     <Container as="main" id="main" tabIndex={-1} className="page">
       <PageHeader title={copy.title} lead={copy.lead} />
       {publishedDataEnabled() ? (
-        <PublishedRecords
+        <PortfolioCatalog
           locale={locale}
-          kinds={["credential", "achievement"]}
+          group="credentials"
+          filters={await searchParams}
         />
       ) : (
         <CredentialListing
