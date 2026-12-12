@@ -2242,6 +2242,9 @@ export type Database = {
           redemption_count: number;
           created_by: string;
           created_at: string;
+          vault_managed: boolean;
+          access: string;
+          recipient_auth_user_id: string | null;
         };
         Insert: {
           id?: string;
@@ -2253,6 +2256,9 @@ export type Database = {
           redemption_count?: number;
           created_by: string;
           created_at?: string;
+          vault_managed?: boolean;
+          access?: string;
+          recipient_auth_user_id?: string | null;
         };
         Update: {
           id?: string;
@@ -2264,6 +2270,9 @@ export type Database = {
           redemption_count?: number;
           created_by: string;
           created_at?: string;
+          vault_managed?: boolean;
+          access?: string;
+          recipient_auth_user_id?: string | null;
         };
         Relationships: [
           {
@@ -2280,6 +2289,13 @@ export type Database = {
             referencedRelation: "document";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "share_link_recipient_auth_user_id_fkey";
+            columns: ["recipient_auth_user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
         ];
       };
       share_redemption: {
@@ -2289,6 +2305,8 @@ export type Database = {
           redeemed_at: string;
           ip_hash: string | null;
           user_agent_hash: string | null;
+          grant_hash: string | null;
+          grant_expires_at: string | null;
         };
         Insert: {
           id?: string;
@@ -2296,6 +2314,8 @@ export type Database = {
           redeemed_at?: string;
           ip_hash?: string | null;
           user_agent_hash?: string | null;
+          grant_hash?: string | null;
+          grant_expires_at?: string | null;
         };
         Update: {
           id?: string;
@@ -2303,6 +2323,8 @@ export type Database = {
           redeemed_at?: string;
           ip_hash?: string | null;
           user_agent_hash?: string | null;
+          grant_hash?: string | null;
+          grant_expires_at?: string | null;
         };
         Relationships: [
           {
@@ -2575,6 +2597,17 @@ export type Database = {
         };
         Returns: boolean;
       };
+      admin_create_share: {
+        Args: {
+          p_asset: string;
+          p_hash: string;
+          p_expires: string;
+          p_max: number;
+          p_access: string;
+          p_recipient?: string;
+        };
+        Returns: string;
+      };
       admin_edit_record: {
         Args: {
           p_action: string;
@@ -2597,6 +2630,12 @@ export type Database = {
           p_revision: number;
         };
         Returns: Json;
+      };
+      admin_revoke_share: {
+        Args: {
+          p_link: string;
+        };
+        Returns: undefined;
       };
       admin_save_organization: {
         Args: {
@@ -2906,6 +2945,25 @@ export type Database = {
           [_ in never]: never;
         };
         Returns: unknown;
+      };
+      share_recipient_matches: {
+        Args: {
+          p_recipient: string;
+        };
+        Returns: boolean;
+      };
+      share_rendition_matches: {
+        Args: {
+          p_asset: string;
+        };
+        Returns: boolean;
+      };
+      share_storage_grant: {
+        Args: {
+          p_bucket: string;
+          p_path: string;
+        };
+        Returns: boolean;
       };
       unpublish_content_item: {
         Args: {
@@ -3481,11 +3539,28 @@ export type Database = {
       };
     };
     Functions: {
+      admin_asset_shares: {
+        Args: {
+          p_asset: string;
+        };
+        Returns: Json;
+      };
       admin_attachment_references: {
         Args: {
           [_ in never]: never;
         };
         Returns: Json;
+      };
+      admin_create_share: {
+        Args: {
+          p_asset: string;
+          p_hash: string;
+          p_expires: string;
+          p_access: string;
+          p_max?: number;
+          p_recipient?: string;
+        };
+        Returns: string;
       };
       admin_edit_record: {
         Args: {
@@ -3554,6 +3629,12 @@ export type Database = {
           [_ in never]: never;
         };
         Returns: Json;
+      };
+      admin_revoke_share: {
+        Args: {
+          p_link: string;
+        };
+        Returns: undefined;
       };
       admin_save_organization: {
         Args: {
@@ -3711,6 +3792,14 @@ export type Database = {
           [_ in never]: never;
         };
         Returns: string;
+      };
+      redeem_vault_share: {
+        Args: {
+          p_hash: string;
+          p_grant_hash: string;
+          p_access: string;
+        };
+        Returns: Json;
       };
     };
     Enums: {

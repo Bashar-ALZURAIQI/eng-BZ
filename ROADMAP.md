@@ -51,5 +51,6 @@ are published. Phase 07.04 verifies stored-byte checksums, concurrent upload
 retries, image decoding, private WebP previews, protected Storage paths and
 server-attested finalization in the isolated native environment. Native Auth
 and Storage verified generated portrait renditions, revision-bound attachments
-and withdrawal. Restricted sharing, document rendition preparation, safe
-deletion, storage reconciliation and the Phase 07 closure gates remain.
+and withdrawal. Native Chromium also verified restricted WebP sharing.
+Document rendition preparation, safe deletion, storage reconciliation and the
+Phase 07 closure gates remain.

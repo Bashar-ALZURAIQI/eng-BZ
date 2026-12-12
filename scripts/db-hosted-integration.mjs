@@ -363,7 +363,7 @@ try {
   const catalog = catalogRow.report;
   assert.equal(catalog.tables, 58);
   assert.equal(catalog.rls, 58);
-  assert.equal(catalog.foreignKeys, 85);
+  assert.equal(catalog.foreignKeys, 86);
   assert.equal(catalog.invalidForeignKeys, 0);
   assert.equal(catalog.views.length, 32);
   assert.ok(catalog.views.includes("public_content_attachments"));

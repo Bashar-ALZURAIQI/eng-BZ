@@ -9,6 +9,11 @@
 - Native migrations 32 and 33 address concurrent editorial creation and portrait review consistency. Eight concurrent requests for the same ID and slug returned the same record. Conflicting IDs and slugs still returned `23505`. Live source protection, maintenance mode, exact Storage identity for public delivery and denial of restoring a rejected source passed native integration on all 33 migrations.
 - Migration 34 adds version-bound attachments to the canonical content-media relationship. An approved synthetic original stayed private, and a distinct attested image rendition was readable only after its public attachment was published. Draft replacement left the live attachment intact. Withdrawal denied the old delivery and restoration required new EN/AR/TR review before issuing a fresh attachment binding. Native database integration passed on 34 migrations and 32 Data API views, and the authenticated Chromium regressions passed. Public document download requires an independently approved PDF rendition with explicit download permission.
 
+### Phase 07.05 — Restricted sharing
+
+- Native migration 35 adds owner management, scoped expiry and limits, revocation, redemption history and optional verified Auth-account restriction. Links hold 256-bit random tokens in the fragment and persist only SHA-256 hashes. Redemption streams through an expiring Storage grant scoped to an exact attested rendition and uses the caller's RLS context.
+- Isolated Chromium verified a generated and approved WebP across anonymous view, download-scope denial, concurrent single-use redemption, expiry, revocation, verified recipient matching and immediate rejection after the source was invalidated. It also verified the fragment was removed from the address bar and the viewer returned `Referrer-Policy: no-referrer`.
+
 ### Authorization, baseline and workspace recovery
 
 - The owner accepted Phase 06.1 and authorized Phase 07 on 2026-12-10. The verified published baseline is `dd00bd1142468f198b7fe7da4a8e52d7f1dacb68` (74 commits). The latest previously recorded Quality workflow is [48353297773](https://github.com/Bashar-ALZURAIQI/eng-BZ/actions/runs/48353297773).

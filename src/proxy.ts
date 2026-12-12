@@ -19,7 +19,10 @@ const bootstraps = [themeBootstrap, motionBootstrap]
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  const sharedPage = /^\/(?:en|ar|tr)\/shared\/?$/.test(pathname);
   const secured =
+    sharedPage ||
+    pathname === "/api/shared-media" ||
     /^\/(?:en|ar|tr)\/owner(?:\/|$)|^\/api\/owner(?:\/|$)|^\/owner-preview(?:\/|$)/.test(
       pathname,
     );
@@ -37,7 +40,7 @@ export async function proxy(request: NextRequest) {
         rule &&
         /^\/(?:en|ar|tr)(?:\/|$)/.test(rule.targetPath) &&
         !rule.targetPath.includes("//") &&
-        !/(?:^|\/)(?:admin|api|owner|design(?:-[a-z-]+)?)(?:\/|$)/.test(
+        !/(?:^|\/)(?:admin|api|owner|shared|design(?:-[a-z-]+)?)(?:\/|$)/.test(
           rule.targetPath,
         )
       ) {
@@ -55,7 +58,7 @@ export async function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'nonce-${nonce}' 'strict-dynamic' ${bootstraps}${dev}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    `img-src 'self' data:${sharedPage ? " blob:" : ""}`,
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",
@@ -106,6 +109,7 @@ export const config = {
     "/ar/:path*",
     "/tr/:path*",
     "/api/owner/:path*",
+    "/api/shared-media",
     "/owner-preview/:path*",
   ],
 };

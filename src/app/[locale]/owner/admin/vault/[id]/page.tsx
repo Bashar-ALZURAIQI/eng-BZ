@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AdminForm } from "../../../../../../components/admin/form";
 import { VaultReview } from "../../../../../../components/admin/vault-review";
+import { VaultSharing } from "../../../../../../components/admin/vault-sharing";
 import { adminRead } from "../../../../../../lib/admin/data";
 import { adminHref, phrase } from "../../../../../../lib/admin/labels";
 import { ownerLocale } from "../../../../../../lib/owner/pages";
@@ -43,6 +44,9 @@ export default async function VaultAsset({
     asset.filename ??
     "";
   const deleting = asset.validationState === "deletion_pending";
+  const shares = asset.derivativeOf
+    ? (await client.rpc("admin_asset_shares", { p_asset: asset.id })).data
+    : null;
 
   return (
     <>
@@ -437,6 +441,20 @@ export default async function VaultAsset({
           />
         )}
       </section>
+      {asset.derivativeOf && (
+        <VaultSharing
+          locale={locale}
+          id={asset.id}
+          shares={shares}
+          image={isImage}
+          canCreate={
+            asset.status === "approved" &&
+            asset.validationState === "validated" &&
+            (asset.visibility === "private" ||
+              asset.visibility === "restricted")
+          }
+        />
+      )}
     </>
   );
 }

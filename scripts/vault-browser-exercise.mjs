@@ -235,6 +235,14 @@ export async function exerciseVaultUpload({
       ownerId,
       sql,
     });
+    const share = await exerciseRestrictedPortraitShare({
+      page,
+      context,
+      origin,
+      derivativeId,
+      ownerId,
+      sql,
+    });
     await page.goto(`${origin}/en/owner/admin/vault/${id}`);
     await page.getByRole("button", { name: "Reject", exact: true }).click();
     await page.getByRole("button", { name: "Confirm rejection" }).click();
@@ -246,6 +254,11 @@ export async function exerciseVaultUpload({
         `select status || ':' || visibility from app.media_asset where id='${id}'`,
       ),
       "draft:private",
+    );
+    assert.equal(
+      (await share()).status(),
+      404,
+      "Rejecting the source denies restricted delivery",
     );
   } finally {
     const renditionPath = `${ownerId}/${derivativeId}.webp`;
@@ -259,7 +272,14 @@ export async function exerciseVaultUpload({
     const removed = await service.storage.from(bucket).remove([path]);
     assert.ok(!removed.error, "Remove the synthetic Storage object");
     sql(
-      `begin; delete from app.audit_event where entity_id in ('${id}','${derivativeId}'); delete from app.media_asset where id='${derivativeId}'; delete from app.media_asset where id='${id}'; commit;`,
+      `begin;
+      delete from app.audit_event where entity_id in (
+        select link.id from app.share_link link join app.document doc on doc.id=link.document_id where doc.media_asset_id='${derivativeId}'
+      ) or entity_id in ('${id}','${derivativeId}');
+      delete from app.document where media_asset_id='${derivativeId}';
+      delete from app.media_asset where id='${derivativeId}';
+      delete from app.media_asset where id='${id}';
+      commit;`,
     );
     assert.equal(
       sql(
@@ -277,6 +297,104 @@ export async function exerciseVaultUpload({
   console.log(
     "Live AAL2 Vault upload, corrupt rejection, duplicate retries, byte integrity, private derivative generation, original download and cleanup passed.",
   );
+}
+
+async function exerciseRestrictedPortraitShare({
+  page,
+  context,
+  origin,
+  derivativeId,
+  ownerId,
+  sql,
+}) {
+  const root = `${origin}/en/owner/admin/vault/${derivativeId}`;
+  await page.goto(root);
+  const sharing = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Restricted sharing" }) });
+  await expect(
+    sharing.getByRole("heading", { name: "Restricted sharing" }),
+  ).toBeVisible();
+  const create = async ({
+    limit = "",
+    recipient = "",
+    access = "view",
+  } = {}) => {
+    const output = sharing.getByLabel("Copy this link now. It is shown once.");
+    const previous = (await output.count()) ? await output.inputValue() : "";
+    await sharing.getByLabel("Access", { exact: true }).selectOption(access);
+    await sharing.getByLabel("Optional redemption limit").fill(limit);
+    await sharing
+      .getByLabel("Optional verified recipient account ID")
+      .fill(recipient);
+    await sharing.getByRole("button", { name: "Create link" }).click();
+    await expect(output).toBeVisible();
+    await expect
+      .poll(async () => (await output.inputValue()) !== previous)
+      .toBe(true);
+    const url = new URL(await output.inputValue());
+    assert.equal(url.origin, origin);
+    assert.ok(/^[A-Za-z0-9_-]{43}$/.test(url.hash.slice(1)));
+    return url;
+  };
+  const redeem = (client, url, access = "view") =>
+    client.post(`${origin}/api/shared-media`, {
+      headers: { origin, "sec-fetch-site": "same-origin" },
+      data: { token: url.hash.slice(1), access },
+    });
+  const anonymous = await context.browser().newContext();
+  try {
+    const limited = await create({ limit: "1" });
+    assert.equal(
+      (await redeem(anonymous.request, limited, "download")).status(),
+      404,
+    );
+    const results = await Promise.all([
+      redeem(anonymous.request, limited),
+      redeem(anonymous.request, limited),
+    ]);
+    assert.deepEqual(
+      results.map((result) => result.status()).sort(),
+      [200, 404],
+    );
+
+    const viewable = await create();
+    const publicPage = await anonymous.newPage();
+    const response = await publicPage.goto(viewable.href);
+    assert.equal(response.headers()["referrer-policy"], "no-referrer");
+    await publicPage.getByRole("button", { name: "View image" }).click();
+    const image = publicPage.getByRole("img", { name: "Shared image" });
+    await expect
+      .poll(() => image.evaluate((element) => element.naturalWidth))
+      .toBeGreaterThan(0);
+    assert.equal(new URL(publicPage.url()).hash, "");
+    await sharing.getByRole("button", { name: "Revoke link" }).first().click();
+    await expect(sharing.getByText("Revoked", { exact: true })).toBeVisible();
+    assert.equal((await redeem(anonymous.request, viewable)).status(), 404);
+
+    const expired = await create({ access: "download" });
+    assert.equal(
+      (await redeem(anonymous.request, expired, "download")).status(),
+      200,
+    );
+    const expiredHash = createHash("sha256")
+      .update(expired.hash.slice(1))
+      .digest("hex");
+    sql(
+      `update app.share_link set expires_at=now()-interval '1 second' where token_hash='${expiredHash}'`,
+    );
+    assert.equal(
+      (await redeem(anonymous.request, expired, "download")).status(),
+      404,
+    );
+
+    const bound = await create({ recipient: ownerId });
+    assert.equal((await redeem(anonymous.request, bound)).status(), 404);
+    assert.equal((await redeem(context.request, bound)).status(), 200);
+    return () => redeem(context.request, bound);
+  } finally {
+    await anonymous.close();
+  }
 }
 async function exerciseGeneratedPortrait({
   page,
