@@ -275,6 +275,41 @@ try {
     ),
     /^[a-f0-9-]{36}$/,
   );
+  const academicDraft = await one(
+    "select public.portfolio_prepare('academic',$1,$1) result",
+    [[item]],
+  );
+  assert.match(academicDraft, /^[a-f0-9-]{36}$/);
+  assert.equal(
+    (
+      await one("select public.portfolio_preview('academic',$1,'ar') result", [
+        academicDraft,
+      ])
+    ).records[0].title,
+    draft.ar.title,
+  );
+  assert.equal(
+    await one(
+      "select public.portfolio_preview('professional',$1,'ar') result",
+      [academicDraft],
+    ),
+    null,
+  );
+  await as("authenticated", user, "aal1");
+  assert.equal(
+    await one("select public.portfolio_preview('academic',$1,'ar') result", [
+      academicDraft,
+    ]),
+    null,
+  );
+  await assert.rejects(
+    () =>
+      one("select public.portfolio_activate('academic',$1) result", [
+        academicDraft,
+      ]),
+    { code: "42501" },
+  );
+  await as("authenticated", user, "aal2");
   await as("anon");
   assert.deepEqual(await skillEvidence("ar"), [draft.ar.title]);
   assert.deepEqual(await skillEvidence("tr"), [draft.tr.title]);
@@ -292,6 +327,16 @@ try {
     null,
   );
   assert.deepEqual(await audience("academic"), []);
+  await as("authenticated", user, "aal2");
+  const activatedAcademic = await one(
+    "select public.portfolio_activate('academic',$1) result",
+    [academicDraft],
+  );
+  assert.equal((await audience("academic"))[0].title, draft.tr.title);
+  await one("select public.portfolio_save('academic','{}'::uuid[],$1) result", [
+    activatedAcademic,
+  ]);
+  await as("anon");
   await assert.rejects(
     () =>
       one("select public.portfolio_save('academic', $1::uuid[]) result", [

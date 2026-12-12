@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Locale } from "../locales";
 import { ownerMutation } from "../owner/authorization";
@@ -58,15 +59,68 @@ export async function publishPortfolio(
     )
   )
     return { state: "invalid" };
-  const result = await owner.client.rpc("portfolio_publish", {
+  const draft = form.get("mode") === "draft";
+  const result = await owner.client.rpc(
+    draft ? "portfolio_prepare" : "portfolio_publish",
+    {
+      p_audience: audience,
+      p_records: [...records].sort((left, right) => order(left) - order(right)),
+      p_featured: featured.filter((id) => records.includes(id)),
+      ...(revision ? { p_expected: revision } : {}),
+      ...(cv ? { p_cv_attachment: cv, p_cv_access: "public_download" } : {}),
+    },
+  );
+  if (result.error)
+    return {
+      state:
+        result.error.code === "40001"
+          ? "conflict"
+          : result.error.code === "22023"
+            ? "invalid"
+            : "blocked",
+    };
+  revalidatePath(`/${locale}/owner/admin/portfolio`);
+  if (draft && z.uuid().safeParse(result.data).success)
+    redirect(
+      `/${locale}/owner/admin/portfolio/preview?audience=${audience}&revision=${result.data}`,
+    );
+  redirect(`/${locale}/owner/admin/portfolio?published=${audience}`);
+}
+
+export async function activatePortfolio(
+  locale: Locale,
+  _previous: AdminResult,
+  form: FormData,
+): Promise<AdminResult> {
+  const input = z
+    .object({
+      audience: z.enum(["professional", "academic"]),
+      selection: z.uuid(),
+      revision: z.uuid().optional(),
+    })
+    .safeParse({
+      audience: form.get("audience"),
+      selection: form.get("selection"),
+      revision: form.get("revision") || undefined,
+    });
+  if (!input.success) return { state: "invalid" };
+  const owner = await ownerMutation("aal2");
+  if (!owner) return { state: "blocked" };
+  const { audience, selection, revision } = input.data;
+  const result = await owner.client.rpc("portfolio_activate", {
     p_audience: audience,
-    p_records: [...records].sort((left, right) => order(left) - order(right)),
-    p_featured: featured.filter((id) => records.includes(id)),
+    p_revision: selection,
     ...(revision ? { p_expected: revision } : {}),
-    ...(cv ? { p_cv_attachment: cv, p_cv_access: "public_download" } : {}),
   });
   if (result.error)
-    return { state: result.error.code === "40001" ? "conflict" : "blocked" };
+    return {
+      state:
+        result.error.code === "40001"
+          ? "conflict"
+          : result.error.code === "22023"
+            ? "invalid"
+            : "blocked",
+    };
   revalidatePath(`/${locale}/owner/admin/portfolio`);
-  return { state: "saved" };
+  redirect(`/${locale}/owner/admin/portfolio?published=${audience}`);
 }

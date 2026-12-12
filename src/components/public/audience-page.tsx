@@ -27,43 +27,48 @@ import { PortraitPlaceholder } from "../portrait-placeholder";
 import { RichContent } from "../rich-content";
 import { Container, TextLink } from "../ui";
 
+const audienceRecords = z.array(
+  z.object({
+    item_id: z.uuid(),
+    kind: z.string(),
+    slug: z.string().nullable(),
+    title: z.string(),
+    summary: z.string().nullable(),
+    featured: z.boolean(),
+  }),
+);
+
+export const audiencePreview = z.object({
+  records: audienceRecords,
+  cv: z.uuid().nullable(),
+});
+
 export async function AudiencePage({
   locale,
   audience,
   appearance,
   ownerPreview = false,
+  composition,
 }: {
   locale: Locale;
   audience: Audience;
   appearance?: AppearanceConfig;
   ownerPreview?: boolean;
+  composition?: z.infer<typeof audiencePreview>;
 }) {
   const kinds = audienceKinds[audience];
   const selected =
-    audience !== "skills" && publishedDataEnabled()
+    !composition && audience !== "skills" && publishedDataEnabled()
       ? await createPublicSupabaseClient().rpc("portfolio_audience_records", {
           p_audience: audience,
           p_locale: locale,
         })
       : null;
-  const parsed = z
-    .array(
-      z.object({
-        item_id: z.uuid(),
-        kind: z.string(),
-        slug: z.string().nullable(),
-        title: z.string(),
-        summary: z.string().nullable(),
-        featured: z.boolean(),
-      }),
-    )
-    .safeParse(selected?.data);
+  const parsed = audienceRecords.safeParse(selected?.data);
   const records =
     audience === "skills"
       ? await loadPublishedRecords(locale, [...kinds])
-      : parsed.success
-        ? parsed.data
-        : [];
+      : (composition?.records ?? parsed.data ?? []);
   const intro = records.find((record) => record.kind === "profile");
   const identity = intro?.item_id
     ? (
@@ -88,8 +93,9 @@ export async function AudiencePage({
         ({ url }) => url.startsWith("https://") && isSafeRichLink(url),
       )
     : [];
-  const cv =
-    audience !== "skills" && publishedDataEnabled()
+  const cv = composition
+    ? composition.cv
+    : audience !== "skills" && publishedDataEnabled()
       ? z.uuid().safeParse(
           (
             await createPublicSupabaseClient().rpc("portfolio_audience_cv", {
@@ -97,7 +103,7 @@ export async function AudiencePage({
               p_locale: locale,
             })
           ).data,
-        )
+        ).data
       : null;
   const featured = records.filter(
     (record) => record.kind !== "profile" && record.featured,
@@ -116,7 +122,12 @@ export async function AudiencePage({
     tr: "Henüz burada incelenmiş kayıt yayımlanmadı.",
   };
   return (
-    <Container as="main" id="main" tabIndex={-1} className="page">
+    <Container
+      as={composition ? "div" : "main"}
+      id={composition ? undefined : "main"}
+      tabIndex={composition ? undefined : -1}
+      className="page"
+    >
       <PageHeader
         title={portfolioTitles[audience][locale]}
         lead={intro?.summary ?? ""}
@@ -134,8 +145,8 @@ export async function AudiencePage({
           ))}
         </ul>
       )}
-      {cv?.success && (
-        <TextLink href={`/api/content-media/${cv.data}`}>
+      {cv && (
+        <TextLink href={`/api/content-media/${cv}`}>
           {
             { en: "Download CV", ar: "تنزيل السيرة الذاتية", tr: "CV indir" }[
               locale

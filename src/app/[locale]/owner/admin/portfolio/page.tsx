@@ -2,7 +2,10 @@ import { z } from "zod";
 import { AdminForm } from "../../../../../components/admin/form";
 import { adminRead } from "../../../../../lib/admin/data";
 import { phrase } from "../../../../../lib/admin/labels";
-import { publishPortfolio } from "../../../../../lib/admin/portfolio-actions";
+import {
+  activatePortfolio,
+  publishPortfolio,
+} from "../../../../../lib/admin/portfolio-actions";
 import {
   audienceKinds,
   portfolioTitles,
@@ -23,14 +26,25 @@ const state = z.object({
     }),
   ),
 });
+const history = z.array(
+  z.object({
+    id: z.uuid(),
+    created_at: z.iso.datetime({ offset: true }),
+    is_draft: z.boolean(),
+    based_on: z.uuid().nullable(),
+  }),
+);
 
 export default async function PortfolioAdmin({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ published?: string }>;
 }) {
   const locale = await ownerLocale(params);
   const { client } = await adminRead(locale);
+  const { published } = await searchParams;
   const audiences = ["professional", "academic"] as const;
   const selections = await Promise.all(
     audiences.map(async (audience) => ({
@@ -44,6 +58,15 @@ export default async function PortfolioAdmin({
         ).data,
       ),
     })),
+  );
+  const histories = await Promise.all(
+    audiences.map(
+      async (audience) =>
+        history.safeParse(
+          (await client.rpc("portfolio_history", { p_audience: audience }))
+            .data,
+        ).data ?? [],
+    ),
   );
   const profiles = selections.flatMap(({ publication }) =>
     publication.success
@@ -87,7 +110,7 @@ export default async function PortfolioAdmin({
           )}
         </a>
       </header>
-      {selections.map(({ audience, publication }) => {
+      {selections.map(({ audience, publication }, index) => {
         const allowed: readonly string[] = [
           "profile",
           ...audienceKinds[audience],
@@ -107,8 +130,21 @@ export default async function PortfolioAdmin({
           allowed.includes(kind),
         );
         return (
-          <section className="admin-card" key={audience}>
+          <section
+            className="admin-card"
+            key={`${audience}:${publication.data.revision ?? "empty"}`}
+          >
             <h2>{portfolioTitles[audience][locale]}</h2>
+            {published === audience && (
+              <p role="status">
+                {phrase(
+                  locale,
+                  "Selection published.",
+                  "نُشر التحديد.",
+                  "Seçim yayımlandı.",
+                )}
+              </p>
+            )}
             <AdminForm
               locale={locale}
               action={publishPortfolio.bind(null, locale)}
@@ -196,7 +232,106 @@ export default async function PortfolioAdmin({
                   </fieldset>
                 );
               })}
+              <button
+                className="ui-button ui-button--outline"
+                name="mode"
+                value="draft"
+                type="submit"
+              >
+                {phrase(
+                  locale,
+                  "Save and preview draft",
+                  "حفظ المسودة ومعاينتها",
+                  "Taslağı kaydet ve önizle",
+                )}
+              </button>
             </AdminForm>
+            {histories[index].length > 0 && (
+              <details>
+                <summary>
+                  {phrase(
+                    locale,
+                    "Audience revision history",
+                    "سجل إصدارات الجمهور",
+                    "Kitle sürüm geçmişi",
+                  )}
+                </summary>
+                <ul>
+                  {histories[index].map(
+                    ({ id, created_at, is_draft, based_on }) => (
+                      <li key={id}>
+                        <a
+                          className="ui-link"
+                          href={`/${locale}/owner/admin/portfolio/preview?audience=${audience}&revision=${id}`}
+                        >
+                          {is_draft
+                            ? phrase(
+                                locale,
+                                "Preview draft",
+                                "معاينة المسودة",
+                                "Taslağı önizle",
+                              )
+                            : phrase(
+                                locale,
+                                "Preview published revision",
+                                "معاينة الإصدار المنشور",
+                                "Yayımlanan sürümü önizle",
+                              )}
+                          {" · "}
+                          <time dateTime={created_at}>
+                            {new Intl.DateTimeFormat(locale, {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                              timeZone: "UTC",
+                            }).format(new Date(created_at))}
+                          </time>
+                        </a>
+                        {id !== publication.data.revision &&
+                          (!is_draft ||
+                            based_on === publication.data.revision) && (
+                            <AdminForm
+                              locale={locale}
+                              action={activatePortfolio.bind(null, locale)}
+                              submit={
+                                is_draft
+                                  ? phrase(
+                                      locale,
+                                      "Publish this draft",
+                                      "نشر هذه المسودة",
+                                      "Bu taslağı yayımla",
+                                    )
+                                  : phrase(
+                                      locale,
+                                      "Restore this revision",
+                                      "استعادة هذا الإصدار",
+                                      "Bu sürümü geri yükle",
+                                    )
+                              }
+                              secondary
+                            >
+                              <input
+                                type="hidden"
+                                name="audience"
+                                value={audience}
+                              />
+                              <input
+                                type="hidden"
+                                name="selection"
+                                value={id}
+                              />
+                              <input
+                                type="hidden"
+                                name="revision"
+                                value={publication.data.revision ?? ""}
+                              />
+                            </AdminForm>
+                          )}
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </details>
+            )}
           </section>
         );
       })}

@@ -728,7 +728,7 @@ async function exerciseDocumentRendition({
         (await fetch(`${origin}/tr/${audience}`)).text();
       await publish.click();
       await expect(
-        professional.getByText(/Selection saved|Changes saved|Saved/),
+        professional.getByText("Selection published.", { exact: true }),
       ).toBeVisible();
       assert.ok(!(await publicAudience("professional")).includes(flag));
       await professional

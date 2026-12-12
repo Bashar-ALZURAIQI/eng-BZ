@@ -9,7 +9,6 @@ import { pageMetadata } from "../../../lib/content/metadata";
 import { contentRepository } from "../../../lib/content/repository";
 import { isLocale } from "../../../lib/locales";
 import { publishedDataEnabled } from "../../../lib/supabase/publication";
-import { PublishedRecords } from "../../../components/published-records";
 import { JourneyTimeline } from "../../../components/public/journey-timeline";
 
 type Route = {
@@ -39,13 +38,7 @@ export default async function JourneyPage({ params, searchParams }: Route) {
         {{ en: "Gallery", ar: "المعرض", tr: "Galeri" }[locale]}
       </TextLink>
       {publishedDataEnabled() ? (
-        <>
-          <JourneyTimeline locale={locale} filters={await searchParams} />
-          <PublishedRecords
-            locale={locale}
-            kinds={["experience", "leadership", "volunteering", "conference"]}
-          />
-        </>
+        <JourneyTimeline locale={locale} filters={await searchParams} />
       ) : (
         <JourneyListing
           locale={locale}

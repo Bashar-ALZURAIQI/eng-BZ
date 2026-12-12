@@ -80,6 +80,9 @@ export async function exerciseAdminBrowser({
     .getByLabel("Visibility on publication")
     .selectOption("public_view_only");
   await page.getByLabel("Featured", { exact: true }).check();
+  await page.getByLabel("Project state").selectOption("completed");
+  await page.getByLabel("Start year", { exact: true }).fill("2020");
+  await page.getByLabel("End year", { exact: true }).fill("2022");
   await Promise.all([
     page.waitForResponse(
       (response) =>
@@ -136,6 +139,20 @@ export async function exerciseAdminBrowser({
     );
     assert.equal(denied.status(), 403);
     assert.match(denied.headers()["cache-control"], /private.*no-store/);
+    if (process.env.ENG_BZ_TEST_PORTFOLIO === "true") {
+      await independent.goto(
+        `${origin}/tr/journey?year=2021&category=technical`,
+      );
+      await expect(
+        independent.getByRole("link", { name: "Kurgusal mühendislik projesi" }),
+      ).toHaveAttribute("href", `/tr/projects/${slug}`);
+      await independent.goto(
+        `${origin}/tr/journey?year=2019&category=technical`,
+      );
+      await expect(
+        independent.getByRole("link", { name: "Kurgusal mühendislik projesi" }),
+      ).toHaveCount(0);
+    }
   } finally {
     await visitor.close();
   }
@@ -153,19 +170,91 @@ export async function exerciseAdminBrowser({
       .getByLabel("Include")
       .check();
     await professional
-      .getByRole("button", { name: "Publish selection" })
+      .getByRole("group", { name: "Fictional engineering project" })
+      .getByLabel("Feature", { exact: true })
+      .check();
+    await professional
+      .getByRole("button", { name: "Save and preview draft" })
       .click();
-    await expect(professional.getByLabel("Include").first()).toBeChecked();
+    await expect(page).toHaveURL(
+      /portfolio\/preview\?audience=professional&revision=/,
+    );
+    await expect(
+      page.getByRole("heading", { name: "Featured records" }),
+    ).toBeVisible();
+    const deniedPreview = await fetch(page.url(), { redirect: "manual" });
+    assert.equal(deniedPreview.status, 307);
+    assert.match(
+      deniedPreview.headers.get("cache-control") ?? "",
+      /private.*no-store/,
+    );
+    assert.ok(
+      !(await (await fetch(`${origin}/tr/professional`)).text()).includes(
+        "Kurgusal mühendislik projesi",
+      ),
+    );
+    await page
+      .getByRole("link", { name: "Back to audience revisions" })
+      .click();
+    await professional
+      .getByText("Audience revision history", { exact: true })
+      .click();
+    await professional
+      .getByRole("button", { name: "Publish this draft" })
+      .click();
     await expect
       .poll(async () => {
         const response = await fetch(`${origin}/tr/professional`);
         return (await response.text()).includes("Kurgusal mühendislik projesi");
       })
       .toBe(true);
+    await page.reload();
+    await expect(
+      professional
+        .getByRole("group", { name: "Fictional engineering project" })
+        .getByLabel("Include"),
+    ).toBeChecked();
     const academic = await fetch(`${origin}/tr/academic`);
     assert.ok(
       !(await academic.text()).includes("Kurgusal mühendislik projesi"),
     );
+    const selection = await professional
+      .locator('input[name="revision"]')
+      .first()
+      .inputValue();
+    await professional
+      .getByRole("group", { name: "Fictional engineering project" })
+      .getByLabel("Include")
+      .uncheck();
+    await professional
+      .getByRole("button", { name: "Publish selection" })
+      .click();
+    await expect
+      .poll(async () =>
+        (await (await fetch(`${origin}/tr/professional`)).text()).includes(
+          "Kurgusal mühendislik projesi",
+        ),
+      )
+      .toBe(false);
+    const history = professional
+      .locator("details")
+      .filter({ hasText: "Audience revision history" });
+    if ((await history.getAttribute("open")) === null)
+      await history.locator("summary").click();
+    await history
+      .locator("li")
+      .filter({
+        has: page.locator(`a[href$="revision=${selection}"]`),
+      })
+      .getByRole("button", { name: "Restore this revision" })
+      .click();
+    await expect
+      .poll(async () =>
+        (await (await fetch(`${origin}/tr/professional`)).text()).includes(
+          "Kurgusal mühendislik projesi",
+        ),
+      )
+      .toBe(true);
     await page.goto(file);
   }
   setStage("withdraw, archive, restore and render the studios");

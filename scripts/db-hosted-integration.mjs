@@ -735,6 +735,73 @@ try {
       checked(await portfolio("academic"), "Isolate academic selection"),
       [],
     );
+    const draft = checked(
+      await owner.client.rpc("portfolio_prepare", {
+        p_audience: "academic",
+        p_records: [item],
+        p_featured: [item],
+      }),
+      "Save private academic draft",
+    );
+    const preview = {
+      p_audience: "academic",
+      p_revision: draft,
+      p_locale: "ar",
+    };
+    assert.equal(
+      checked(
+        await owner.client.rpc("portfolio_preview", preview),
+        "Preview private academic draft",
+      ).records[0].title,
+      "Hosted Synthetic ar",
+    );
+    assert.equal(
+      checked(
+        await unrelated.client.rpc("portfolio_preview", preview),
+        "Deny unrelated preview",
+      ),
+      null,
+    );
+    assert.ok((await anonymous.rpc("portfolio_preview", preview)).error);
+    assert.deepEqual(
+      checked(await portfolio("academic"), "Keep draft out of public data"),
+      [],
+    );
+    const academic = checked(
+      await owner.client.rpc("portfolio_activate", {
+        p_audience: "academic",
+        p_revision: draft,
+      }),
+      "Activate academic draft",
+    );
+    assert.equal(
+      checked(await portfolio("academic"), "Read featured academic record")[0]
+        .featured,
+      true,
+    );
+    assert.equal(
+      (
+        await owner.client.rpc("portfolio_publish", {
+          p_audience: "academic",
+          p_expected: academic,
+          p_records: [item],
+          p_featured: [],
+          p_cv_attachment: randomUUID(),
+          p_cv_access: "public_download",
+        })
+      ).error?.code,
+      "22023",
+    );
+    assert.equal(
+      checked(
+        await anonymous.rpc("portfolio_audience_cv", {
+          p_audience: "academic",
+          p_locale: "tr",
+        }),
+        "Deny unapproved academic CV",
+      ),
+      null,
+    );
 
     for (const reader of [anonymous, unrelated.client, owner.client]) {
       const rows = checked(await published(reader), "published projection");
@@ -758,6 +825,10 @@ try {
         await portfolio("professional"),
         "Hide withdrawn portfolio source",
       ),
+      [],
+    );
+    assert.deepEqual(
+      checked(await portfolio("academic"), "Hide withdrawn academic source"),
       [],
     );
     assert.deepEqual(
@@ -1395,6 +1466,187 @@ try {
     assert.ok((await scoped.download(renditionPath)).error);
     console.log(
       "Hosted HMAC upload and PDF rendition attestation, scoped Storage grant, original denial and revocation passed.",
+    );
+
+    const publicCvAsset = randomUUID();
+    const publicCvPath = `${owner.id}/${publicCvAsset}.pdf`;
+    created.mediaAssetIds.unshift(publicCvAsset);
+    const publicCvObject = await uploadPdf(sharedBucket, publicCvPath, pdf);
+    checked(
+      await owner.client.rpc(
+        "admin_vault_register_document_rendition",
+        attestVaultDocumentRendition(vaultKey, identity, {
+          p_id: publicCvAsset,
+          p_source: sourceId,
+          p_source_object: sourceObject.id,
+          p_source_version: sourceObject.version,
+          p_preset: "pdf-unchanged-v1",
+          p_object: publicCvObject.id,
+          p_version: publicCvObject.version,
+          p_sha256: pdfHash,
+          p_bytes: pdf.length,
+          p_filename: "synthetic-public-portfolio.pdf",
+        }),
+      ),
+      "Register a separate public CV fixture",
+    );
+    await approve(publicCvAsset);
+    const publicCvDetails = checked(
+      await owner.client.rpc("admin_vault_details", {
+        p_id: publicCvAsset,
+      }),
+      "Read approved CV rendition",
+    );
+    checked(
+      await owner.client.rpc("admin_authorize_pdf_attachment", {
+        p_id: publicCvAsset,
+        p_expected: publicCvDetails.asset.updatedAt,
+      }),
+      "Authorize the public rendition for attachment",
+    );
+    const [publicDocument] = runHostedSql(
+      "Identify the synthetic public document",
+      `select id from app.document where media_asset_id='${publicCvAsset}'`,
+      { readOnly: true },
+    );
+    created.documentIds.push(publicDocument.id);
+    assert.ok(
+      (await anonymous.storage.from(sharedBucket).download(publicCvPath)).error,
+    );
+    const bio = randomUUID();
+    created.itemIds.push(bio);
+    const editorial = (p_action, p_expected, p_data = {}) =>
+      owner.client.rpc("admin_edit_record", {
+        p_action,
+        p_id: bio,
+        p_expected,
+        p_data,
+      });
+    checked(
+      await editorial("create", "1970-01-01T00:00:00Z", {
+        id: bio,
+        kind: "profile",
+        slug: `synthetic-portfolio-${bio}`,
+      }),
+      "Create canonical hosted profile",
+    );
+    const readBio = async () =>
+      checked(
+        await owner.client.rpc("admin_record", { p_id: bio }),
+        "Read hosted profile revision",
+      );
+    checked(
+      await editorial("save", (await readBio()).item.updated_at, {
+        metadata: {
+          visibility: "public_view_only",
+          sort: 0,
+          featured: false,
+          fields: { email: "portfolio-hosted@example.invalid" },
+          attachments: [{ id: publicCvAsset, access: "public_download" }],
+        },
+        translations: Object.fromEntries(
+          ["en", "ar", "tr"].map((locale) => [
+            locale,
+            {
+              title: `Synthetic profile ${locale}`,
+              summary: "Synthetic rendition fixture",
+              body: { blocks: [] },
+            },
+          ]),
+        ),
+      }),
+      "Save reviewed-source CV fixture",
+    );
+    for (const locale of ["en", "ar", "tr"]) {
+      const current = await readBio();
+      checked(
+        await editorial("review", current.item.updated_at, {
+          revision: current.revision,
+          locale,
+        }),
+        "Review hosted profile translation",
+      );
+    }
+    const reviewedBio = await readBio();
+    checked(
+      await editorial("publish", reviewedBio.item.updated_at, {
+        revision: reviewedBio.revision,
+      }),
+      "Publish exact hosted CV attachment",
+    );
+    const { id: publicAttachment } = checked(
+      await anonymous
+        .from("public_content_attachments")
+        .select("id")
+        .eq("content_item_id", bio)
+        .single(),
+      "Read live hosted attachment",
+    );
+    const portfolioCv = (audience) =>
+      anonymous.rpc("portfolio_audience_cv", {
+        p_audience: audience,
+        p_locale: "tr",
+      });
+    assert.equal(
+      checked(await portfolioCv("professional"), "No implicit CV exposure"),
+      null,
+    );
+    const liveProfessional = checked(
+      await owner.client.rpc("portfolio_audience_state", {
+        p_audience: "professional",
+        p_locale: "tr",
+      }),
+      "Read live professional revision",
+    );
+    checked(
+      await owner.client.rpc("portfolio_publish", {
+        p_audience: "professional",
+        p_expected: liveProfessional.revision,
+        p_records: [bio],
+        p_featured: [],
+        p_cv_attachment: publicAttachment,
+        p_cv_access: "public_download",
+      }),
+      "Select the exact approved hosted CV for one audience",
+    );
+    assert.equal(
+      checked(
+        await portfolioCv("professional"),
+        "Read authorized professional CV",
+      ),
+      publicAttachment,
+    );
+    assert.equal(
+      checked(await portfolioCv("academic"), "Keep academic CV isolated"),
+      null,
+    );
+    const publicBytes = checked(
+      await anonymous.storage.from(sharedBucket).download(publicCvPath),
+      "Deliver authorized hosted CV bytes",
+    );
+    assert.deepEqual(Buffer.from(await publicBytes.arrayBuffer()), pdf);
+    assert.ok(
+      (await anonymous.storage.from(originals).download(sourcePath)).error,
+    );
+    checked(
+      await editorial("withdraw", (await readBio()).item.updated_at),
+      "Withdraw source of hosted CV attachment",
+    );
+    assert.equal(
+      checked(await portfolioCv("professional"), "Withdraw hosted audience CV"),
+      null,
+    );
+    assert.deepEqual(
+      checked(
+        await anonymous.rpc("approved_attachment_path", {
+          p_id: publicAttachment,
+        }),
+        "Block withdrawn attachment lookup",
+      ),
+      [],
+    );
+    console.log(
+      "Hosted approved CV selection, exact bytes, audience isolation, private original and withdrawal passed.",
     );
 
     await exerciseAdminData({

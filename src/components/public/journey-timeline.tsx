@@ -4,8 +4,28 @@ import { createPublicSupabaseClient } from "../../lib/supabase/server";
 import { loadPublishedAttachments } from "../../lib/supabase/publication";
 import { PublishedAttachments } from "../published-attachments";
 import { loadRelatedRecords, RelatedRecords } from "./related-records";
+import { recordDetailPath } from "../../lib/content/portfolio";
+import { localeHref } from "../../lib/site";
 
 type Filters = { year?: string; category?: string; organization?: string };
+
+const categories: Record<string, [string, string, string]> = {
+  education: ["Education", "التعليم", "Eğitim"],
+  experience: ["Experience", "الخبرة", "Deneyim"],
+  technical: ["Projects", "المشاريع", "Projeler"],
+  leadership: ["Leadership", "القيادة", "Liderlik"],
+  volunteering: ["Volunteering", "التطوع", "Gönüllülük"],
+  community: ["Community", "المجتمع", "Toplum"],
+  conference: ["Conferences", "المؤتمرات", "Konferanslar"],
+  milestone: ["Milestones", "المحطات", "Dönüm noktaları"],
+  achievement: ["Achievements", "الإنجازات", "Başarılar"],
+  certification: ["Certifications", "الشهادات", "Sertifikalar"],
+  training: ["Training", "التدريب", "Eğitim programları"],
+  honor: ["Honors", "التكريم", "Onurlar"],
+  award: ["Awards", "الجوائز", "Ödüller"],
+  research: ["Research", "الأبحاث", "Araştırma"],
+  publication: ["Publications", "المنشورات", "Yayınlar"],
+};
 
 export async function JourneyTimeline({
   locale,
@@ -18,13 +38,18 @@ export async function JourneyTimeline({
   const { data } = await client
     .from("public_journey")
     .select(
-      "id,title,summary,category,organization,location,start_year,end_year,ongoing",
+      "id,slug,source_kind,title,summary,category,organization,location,start_year,end_year,start_date,end_date,ongoing",
     )
     .eq("locale", locale)
     .order("start_year", { ascending: false, nullsFirst: false })
+    .order("start_date", { ascending: false, nullsFirst: false })
     .order("sort_order")
     .limit(100);
-  const entries = data ?? [];
+  const entries = (data ?? []).sort(
+    (left, right) =>
+      (right.start_year ?? right.end_year ?? 0) -
+      (left.start_year ?? left.end_year ?? 0),
+  );
   const values = (key: "category" | "organization") => [
     ...new Set(entries.flatMap((record) => (record[key] ? [record[key]] : []))),
   ];
@@ -38,6 +63,14 @@ export async function JourneyTimeline({
     ),
   ].sort((a, b) => Number(b) - Number(a));
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
+  const categoryLabel = (value: string) =>
+    Object.hasOwn(categories, value) ? t(...categories[value]) : value;
+  const date = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  const labelDate = (value: string | null, year: number | null) =>
+    value ? date.format(new Date(value)) : year;
   const activeCategory = values("category").find(
     (value) => value === filters.category,
   );
@@ -56,8 +89,8 @@ export async function JourneyTimeline({
       (!activeOrganization || record.organization === activeOrganization) &&
       (!year ||
         ((record.start_year ?? record.end_year ?? Infinity) <= year &&
-          (record.end_year ??
-            (record.ongoing ? currentYear : record.start_year) ??
+          ((record.ongoing ? currentYear : record.end_year) ??
+            record.start_year ??
             -Infinity) >= year)),
   );
   const ids = matches.map(({ id }) => id);
@@ -101,7 +134,7 @@ export async function JourneyTimeline({
                 <option value="">{t("All", "الكل", "Tümü")}</option>
                 {values(key).map((value) => (
                   <option key={value} value={value}>
-                    {value}
+                    {key === "category" ? categoryLabel(value) : value}
                   </option>
                 ))}
               </select>{" "}
@@ -118,50 +151,71 @@ export async function JourneyTimeline({
       )}
       {matches.length ? (
         <ol className="record-stack">
-          {matches.map((record) => (
-            <li key={record.id} className="record-row">
-              <div>
-                <h2>{record.title}</h2>
-                <p>{record.summary}</p>
-                {record.organization && <p>{record.organization}</p>}
-                {record.location && (
-                  <p>
-                    <bdi>{record.location}</bdi>
-                  </p>
-                )}
-                <RelatedRecords
-                  locale={locale}
-                  records={related.filter(
-                    (entry) => entry.source_id === record.id,
-                  )}
-                />
-                <PublishedAttachments
-                  locale={locale}
-                  attachments={attachments.filter(
-                    (asset) => asset.content_item_id === record.id,
-                  )}
-                />
-              </div>
-              <p className="record-meta">
-                <bdi>
-                  {[
-                    record.start_year,
-                    record.ongoing
-                      ? t("Present", "الآن", "Günümüz")
-                      : record.end_year,
-                  ]
-                    .filter((value) => value !== null)
-                    .filter((value, index, all) => all.indexOf(value) === index)
-                    .join(" – ") ||
-                    t(
-                      "Date unspecified",
-                      "التاريخ غير محدد",
-                      "Tarih belirtilmemiş",
+          {matches.map((record) => {
+            const href = recordDetailPath(record.source_kind, record.slug);
+            return (
+              <li
+                key={record.id}
+                id={
+                  record.source_kind && record.slug
+                    ? `record-${record.source_kind}-${record.slug}`
+                    : undefined
+                }
+                className="record-row"
+              >
+                <div>
+                  <h2>
+                    {href && !href.startsWith("/journey#") ? (
+                      <a className="ui-link" href={localeHref(locale, href)}>
+                        {record.title}
+                      </a>
+                    ) : (
+                      record.title
                     )}
-                </bdi>
-              </p>
-            </li>
-          ))}
+                  </h2>
+                  <p>{record.summary}</p>
+                  {record.organization && <p>{record.organization}</p>}
+                  {record.location && (
+                    <p>
+                      <bdi>{record.location}</bdi>
+                    </p>
+                  )}
+                  <RelatedRecords
+                    locale={locale}
+                    records={related.filter(
+                      (entry) => entry.source_id === record.id,
+                    )}
+                  />
+                  <PublishedAttachments
+                    locale={locale}
+                    attachments={attachments.filter(
+                      (asset) => asset.content_item_id === record.id,
+                    )}
+                  />
+                </div>
+                <p className="record-meta">
+                  <bdi>
+                    {[
+                      labelDate(record.start_date, record.start_year),
+                      record.ongoing
+                        ? t("Present", "الآن", "Günümüz")
+                        : labelDate(record.end_date, record.end_year),
+                    ]
+                      .filter((value) => value !== null)
+                      .filter(
+                        (value, index, all) => all.indexOf(value) === index,
+                      )
+                      .join(" – ") ||
+                      t(
+                        "Date unspecified",
+                        "التاريخ غير محدد",
+                        "Tarih belirtilmemiş",
+                      )}
+                  </bdi>
+                </p>
+              </li>
+            );
+          })}
         </ol>
       ) : (
         <p>

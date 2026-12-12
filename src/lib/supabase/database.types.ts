@@ -1800,6 +1800,8 @@ export type Database = {
           featured_records: string[] | null;
           cv_attachment: string | null;
           cv_access: string | null;
+          is_draft: boolean;
+          based_on: string | null;
         };
         Insert: {
           id?: string;
@@ -1810,6 +1812,8 @@ export type Database = {
           featured_records?: string[] | null;
           cv_attachment?: string | null;
           cv_access?: string | null;
+          is_draft?: boolean;
+          based_on?: string | null;
         };
         Update: {
           id?: string;
@@ -1820,6 +1824,8 @@ export type Database = {
           featured_records?: string[] | null;
           cv_attachment?: string | null;
           cv_access?: string | null;
+          is_draft?: boolean;
+          based_on?: string | null;
         };
         Relationships: [
           {
@@ -3275,6 +3281,14 @@ export type Database = {
         };
         Returns: unknown;
       };
+      portfolio_activate: {
+        Args: {
+          p_audience: string;
+          p_revision: string;
+          p_expected: string;
+        };
+        Returns: string;
+      };
       portfolio_audience_cv: {
         Args: {
           p_audience: string;
@@ -3303,6 +3317,31 @@ export type Database = {
         };
         Returns: boolean;
       };
+      portfolio_history: {
+        Args: {
+          p_audience: string;
+        };
+        Returns: Json;
+      };
+      portfolio_prepare: {
+        Args: {
+          p_audience: string;
+          p_records: string[];
+          p_featured: string[];
+          p_expected: string;
+          p_cv_attachment: string;
+          p_cv_access: string;
+        };
+        Returns: string;
+      };
+      portfolio_preview: {
+        Args: {
+          p_audience: string;
+          p_revision: string;
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: Json;
+      };
       portfolio_publish: {
         Args: {
           p_audience: string;
@@ -3326,6 +3365,18 @@ export type Database = {
           p_audience: string;
           p_records: string[];
           p_expected?: string;
+        };
+        Returns: string;
+      };
+      portfolio_write: {
+        Args: {
+          p_audience: string;
+          p_records: string[];
+          p_featured: string[];
+          p_expected: string;
+          p_cv_attachment: string;
+          p_cv_access: string;
+          p_draft: boolean;
         };
         Returns: string;
       };
@@ -3839,6 +3890,9 @@ export type Database = {
           ongoing: boolean | null;
           verification: Database["app"]["Enums"]["verification_state"] | null;
           sort_order: number | null;
+          start_date: string | null;
+          end_date: string | null;
+          source_kind: string | null;
         };
         Relationships: [];
       };
@@ -4494,6 +4548,14 @@ export type Database = {
         };
         Returns: string;
       };
+      portfolio_activate: {
+        Args: {
+          p_audience: string;
+          p_revision: string;
+          p_expected?: string;
+        };
+        Returns: string;
+      };
       portfolio_audience_cv: {
         Args: {
           p_audience: string;
@@ -4511,6 +4573,31 @@ export type Database = {
       portfolio_audience_state: {
         Args: {
           p_audience: string;
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: Json;
+      };
+      portfolio_history: {
+        Args: {
+          p_audience: string;
+        };
+        Returns: Json;
+      };
+      portfolio_prepare: {
+        Args: {
+          p_audience: string;
+          p_records: string[];
+          p_featured: string[];
+          p_expected?: string;
+          p_cv_attachment?: string;
+          p_cv_access?: string;
+        };
+        Returns: string;
+      };
+      portfolio_preview: {
+        Args: {
+          p_audience: string;
+          p_revision: string;
           p_locale: Database["app"]["Enums"]["locale"];
         };
         Returns: Json;
