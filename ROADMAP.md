@@ -61,3 +61,5 @@ Phase 08 implements localized CV drafting, review, versioning, six templates, pr
 The owner accepted Phase 08 and authorized Phase 09. Work and acceptance evidence are tracked in the [portfolio architecture](docs/PHASE_09_PORTFOLIO.md) and [progress record](PROGRESS.md).
 
 The Phase 09 technical scope includes protected composition preview and restoration, canonical evidence and chronology, explicit audience CV downloads, and revision-bound Gallery images. Use the [Arabic owner guide](docs/PHASE_09_OWNER_AR.md) for the real-content checklist and the [progress record](PROGRESS.md) for verification and acceptance status.
+
+The verified Phase 09 schema and application are prepared for owner acceptance. Real editorial publication requires supplied and manually approved EN, AR and TR versions. The digital card and later-phase functionality retain their separate authorization gates.

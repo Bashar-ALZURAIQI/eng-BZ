@@ -32,3 +32,7 @@ The Journey combines manually authored milestones and reviewed dates from canoni
 Preserve the seven primary navigation groups and all 67 requirement IDs. Link audience experiences from relevant existing groups. Treat owner-supplied facts and manual translations as inputs to real-content readiness, distinct from synthetic technical verification. The [content source policy](CONTENT_SOURCES.md) governs intake and approval.
 
 Validate positive and negative cases in the existing isolated Docker stack. Any forward migration requires an independently checked hosted identity, scoped dry-run and exact synthetic cleanup. Site deployment, indexing, real owner activation and Phase 10 require separate authorization.
+
+## Acceptance evidence
+
+At `41cdcb7`, the full authenticated native Chromium workflow and database integration passed at 59 migrations, and an independent native query confirmed zero synthetic residuals. The verified personal hosted project also reached 59 after a dry-run of the exact three published migrations. The [progress record](../PROGRESS.md) tracks the published runs, hosted checks and advisor results. The [Arabic owner guide](PHASE_09_OWNER_AR.md) tracks facts and permissions required for real-content readiness.

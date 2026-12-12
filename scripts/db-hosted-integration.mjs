@@ -774,6 +774,22 @@ try {
       }),
       "Activate academic draft",
     );
+    const emptyAcademic = checked(
+      await owner.client.rpc("portfolio_save", {
+        p_audience: "academic",
+        p_records: [],
+        p_expected: academic,
+      }),
+      "Withdraw academic composition",
+    );
+    const restoredAcademic = checked(
+      await owner.client.rpc("portfolio_activate", {
+        p_audience: "academic",
+        p_revision: academic,
+        p_expected: emptyAcademic,
+      }),
+      "Restore academic composition",
+    );
     assert.equal(
       checked(await portfolio("academic"), "Read featured academic record")[0]
         .featured,
@@ -783,7 +799,7 @@ try {
       (
         await owner.client.rpc("portfolio_publish", {
           p_audience: "academic",
-          p_expected: academic,
+          p_expected: restoredAcademic,
           p_records: [item],
           p_featured: [],
           p_cv_attachment: randomUUID(),
@@ -815,10 +831,127 @@ try {
         [],
       );
     }
+    const checks = [
+      ["skill", { category: "Synthetic skill", related_records: item }],
+      [
+        "journey",
+        {
+          category: "milestone",
+          location: "42 Synthetic Lane",
+          public_city: "Istanbul",
+        },
+      ],
+      [
+        "credential",
+        {
+          category: "training",
+          issuer: "Synthetic issuer",
+          credential_id: "SYN-HOSTED-01",
+          identifier_public: true,
+        },
+      ],
+    ];
+    for (const [kind, fields] of checks) {
+      const id = randomUUID();
+      created.itemIds.push(id);
+      const edit = async (p_action, p_expected, p_data) =>
+        checked(
+          await owner.client.rpc("admin_edit_record", {
+            p_id: id,
+            p_action,
+            p_expected,
+            p_data,
+          }),
+          `Hosted ${kind} ${p_action}`,
+        );
+      const read = async () =>
+        checked(
+          await owner.client.rpc("admin_record", { p_id: id }),
+          `Read hosted ${kind}`,
+        );
+      await edit("create", "1970-01-01T00:00:00Z", {
+        id,
+        kind,
+        slug: `synthetic-portfolio-${id}`,
+      });
+      await edit("save", (await read()).item.updated_at, {
+        metadata: {
+          visibility: "public_view_only",
+          sort: 0,
+          featured: false,
+          fields,
+        },
+        translations: Object.fromEntries(
+          ["en", "ar", "tr"].map((locale) => [
+            locale,
+            {
+              title: `Synthetic ${kind} ${locale}`,
+              summary: "Synthetic verification record",
+              body: { blocks: [] },
+            },
+          ]),
+        ),
+      });
+      for (const locale of ["en", "ar", "tr"]) {
+        const draftRecord = await read();
+        await edit("review", draftRecord.item.updated_at, {
+          revision: draftRecord.revision,
+          locale,
+        });
+      }
+      const ready = await read();
+      await edit("publish", ready.item.updated_at, {
+        revision: ready.revision,
+      });
+      if (kind === "skill") {
+        const evidence = checked(
+          await anonymous.rpc("portfolio_related_records", {
+            p_sources: [id],
+            p_locale: "ar",
+          }),
+          "Read canonical Arabic evidence",
+        );
+        assert.equal(evidence[0].title, "Hosted Synthetic ar");
+      }
+      if (kind === "journey") {
+        const journey = checked(
+          await anonymous
+            .from("public_journey")
+            .select("location")
+            .eq("id", id)
+            .eq("locale", "tr")
+            .single(),
+          "Read approved coarse location",
+        );
+        assert.equal(journey.location, "Istanbul");
+      }
+      if (kind === "credential") {
+        const credential = checked(
+          await anonymous
+            .from("public_credentials")
+            .select("credential_id")
+            .eq("id", id)
+            .eq("locale", "tr")
+            .single(),
+          "Read approved credential identifier",
+        );
+        assert.equal(credential.credential_id, "SYN-HOSTED-01");
+      }
+    }
 
     asOwnerSql(
       "withdraw published item",
       `select app.unpublish_content_item('${item}');`,
+    );
+    assert.deepEqual(
+      checked(
+        await anonymous.rpc("portfolio_related_records", {
+          p_sources: [created.itemIds[2]],
+          p_locale: "ar",
+        }),
+        "Hide withdrawn evidence target",
+      ),
+      [],
     );
     assert.deepEqual(
       checked(
@@ -1045,6 +1178,108 @@ try {
     );
 
     // 9. Restricted share-link expiry, revocation, redemption limits, and signed-URL expiry
+    const galleryId = randomUUID();
+    const galleryAsset = randomUUID();
+    const galleryPath = `${run}/gallery.webp`;
+    created.itemIds.push(galleryId);
+    created.mediaAssetIds.unshift(galleryAsset);
+    created.storageObjects.push({ bucket: publicBucket, path: galleryPath });
+    checked(
+      await service.storage.from(publicBucket).upload(galleryPath, image, {
+        contentType: "image/webp",
+      }),
+      "Upload synthetic Gallery bytes",
+    );
+    runHostedSql(
+      "Seed approved Gallery derivative fixture",
+      `
+      insert into app.media_asset(id,kind,status,bucket,object_path,mime_type,byte_size,checksum_sha256,width,height,visibility,is_original,approved_at,approved_by,created_by)
+      values ('${galleryAsset}','image','approved','${publicBucket}','${galleryPath}','image/webp',${image.length},'${checksum}',16,16,'public_view_only',false,now(),'${account}','${account}');
+      update app.media_asset asset set validation_state='validated',attested_storage_id=object.id,attested_storage_version=object.version
+      from storage.objects object where asset.id='${galleryAsset}' and object.bucket_id=asset.bucket and object.name=asset.object_path;
+    `,
+    );
+    const galleryEdit = async (p_action, p_expected, p_data) =>
+      checked(
+        await owner.client.rpc("admin_edit_record", {
+          p_id: galleryId,
+          p_action,
+          p_expected,
+          p_data,
+        }),
+        `Hosted Gallery ${p_action}`,
+      );
+    const galleryRead = async () =>
+      checked(
+        await owner.client.rpc("admin_record", { p_id: galleryId }),
+        "Read hosted Gallery fixture",
+      );
+    await galleryEdit("create", "1970-01-01T00:00:00Z", {
+      id: galleryId,
+      kind: "gallery",
+      slug: `synthetic-gallery-${galleryId}`,
+    });
+    await galleryEdit("save", (await galleryRead()).item.updated_at, {
+      metadata: {
+        visibility: "public_view_only",
+        featured: false,
+        sort: 0,
+        fields: { category: "events", location: "42 Synthetic Lane" },
+        attachments: [{ id: galleryAsset, access: "public_view_only" }],
+      },
+      translations: Object.fromEntries(
+        ["en", "ar", "tr"].map((locale) => [
+          locale,
+          {
+            title: `Synthetic Gallery ${locale}`,
+            summary: `Synthetic caption ${locale}`,
+            body: { blocks: [] },
+          },
+        ]),
+      ),
+    });
+    const galleryQuery = () =>
+      anonymous
+        .from("public_gallery")
+        .select("category,location,media_asset_id,title,summary")
+        .eq("id", galleryId)
+        .eq("locale", "ar");
+    assert.deepEqual(
+      checked(await galleryQuery(), "Gallery draft stays private"),
+      [],
+    );
+    for (const locale of ["en", "ar", "tr"]) {
+      const current = await galleryRead();
+      await galleryEdit("review", current.item.updated_at, {
+        locale,
+        revision: current.revision,
+      });
+    }
+    const reviewedGallery = await galleryRead();
+    await galleryEdit("publish", reviewedGallery.item.updated_at, {
+      revision: reviewedGallery.revision,
+    });
+    assert.deepEqual(
+      checked(await galleryQuery(), "Read approved Arabic Gallery projection"),
+      [
+        {
+          category: "events",
+          location: null,
+          media_asset_id: galleryAsset,
+          title: "Synthetic Gallery ar",
+          summary: "Synthetic caption ar",
+        },
+      ],
+    );
+    await galleryEdit("withdraw", (await galleryRead()).item.updated_at, {});
+    assert.deepEqual(
+      checked(await galleryQuery(), "Hide withdrawn Gallery"),
+      [],
+    );
+    console.log(
+      "Hosted audience restore, canonical evidence, approved location and identifier, and Gallery revision visibility passed.",
+    );
+
     const sharedBucket = "eng-bz-shared-documents";
     const sharedPath = `${run}/synthetic.pdf`;
     const pdf = Buffer.from(
