@@ -335,7 +335,12 @@ try {
         await page
           .getByLabel("Hedef şirket veya üniversite")
           .fill("Örnek üniversite");
-        await page.getByLabel("Mesleki özet").fill("Örnek mesleki özet.");
+        const summary = page.getByLabel("Mesleki özet");
+        await summary.fill("Örnek  mesleki özet .");
+        await page.getByRole("button", { name: "Metin öner" }).click();
+        await expect(summary).toHaveValue("Örnek  mesleki özet .");
+        await page.getByRole("button", { name: "Öneriyi kullan" }).click();
+        await expect(summary).toHaveValue("Örnek mesleki özet.");
         await page
           .getByLabel("Hedef pozisyon veya program")
           .fill("Örnek program");
@@ -457,6 +462,29 @@ try {
         ).toBeVisible();
         assert.equal((await redeem("download")).status, 404);
         await page.goto(original);
+        await page
+          .getByRole("button", { name: "Sürümü taslak olarak geri yükle" })
+          .click();
+        await expect(
+          page.getByRole("button", { name: "Kaydedilmiş taslağı onayla" }),
+        ).toBeVisible();
+        assert.deepEqual(await (await page.request.get(pdfUrl)).body(), bytes);
+        await page
+          .getByRole("button", { name: "Sürümü taslak olarak çoğalt" })
+          .click();
+        await expect(page).not.toHaveURL(original);
+        await page.getByRole("button", { name: "Profili arşivle" }).click();
+        const permanent = page.getByRole("button", {
+          name: "Taslağı kalıcı olarak sil",
+        });
+        await expect(permanent).toBeVisible();
+        await page.getByLabel("Onaylamak için DELETE yazın").fill("DELETE");
+        await page
+          .getByLabel("Yeni doğrulama kodu")
+          .fill(await nextPrimaryCode());
+        await permanent.click();
+        await expect(page).toHaveURL(root);
+        await page.goto(original);
         await page.getByRole("button", { name: "Profili çoğalt" }).click();
         await expect(page).not.toHaveURL(original);
         await page.getByRole("button", { name: "Profili arşivle" }).click();
@@ -468,7 +496,7 @@ try {
           page.getByRole("button", { name: "Taslağı kaydet" }),
         ).toBeVisible();
         console.log(
-          "Native Chromium verified CV creation, approval, concurrent private PDF export, opt-in verification, share redemption and revocation, duplication, archive and restore.",
+          "Native Chromium verified CV creation, approval, private export, verification, sharing, version restore and duplication, archive, restore and fresh-MFA draft deletion.",
         );
       } finally {
         const exports = service.storage.from("eng-bz-private-exports");

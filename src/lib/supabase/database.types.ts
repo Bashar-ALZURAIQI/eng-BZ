@@ -3045,6 +3045,14 @@ export type Database = {
         };
         Returns: boolean;
       };
+      cv_delete_archived_draft: {
+        Args: {
+          p_id: string;
+          p_expected: string;
+          p_confirmation: string;
+        };
+        Returns: boolean;
+      };
       cv_pin_portrait: {
         Args: {
           [_ in never]: never;
@@ -3083,6 +3091,15 @@ export type Database = {
           p_checksum: string;
         };
         Returns: boolean;
+      };
+      cv_version_action: {
+        Args: {
+          p_id: string;
+          p_version: string;
+          p_expected: string;
+          p_action: string;
+        };
+        Returns: string;
       };
       guard_content_item_status: {
         Args: {
@@ -4240,6 +4257,14 @@ export type Database = {
         };
         Returns: boolean;
       };
+      cv_delete_archived_draft: {
+        Args: {
+          p_id: string;
+          p_expected: string;
+          p_confirmation: string;
+        };
+        Returns: boolean;
+      };
       cv_portrait: {
         Args: {
           p_asset: string;
@@ -4285,6 +4310,15 @@ export type Database = {
           p_checksum: string;
         };
         Returns: boolean;
+      };
+      cv_version_action: {
+        Args: {
+          p_id: string;
+          p_version: string;
+          p_expected: string;
+          p_action: string;
+        };
+        Returns: string;
       };
       owner_security_activity: {
         Args: {

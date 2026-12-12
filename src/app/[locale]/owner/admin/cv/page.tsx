@@ -1,10 +1,16 @@
 import { z } from "zod";
 import { AdminForm } from "../../../../../components/admin/form";
+import { CvSummaryEditor } from "../../../../../components/admin/cv-summary-editor";
+import { DeleteConfirmation } from "../../../../../components/admin/vault-lifecycle";
 import { CvVerification } from "../../../../../components/admin/cv-verification";
 import { VaultSharing } from "../../../../../components/admin/vault-sharing";
 import { adminRead } from "../../../../../lib/admin/data";
 import { phrase } from "../../../../../lib/admin/labels";
 import { changeCv } from "../../../../../lib/cv/actions";
+import {
+  changeCvVersion,
+  deleteCvDraft,
+} from "../../../../../lib/cv/lifecycle-actions";
 import {
   cvDocument,
   cvTemplates,
@@ -85,6 +91,15 @@ export default async function CvStudio({
   const parsed = z.array(profileSchema).safeParse(result.data);
   const selected = detailSchema.safeParse(detail?.data);
   const profile = selected.success ? selected.data.profile : null;
+  const allowDraftDeletion =
+    profile?.status === "archived" &&
+    selected.success &&
+    selected.data.versions.length === 0;
+  const factors = allowDraftDeletion
+    ? ((await client.auth.mfa.listFactors()).data?.totp.filter(
+        (factor) => factor.status === "verified",
+      ) ?? [])
+    : [];
   const shareVersion = selected.success
     ? selected.data.versions.find((version) => version.id === query.share)
     : null;
@@ -434,15 +449,11 @@ export default async function CvStudio({
                 </div>
               ))}
             </fieldset>
-            <label>
-              {t("Professional summary", "الملخص المهني", "Mesleki özet")}
-              <textarea
-                name="summary"
-                dir="auto"
-                maxLength={4000}
-                defaultValue={profile?.config.summary}
-              />
-            </label>
+            <CvSummaryEditor
+              key={profile?.updated_at ?? "new"}
+              locale={locale}
+              initial={profile?.config.summary}
+            />
             {profile && (
               <fieldset>
                 <legend>
@@ -564,6 +575,21 @@ export default async function CvStudio({
               {identity}
             </AdminForm>
           ))}
+          {allowDraftDeletion && factors.length > 0 && (
+            <AdminForm
+              action={deleteCvDraft.bind(null, locale)}
+              locale={locale}
+              secondary
+              submit={t(
+                "Permanently delete draft",
+                "حذف المسودة نهائيًا",
+                "Taslağı kalıcı olarak sil",
+              )}
+            >
+              {identity}
+              <DeleteConfirmation locale={locale} factors={factors} />
+            </AdminForm>
+          )}
           <ol>
             {selected.data.versions.map((version) => (
               <li key={version.id}>
@@ -579,14 +605,47 @@ export default async function CvStudio({
                   {t("Preview", "معاينة", "Önizle")}
                 </a>
                 {" · "}
-                <form
-                  method="post"
-                  action={`/api/owner/cv/${profile.id}/${version.id}`}
-                >
-                  <button type="submit">
-                    {t("Download PDF", "تنزيل PDF", "PDF indir")}
-                  </button>
-                </form>
+                {profile.status !== "archived" && (
+                  <form
+                    method="post"
+                    action={`/api/owner/cv/${profile.id}/${version.id}`}
+                  >
+                    <button type="submit">
+                      {t("Download PDF", "تنزيل PDF", "PDF indir")}
+                    </button>
+                  </form>
+                )}
+                {profile.status !== "archived" &&
+                  [
+                    [
+                      "duplicate",
+                      t(
+                        "Duplicate version as draft",
+                        "تكرار الإصدار كمسودة",
+                        "Sürümü taslak olarak çoğalt",
+                      ),
+                    ],
+                    [
+                      "restore",
+                      t(
+                        "Restore version as draft",
+                        "استعادة الإصدار كمسودة",
+                        "Sürümü taslak olarak geri yükle",
+                      ),
+                    ],
+                  ].map(([mode, label]) => (
+                    <AdminForm
+                      key={mode}
+                      action={changeCvVersion.bind(null, locale)}
+                      locale={locale}
+                      submit={label}
+                      secondary
+                    >
+                      {identity}
+                      <input type="hidden" name="version" value={version.id} />
+                      <input type="hidden" name="action" value={mode} />
+                    </AdminForm>
+                  ))}
                 {version.asset && (
                   <a
                     className="ui-link"

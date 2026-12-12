@@ -21,7 +21,7 @@ const orphanShape = z.array(
 );
 type Factors = { id: string; friendly_name?: string }[];
 
-function DeleteConfirmation({
+export function DeleteConfirmation({
   locale,
   factors,
 }: {
