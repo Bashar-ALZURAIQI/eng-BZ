@@ -547,6 +547,10 @@ export function StudioField({
       </button>
     ) : null;
   const language = ["en", "ar", "tr"].includes(name) ? name : undefined;
+  const seoLanguage =
+    language && ["identity", "siteDefaults", "routes"].includes(path[0])
+      ? language
+      : undefined;
   const fieldValue =
     key === "portrait.altText" && value === null
       ? { en: "", ar: "", tr: "" }
@@ -865,7 +869,15 @@ export function StudioField({
     <input
       id={controlId}
       value={String(fieldValue ?? "")}
-      dir={/(path|url|domain)/i.test(name) ? "ltr" : undefined}
+      dir={
+        /(path|url|domain)/i.test(name)
+          ? "ltr"
+          : seoLanguage === "ar"
+            ? "rtl"
+            : seoLanguage
+              ? "ltr"
+              : undefined
+      }
       onChange={(e) =>
         change(
           name === "verifiedDomain" && e.target.value === ""
@@ -876,7 +888,7 @@ export function StudioField({
     />
   );
   return (
-    <div>
+    <div data-seo-language={seoLanguage} lang={seoLanguage}>
       <label htmlFor={controlId}>{label}</label>
       {input}
       {resetControl}

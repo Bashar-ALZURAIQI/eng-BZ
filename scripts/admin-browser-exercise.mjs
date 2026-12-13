@@ -574,7 +574,7 @@ export async function exerciseAdminBrowser({
   for (const [path, heading] of [
     ["appearance", "Appearance & motion"],
     ["portrait", "Portrait"],
-    ["seo", "SEO"],
+    ["seo", "SEO Studio"],
     ["activity", "Activity"],
     ["settings", "System Control Center"],
   ]) {

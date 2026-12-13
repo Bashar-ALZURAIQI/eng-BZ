@@ -13,10 +13,12 @@ export function SeoDraftPreview({
   config,
   page,
   locale,
+  mobile,
 }: {
   config: SeoConfig;
   page: SeoRouteOverride;
   locale: Locale;
+  mobile?: boolean;
 }) {
   const text = page.translations[locale];
   const title = formatSeoTitle(config, locale, text.title);
@@ -38,7 +40,12 @@ export function SeoDraftPreview({
   );
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
   return (
-    <div dir={locales[locale].direction} lang={locale}>
+    <div
+      dir={locales[locale].direction}
+      lang={locale}
+      className={mobile === undefined ? undefined : "seo-sample"}
+      data-mobile={mobile}
+    >
       <section className="admin-card">
         <h3>
           {t(
@@ -50,7 +57,7 @@ export function SeoDraftPreview({
         <p>
           <bdi>{url(locale)}</bdi>
         </p>
-        <strong>{title}</strong>
+        <strong className="seo-result-title">{title}</strong>
         <p>{text.description}</p>
         {duplicates.length > 0 && (
           <p role="status">
@@ -96,11 +103,33 @@ export function SeoDraftPreview({
             <div key={language}>
               <dt>{language.toUpperCase()}</dt>
               <dd>
-                <bdi>{url(language)}</bdi>
+                {mobile === undefined ? (
+                  <bdi>{url(language)}</bdi>
+                ) : (
+                  <a
+                    className="ui-link"
+                    href={localeHref(language, page.path)}
+                    hrefLang={language}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <bdi>{url(language)}</bdi>
+                  </a>
+                )}
               </dd>
             </div>
           ))}
         </dl>
+        {mobile !== undefined && (
+          <p>
+            {t(
+              "Draft canonical URL",
+              "الرابط الأساسي في المسودة",
+              "Taslak kanonik URL",
+            )}{" "}
+            · <bdi>{url(locale)}</bdi>
+          </p>
+        )}
         <p>
           {config.indexingPolicy.allowIndexing && page.indexable
             ? t(
