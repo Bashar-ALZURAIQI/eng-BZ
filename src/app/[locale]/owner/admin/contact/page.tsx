@@ -1,7 +1,16 @@
+import { Suspense } from "react";
+import { AdminIcon } from "../../../../../components/admin/admin-icon";
+import {
+  ContactWorkspace,
+  ContactSections,
+} from "../../../../../components/admin/contact-workspace";
+import { EditorialOperation } from "../../../../../components/admin/editorial-controls";
+import "../content/studio.css";
+import "./communication.css";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { AdminForm } from "../../../../../components/admin/form";
-import { ContactReplyFields } from "../../../../../components/admin/contact-reply-fields";
+import { ContactReplyComposer } from "../../../../../components/admin/contact-reply-fields";
 import { adminRead } from "../../../../../lib/admin/data";
 import { phrase, adminHref } from "../../../../../lib/admin/labels";
 import {
@@ -30,10 +39,7 @@ const detail = summary.extend({
   workflow_revision: z.uuid().optional(),
 });
 
-export default async function Inbox({
-  params,
-  searchParams,
-}: {
+type InboxProps = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
     q?: string;
@@ -42,7 +48,29 @@ export default async function Inbox({
     id?: string;
     page?: string;
   }>;
-}) {
+};
+
+export default async function ContactPage(props: InboxProps) {
+  const locale = await ownerLocale(props.params);
+  return (
+    <Suspense
+      fallback={
+        <p className="studio-state" role="status">
+          {phrase(
+            locale,
+            "Loading inbox…",
+            "جارٍ تحميل الوارد…",
+            "Gelen kutusu yükleniyor…",
+          )}
+        </p>
+      }
+    >
+      <Inbox {...props} />
+    </Suspense>
+  );
+}
+
+async function Inbox({ params, searchParams }: InboxProps) {
   const locale = await ownerLocale(params);
   const { client } = await adminRead(locale);
   const query = await searchParams;
@@ -74,8 +102,8 @@ export default async function Inbox({
   )
     ? contactTransport()
     : null;
-  const history = record
-    ? (z
+  const historyResult = record
+    ? z
         .array(
           z.object({
             id: z.uuid(),
@@ -89,13 +117,19 @@ export default async function Inbox({
               "unknown",
             ]),
             attempts: z.number().int().positive(),
+            created_at: z.iso.datetime({ offset: true }).optional(),
+            attempted_at: z.iso
+              .datetime({ offset: true })
+              .nullable()
+              .optional(),
           }),
         )
         .safeParse(
           (await client.rpc("contact_reply_history", { p_message: record.id }))
             .data,
-        ).data ?? [])
-    : [];
+        )
+    : null;
+  const history = historyResult?.data ?? [];
   const root = adminHref(locale, "contact");
   const filters = new URLSearchParams({
     q: input,
@@ -143,13 +177,33 @@ export default async function Inbox({
     dateStyle: "medium",
     timeStyle: "short",
   });
-  return (
-    <>
-      <header className="admin-heading">
-        <h1>{t("Contact Center", "مركز التواصل", "İletişim merkezi")}</h1>
-      </header>
+  const format = new Intl.NumberFormat(locale);
+  const icons: Record<string, string> = {
+    "": "contact",
+    new: "pendingReview",
+    read: "ready",
+    replied: "published",
+    archived: "vault",
+    spam: "security",
+  };
+  const retryLabel = t(
+    "Retry reply",
+    "إعادة محاولة الرد",
+    "Yanıtı yeniden dene",
+  );
+  const delivery = {
+    queued: t("Queued", "في قائمة الانتظار", "Kuyrukta"),
+    accepted: t("Accepted by provider", "قبله المزوّد", "Sağlayıcı kabul etti"),
+    delivered: t("Delivered", "تم التسليم", "Teslim edildi"),
+    failed: t("Failed", "فشل", "Başarısız"),
+    unknown: t("Delivery unknown", "التسليم غير مؤكد", "Teslimat belirsiz"),
+  };
+  const inboxPanel = (
+    <section
+      aria-label={t("Inquiry list", "قائمة الاستفسارات", "Mesaj listesi")}
+    >
       <nav
-        className="admin-inline"
+        className="studio-categories communication-folders"
         aria-label={t("Message folders", "مجلدات الرسائل", "Mesaj klasörleri")}
       >
         {Object.entries({
@@ -162,126 +216,147 @@ export default async function Inbox({
             aria-current={value === status ? "true" : undefined}
             href={`${root}?${new URLSearchParams({ q: input, status: value, category })}`}
           >
-            {label}
+            <AdminIcon name={icons[value]} /> {label}
           </a>
         ))}
       </nav>
-      <div className="admin-contact-workspace">
-        <section
-          className="admin-card admin-contact-list"
-          aria-label={t("Inquiry list", "قائمة الاستفسارات", "Mesaj listesi")}
-        >
-          <form method="get" className="admin-form">
-            <label>
-              {t("Search inquiries", "البحث في الاستفسارات", "Mesajlarda ara")}
-              <input
-                type="search"
-                name="q"
-                maxLength={120}
-                defaultValue={input}
-              />
-            </label>
-            <label>
-              {t("Status", "الحالة", "Durum")}
-              <select name="status" defaultValue={status}>
-                <option value="">{t("Inbox", "الوارد", "Gelen kutusu")}</option>
-                {Object.entries(statuses).map(([key, label]) => (
-                  <option value={key} key={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t("Category", "الفئة", "Kategori")}
-              <select name="category" defaultValue={category}>
-                <option value="">{all}</option>
-                {Object.entries(categories).map(([key, label]) => (
-                  <option value={key} key={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button className="ui-button">
-              {t("Filter", "تصفية", "Filtrele")}
-            </button>
-          </form>
-          {records.success && records.data.length ? (
-            <ul className="admin-contact-threads">
-              {records.data.map((entry) => (
-                <li key={entry.id}>
-                  <a
-                    className="ui-link"
-                    aria-current={record?.id === entry.id ? "page" : undefined}
-                    href={`${root}?${filters}&id=${entry.id}#inquiry`}
-                  >
-                    <bdi>{entry.subject}</bdi>
-                  </a>
-                  {" · "}
-                  <bdi>{entry.name}</bdi>
-                  {" · "}
+      <form method="get" className="admin-form communication-filters">
+        <label>
+          {t("Search inquiries", "البحث في الاستفسارات", "Mesajlarda ara")}
+          <input type="search" name="q" maxLength={120} defaultValue={input} />
+        </label>
+        <label>
+          {t("Status", "الحالة", "Durum")}
+          <select name="status" defaultValue={status}>
+            <option value="">{t("Inbox", "الوارد", "Gelen kutusu")}</option>
+            {Object.entries(statuses).map(([key, label]) => (
+              <option value={key} key={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Category", "الفئة", "Kategori")}
+          <select name="category" defaultValue={category}>
+            <option value="">{all}</option>
+            {Object.entries(categories).map(([key, label]) => (
+              <option value={key} key={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="ui-button">
+          {t("Filter", "تصفية", "Filtrele")}
+        </button>
+      </form>
+      {records.success && records.data.length ? (
+        <ul className="admin-contact-threads">
+          {records.data.map((entry) => (
+            <li key={entry.id} data-unread={entry.status === "new"}>
+              <a
+                className="ui-link"
+                aria-current={record?.id === entry.id ? "page" : undefined}
+                href={`${root}?${filters}&id=${entry.id}#inquiry`}
+              >
+                <AdminIcon name={icons[entry.status] ?? "contact"} />
+                <bdi>{entry.subject}</bdi>
+              </a>
+              <div className="studio-actions communication-meta">
+                <bdi>{entry.name}</bdi>
+                <span
+                  className="studio-badge"
+                  data-tone={
+                    entry.status === "new" || entry.status === "spam"
+                      ? "gold"
+                      : "info"
+                  }
+                >
                   {statusLabel(entry.status)}
-                  {entry.priority === "high" && <> · {priorities.high}</>}
-                  {entry.follow_up_on && (
-                    <time dateTime={entry.follow_up_on}>
-                      {entry.follow_up_on}
-                    </time>
-                  )}
-                  <time className="admin-note" dateTime={entry.created_at}>
-                    {date.format(new Date(entry.created_at))}
-                  </time>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p role="status">
-              {records.success
-                ? t(
-                    "No matching inquiries",
-                    "لا توجد استفسارات مطابقة",
-                    "Eşleşen mesaj yok",
-                  )
-                : t(
-                    "Inbox unavailable",
-                    "صندوق الوارد غير متاح",
-                    "Gelen kutusu kullanılamıyor",
-                  )}
-            </p>
-          )}
-          {page > 1 && (
-            <a
-              className="ui-link"
-              href={`${root}?${new URLSearchParams({ q: input, status, category, page: String(page - 1) })}`}
-            >
-              {t("Previous", "السابق", "Önceki")}
-            </a>
-          )}
-          {records.success && records.data.length === 20 && (
-            <a
-              className="ui-link"
-              href={`${root}?${new URLSearchParams({ q: input, status, category, page: String(page + 1) })}`}
-            >
-              {t("Next", "التالي", "Sonraki")}
-            </a>
-          )}
-        </section>
-        {record && (
-          <article className="admin-card admin-contact-detail" id="inquiry">
-            <h2>
-              <bdi>{record.subject}</bdi>
-            </h2>
-            <p>
-              <bdi>{record.name}</bdi>
-              {" · "}
-              <bdi>{record.email}</bdi>
-              {" · "}
-              {statusLabel(record.status)}
-            </p>
-            <p
-              style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-              dir="auto"
-            >
+                </span>
+                <span>
+                  {categories[entry.category as keyof typeof categories] ?? all}
+                </span>
+                <span>{priorities[entry.priority]}</span>
+              </div>
+              {entry.follow_up_on && (
+                <time dateTime={entry.follow_up_on}>{entry.follow_up_on}</time>
+              )}
+              <time className="admin-note" dateTime={entry.created_at}>
+                {date.format(new Date(entry.created_at))}
+              </time>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p role="status">
+          {records.success
+            ? !input && !status && !category && page === 1
+              ? t(
+                  "The inbox is empty.",
+                  "صندوق الوارد فارغ.",
+                  "Gelen kutusu boş.",
+                )
+              : t(
+                  "No matching inquiries",
+                  "لا توجد استفسارات مطابقة",
+                  "Eşleşen mesaj yok",
+                )
+            : t(
+                "Inbox unavailable",
+                "صندوق الوارد غير متاح",
+                "Gelen kutusu kullanılamıyor",
+              )}
+        </p>
+      )}
+      <nav
+        className="studio-switch communication-pages"
+        aria-label={t("Pages", "الصفحات", "Sayfalar")}
+      >
+        {page > 1 && (
+          <a
+            className="ui-link"
+            href={`${root}?${new URLSearchParams({ q: input, status, category, page: String(page - 1) })}`}
+          >
+            {t("Previous", "السابق", "Önceki")}
+          </a>
+        )}
+        <bdi>{format.format(page)}</bdi>
+        {records.success && records.data.length === 20 && page < 99 && (
+          <a
+            className="ui-link"
+            href={`${root}?${new URLSearchParams({ q: input, status, category, page: String(page + 1) })}`}
+          >
+            {t("Next", "التالي", "Sonraki")}
+          </a>
+        )}
+      </nav>
+    </section>
+  );
+  const messagePanel = record ? (
+    <article className="communication-message" id="inquiry">
+      <h2>
+        <bdi>{record.subject}</bdi>
+      </h2>
+      <p>
+        <bdi>{record.name}</bdi>
+        {" · "}
+        <bdi dir="ltr">{record.email}</bdi>
+        {" · "}
+        {statusLabel(record.status)} ·{" "}
+        {categories[record.category as keyof typeof categories] ?? all} ·{" "}
+        {priorities[record.priority]} ·{" "}
+        <time dateTime={record.created_at}>
+          {date.format(new Date(record.created_at))}
+        </time>
+      </p>
+      <ContactSections
+        key={record.id}
+        locale={locale}
+        message={
+          <>
+            <p className="communication-text" dir="auto">
               {record.body}
             </p>
             <AdminForm
@@ -302,155 +377,199 @@ export default async function Inbox({
                 </select>
               </label>
             </AdminForm>
-            {(!replyAllowed
-              ? [["restore", t("Restore", "استعادة", "Geri yükle")]]
-              : [
-                  ...(record.status === "new" || record.status === "read"
-                    ? [
-                        [
-                          record.status === "new" ? "read" : "unread",
-                          record.status === "new"
-                            ? t("Mark read", "تعيين كمقروء", "Okundu işaretle")
-                            : t(
-                                "Mark unread",
-                                "تعيين كغير مقروء",
-                                "Okunmadı işaretle",
-                              ),
-                        ],
-                      ]
-                    : []),
-                  ["archive", t("Archive", "أرشفة", "Arşivle")],
-                  [
-                    "spam",
-                    t(
-                      "Mark as spam",
-                      "نقل إلى البريد المزعج",
-                      "İstenmeyen olarak işaretle",
-                    ),
-                  ],
-                ]
-            ).map(([action, label]) => (
-              <AdminForm
-                key={action}
-                locale={locale}
-                action={manageInquiry.bind(null, locale)}
-                submit={label}
-                secondary
-              >
-                <input type="hidden" name="id" value={record.id} />
-                <input type="hidden" name="action" value={action} />
-              </AdminForm>
-            ))}
-            {record.workflow_revision && (
-              <AdminForm
-                key={record.workflow_revision}
-                locale={locale}
-                action={saveInquiryWorkflow.bind(null, locale)}
-                submit={t(
-                  "Save follow-up and note",
-                  "حفظ المتابعة والملاحظة",
-                  "Takip ve notu kaydet",
-                )}
-              >
-                <input type="hidden" name="id" value={record.id} />
-                <input
-                  type="hidden"
-                  name="expected"
-                  value={record.workflow_revision}
-                />
-                <div className="admin-field-grid">
-                  <label>
-                    {t("Priority", "الأولوية", "Öncelik")}
-                    <select name="priority" defaultValue={record.priority}>
-                      {Object.entries(priorities).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    {t("Follow-up date", "تاريخ المتابعة", "Takip tarihi")}
-                    <input
-                      name="followUp"
-                      type="date"
-                      min="2000-01-01"
-                      max="2200-12-31"
-                      defaultValue={record.follow_up_on ?? ""}
-                    />
-                  </label>
-                </div>
+            <div className="studio-actions">
+              {(!replyAllowed
+                ? [["restore", t("Restore", "استعادة", "Geri yükle")]]
+                : [
+                    ...(record.status === "new" || record.status === "read"
+                      ? [
+                          [
+                            record.status === "new" ? "read" : "unread",
+                            record.status === "new"
+                              ? t(
+                                  "Mark read",
+                                  "تعيين كمقروء",
+                                  "Okundu işaretle",
+                                )
+                              : t(
+                                  "Mark unread",
+                                  "تعيين كغير مقروء",
+                                  "Okunmadı işaretle",
+                                ),
+                          ],
+                        ]
+                      : []),
+                    ["archive", t("Archive", "أرشفة", "Arşivle")],
+                    [
+                      "spam",
+                      t(
+                        "Mark as spam",
+                        "نقل إلى البريد المزعج",
+                        "İstenmeyen olarak işaretle",
+                      ),
+                    ],
+                  ]
+              ).map(([action, label]) => (
+                <AdminForm
+                  key={action}
+                  locale={locale}
+                  action={manageInquiry.bind(null, locale)}
+                  submit={label}
+                  secondary
+                >
+                  <input type="hidden" name="id" value={record.id} />
+                  <input type="hidden" name="action" value={action} />
+                </AdminForm>
+              ))}
+            </div>
+          </>
+        }
+        followUp={
+          record.workflow_revision ? (
+            <AdminForm
+              key={record.workflow_revision}
+              locale={locale}
+              action={saveInquiryWorkflow.bind(null, locale)}
+              submit={t(
+                "Save follow-up and note",
+                "حفظ المتابعة والملاحظة",
+                "Takip ve notu kaydet",
+              )}
+            >
+              <input type="hidden" name="id" value={record.id} />
+              <input
+                type="hidden"
+                name="expected"
+                value={record.workflow_revision}
+              />
+              <div className="admin-field-grid">
                 <label>
-                  {t("Internal note", "ملاحظة داخلية", "Dahili not")}
-                  <textarea
-                    name="note"
-                    dir="auto"
-                    rows={3}
-                    maxLength={2000}
-                    defaultValue={record.internal_note}
+                  {t("Priority", "الأولوية", "Öncelik")}
+                  <select name="priority" defaultValue={record.priority}>
+                    {Object.entries(priorities).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("Follow-up date", "تاريخ المتابعة", "Takip tarihi")}
+                  <input
+                    name="followUp"
+                    type="date"
+                    min="2000-01-01"
+                    max="2200-12-31"
+                    defaultValue={record.follow_up_on ?? ""}
                   />
                 </label>
-              </AdminForm>
+              </div>
+              <label>
+                {t("Internal note", "ملاحظة داخلية", "Dahili not")}
+                <textarea
+                  name="note"
+                  dir="auto"
+                  rows={3}
+                  maxLength={2000}
+                  defaultValue={record.internal_note}
+                />
+              </label>
+            </AdminForm>
+          ) : (
+            <p>
+              {t(
+                "Follow-up is unavailable.",
+                "المتابعة غير متاحة.",
+                "Takip kullanılamıyor.",
+              )}
+            </p>
+          )
+        }
+        reply={
+          <>
+            {" "}
+            <p>
+              {transport?.mode === "synthetic"
+                ? t(
+                    "Email delivery uses the local test transport.",
+                    "يستخدم إرسال البريد ناقل الاختبار المحلي.",
+                    "E-posta yerel test taşıyıcısını kullanıyor.",
+                  )
+                : transport
+                  ? t(
+                      "Email transport is configured.",
+                      "ناقل البريد مهيأ.",
+                      "E-posta taşıyıcısı yapılandırıldı.",
+                    )
+                  : t(
+                      "Email delivery is not configured.",
+                      "إرسال البريد غير مهيأ.",
+                      "E-posta gönderimi yapılandırılmadı.",
+                    )}
+            </p>
+            {transport && replyAllowed && (
+              <ContactReplyComposer
+                key={record.id}
+                locale={locale}
+                recipient={record.email}
+                message={record.id}
+                initialId={randomUUID()}
+                recordedIds={history.map(({ id }) => id)}
+                action={deliverContactReply.bind(null, locale)}
+              />
             )}
-            <h3>{t("Reply", "الرد", "Yanıt")}</h3>
-            {!transport ? (
-              <p>
+            <h3>{t("Reply history", "سجل الردود", "Yanıt geçmişi")}</h3>
+            {historyResult?.success === false ? (
+              <p role="status">
                 {t(
-                  "Email delivery is not configured.",
-                  "إرسال البريد غير مهيأ.",
-                  "E-posta gönderimi yapılandırılmadı.",
+                  "Reply history is unavailable.",
+                  "سجل الردود غير متاح.",
+                  "Yanıt geçmişi kullanılamıyor.",
                 )}
               </p>
+            ) : history.length === 0 ? (
+              <p>
+                {t("No replies yet.", "لا توجد ردود بعد.", "Henüz yanıt yok.")}
+              </p>
             ) : (
-              replyAllowed && (
-                <AdminForm
-                  locale={locale}
-                  action={deliverContactReply.bind(null, locale)}
-                  submit={t("Send reply", "إرسال الرد", "Yanıtı gönder")}
-                >
-                  <input type="hidden" name="message" value={record.id} />
-                  <input type="hidden" name="replyId" value={randomUUID()} />
-                  <input type="hidden" name="mode" value="send" />
-                  <ContactReplyFields locale={locale} />
-                </AdminForm>
-              )
-            )}
-            {history.length > 0 && (
-              <ul>
+              <ul className="communication-history">
                 {history.map((entry) => (
                   <li key={entry.id}>
-                    <p>
+                    <p className="studio-actions">
                       <bdi>{entry.subject}</bdi>
-                      {" · "}
-                      {
-                        {
-                          queued: t("Queued", "في قائمة الانتظار", "Kuyrukta"),
-                          accepted: t(
-                            "Accepted by provider",
-                            "قبله المزوّد",
-                            "Sağlayıcı kabul etti",
-                          ),
-                          delivered: t(
-                            "Delivered",
-                            "تم التسليم",
-                            "Teslim edildi",
-                          ),
-                          failed: t("Failed", "فشل", "Başarısız"),
-                          unknown: t(
-                            "Delivery unknown",
-                            "التسليم غير مؤكد",
-                            "Teslimat belirsiz",
-                          ),
-                        }[entry.status]
-                      }
+                      <span
+                        className="studio-badge"
+                        data-tone={
+                          entry.status === "delivered"
+                            ? "success"
+                            : entry.status === "accepted"
+                              ? "info"
+                              : "gold"
+                        }
+                      >
+                        {delivery[entry.status]}
+                      </span>
                     </p>
-                    <p
-                      dir="auto"
-                      style={{
-                        whiteSpace: "pre-wrap",
-                        overflowWrap: "anywhere",
-                      }}
-                    >
+                    <p className="communication-meta">
+                      {t("Attempts", "المحاولات", "Denemeler")} ·{" "}
+                      {format.format(entry.attempts)}
+                      {entry.attempted_at || entry.created_at ? (
+                        <>
+                          {" "}
+                          ·{" "}
+                          <time
+                            dateTime={entry.attempted_at ?? entry.created_at}
+                          >
+                            {date.format(
+                              new Date(
+                                (entry.attempted_at ?? entry.created_at)!,
+                              ),
+                            )}
+                          </time>
+                        </>
+                      ) : null}
+                    </p>
+                    <p className="communication-text" dir="auto">
                       {entry.body}
                     </p>
                     {transport &&
@@ -459,15 +578,15 @@ export default async function Inbox({
                       ["queued", "failed", "unknown"].includes(
                         entry.status,
                       ) && (
-                        <AdminForm
+                        <EditorialOperation
                           locale={locale}
                           action={deliverContactReply.bind(null, locale)}
-                          submit={t(
-                            "Retry reply",
-                            "إعادة محاولة الرد",
-                            "Yanıtı yeniden dene",
+                          label={retryLabel}
+                          confirmation={t(
+                            "Retry delivery of this reply to the original recipient?",
+                            "هل تريد إعادة محاولة تسليم هذا الرد إلى المستلم الأصلي؟",
+                            "Bu yanıt özgün alıcıya tekrar gönderilsin mi?",
                           )}
-                          secondary
                         >
                           <input
                             type="hidden"
@@ -480,33 +599,86 @@ export default async function Inbox({
                             value={entry.id}
                           />
                           <input type="hidden" name="mode" value="retry" />
-                        </AdminForm>
+                        </EditorialOperation>
                       )}
                   </li>
                 ))}
               </ul>
             )}
-          </article>
-        )}
-        {!record && (
-          <section
-            className="admin-card"
-            aria-label={t(
-              "Inquiry detail",
-              "تفاصيل الاستفسار",
-              "Mesaj ayrıntısı",
+          </>
+        }
+      />
+    </article>
+  ) : (
+    <section className="studio-state">
+      <AdminIcon name="contact" />
+      <p>
+        {id.success
+          ? t(
+              "This inquiry is unavailable.",
+              "هذا الاستفسار غير متاح.",
+              "Bu mesaj kullanılamıyor.",
+            )
+          : t(
+              "Select an inquiry to open its details.",
+              "اختر استفسارًا لعرض تفاصيله.",
+              "Ayrıntılarını görmek için bir mesaj seçin.",
             )}
-          >
-            <p>
-              {t(
-                "Select an inquiry to open its details.",
-                "اختر استفسارًا لعرض تفاصيله.",
-                "Ayrıntılarını görmek için bir mesaj seçin.",
-              )}
-            </p>
-          </section>
-        )}
-      </div>
-    </>
+      </p>
+    </section>
+  );
+  const entries = records.data ?? [];
+  return (
+    <div className="editorial-studio communication-hub">
+      <header className="b3-hero communication-header">
+        <h1>{t("Contact Center", "مركز التواصل", "İletişim merkezi")}</h1>
+      </header>
+      {records.success && (
+        <dl className="studio-metrics communication-metrics">
+          {(
+            [
+              [
+                "contact",
+                t(
+                  "Messages on this page",
+                  "الرسائل في هذه الصفحة",
+                  "Bu sayfadaki mesajlar",
+                ),
+                entries.length,
+              ],
+              [
+                "pendingReview",
+                t(
+                  "Unread on this page",
+                  "غير المقروءة في هذه الصفحة",
+                  "Bu sayfadaki okunmamışlar",
+                ),
+                entries.filter((row) => row.status === "new").length,
+              ],
+              [
+                "published",
+                t(
+                  "Replied on this page",
+                  "تم الرد عليها في هذه الصفحة",
+                  "Bu sayfada yanıtlananlar",
+                ),
+                entries.filter((row) => row.status === "replied").length,
+              ],
+            ] as const
+          ).map(([icon, label, count]) => (
+            <div key={icon}>
+              <AdminIcon name={icon} />
+              <dt>{label}</dt>
+              <dd>{format.format(count)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <ContactWorkspace
+        locale={locale}
+        inbox={inboxPanel}
+        message={messagePanel}
+      />
+    </div>
   );
 }

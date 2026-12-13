@@ -1,26 +1,67 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { phrase } from "../../lib/admin/labels";
 import type { Locale } from "../../lib/locales";
+import { AdminFeedback, type AdminAction } from "./form";
 
-export function ContactReplyFields({ locale }: { locale: Locale }) {
+export function ContactReplyComposer({
+  locale,
+  recipient,
+  message,
+  initialId,
+  recordedIds,
+  action,
+}: {
+  locale: Locale;
+  recipient: string;
+  message: string;
+  initialId: string;
+  recordedIds: readonly string[];
+  action: AdminAction;
+}) {
   const [preset, setPreset] = useState("");
-  const subject = useRef<HTMLInputElement>(null);
-  const body = useRef<HTMLTextAreaElement>(null);
+  const [language, setLanguage] = useState(locale);
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [replyId, setReplyId] = useState(initialId);
+  const subjectField = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const submit = useRef<HTMLButtonElement>(null);
+  const locked = useRef(false);
+  const heading = useId();
+  const [result, send, pending] = useActionState(
+    async (state: Awaited<ReturnType<AdminAction>>, data: FormData) => {
+      try {
+        const result = await action(state, data);
+        if (result.state === "saved") {
+          setSubject("");
+          setBody("");
+          setReplyId(crypto.randomUUID());
+          dialog.current?.close();
+        }
+        return result;
+      } finally {
+        locked.current = false;
+      }
+    },
+    {},
+  );
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
+  const templateText = (en: string, ar: string, tr: string) =>
+    phrase(language, en, ar, tr);
   const templates: Record<
     string,
     { label: string; subject: string; body: string }
   > = {
     acknowledgement: {
       label: t("Acknowledgement", "تأكيد الاستلام", "Alındı bildirimi"),
-      subject: t(
+      subject: templateText(
         "Thank you for your inquiry",
         "شكرًا على استفسارك",
         "Mesajınız için teşekkürler",
       ),
-      body: t(
+      body: templateText(
         "Thank you for writing. I have received your inquiry and will review it.",
         "شكرًا لتواصلك. وصلني استفسارك وسأراجعه.",
         "Yazdığınız için teşekkürler. Mesajınızı aldım ve inceleyeceğim.",
@@ -28,12 +69,12 @@ export function ContactReplyFields({ locale }: { locale: Locale }) {
     },
     clarification: {
       label: t("Request details", "طلب تفاصيل", "Ayrıntı isteği"),
-      subject: t(
+      subject: templateText(
         "A follow-up on your inquiry",
         "متابعة استفسارك",
         "Mesajınız hakkında takip",
       ),
-      body: t(
+      body: templateText(
         "Thank you for reaching out. Could you share more details about what you need?",
         "شكرًا لتواصلك. هل يمكنك إرسال تفاصيل إضافية حول ما تحتاجه؟",
         "İletişime geçtiğiniz için teşekkürler. İhtiyacınız hakkında daha fazla ayrıntı paylaşabilir misiniz?",
@@ -42,9 +83,9 @@ export function ContactReplyFields({ locale }: { locale: Locale }) {
   };
   function apply() {
     const template = templates[preset];
-    if (!template || !subject.current || !body.current) return;
+    if (!template) return;
     if (
-      (subject.current.value || body.current.value) &&
+      (subject || body) &&
       !window.confirm(
         t(
           "Replace the current reply draft?",
@@ -54,13 +95,52 @@ export function ContactReplyFields({ locale }: { locale: Locale }) {
       )
     )
       return;
-    subject.current.value = template.subject;
-    body.current.value = template.body;
-    subject.current.focus();
+    setSubject(template.subject);
+    setBody(template.body);
+    subjectField.current?.focus();
   }
   return (
-    <>
-      <div className="admin-inline">
+    <form
+      className="admin-form communication-composer"
+      action={send}
+      onSubmit={(event) => {
+        if (pending || locked.current) {
+          event.preventDefault();
+          return;
+        }
+        if (!dialog.current?.open) {
+          event.preventDefault();
+          if (recordedIds.includes(replyId)) setReplyId(crypto.randomUUID());
+          dialog.current?.showModal();
+          return;
+        }
+        locked.current = true;
+      }}
+    >
+      <input type="hidden" name="message" value={message} />
+      <input type="hidden" name="replyId" value={replyId} />
+      <input type="hidden" name="mode" value="send" />
+      <p>
+        {t("To", "إلى", "Alıcı")} · <bdi dir="ltr">{recipient}</bdi>
+      </p>
+      <div className="admin-field-grid">
+        <label>
+          {t("Template language", "لغة القالب", "Şablon dili")}
+          <select
+            value={language}
+            onChange={(event) => setLanguage(event.target.value as Locale)}
+          >
+            <option value="en" lang="en">
+              English
+            </option>
+            <option value="ar" lang="ar">
+              العربية
+            </option>
+            <option value="tr" lang="tr">
+              Türkçe
+            </option>
+          </select>
+        </label>
         <label>
           {t("Reply template", "قالب رد", "Yanıt şablonu")}
           <select
@@ -88,12 +168,77 @@ export function ContactReplyFields({ locale }: { locale: Locale }) {
       </div>
       <label>
         {t("Subject", "الموضوع", "Konu")}
-        <input ref={subject} name="subject" required maxLength={200} />
+        <input
+          ref={subjectField}
+          name="subject"
+          required
+          maxLength={200}
+          dir="auto"
+          value={subject}
+          onChange={(event) => setSubject(event.target.value)}
+        />
       </label>
       <label>
         {t("Message", "الرسالة", "Mesaj")}
-        <textarea ref={body} name="body" required maxLength={8000} rows={5} />
+        <textarea
+          name="body"
+          required
+          maxLength={8000}
+          rows={6}
+          dir="auto"
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+        />
       </label>
-    </>
+      <button
+        ref={submit}
+        type="submit"
+        className="ui-button"
+        disabled={pending}
+      >
+        {t("Preview reply", "معاينة الرد", "Yanıtı önizle")}
+      </button>
+      <dialog
+        ref={dialog}
+        className="record-dialog"
+        aria-labelledby={heading}
+        onCancel={(event) => {
+          if (pending || locked.current) event.preventDefault();
+        }}
+        onClose={() => submit.current?.focus()}
+      >
+        <h3 id={heading}>
+          {t("Confirm reply", "تأكيد الرد", "Yanıtı onayla")}
+        </h3>
+        <p>
+          {t("To", "إلى", "Alıcı")} · <bdi dir="ltr">{recipient}</bdi>
+        </p>
+        <strong dir="auto">{subject}</strong>
+        <p className="communication-text" dir="auto">
+          {body}
+        </p>
+        <div className="studio-actions">
+          <button
+            type="button"
+            className="ui-button ui-button--outline"
+            disabled={pending}
+            onClick={() => dialog.current?.close()}
+          >
+            {t("Back to editing", "العودة للتحرير", "Düzenlemeye dön")}
+          </button>
+          <button
+            type="submit"
+            className="ui-button"
+            disabled={pending || recordedIds.includes(replyId)}
+          >
+            {pending
+              ? t("Sending…", "جارٍ الإرسال…", "Gönderiliyor…")
+              : t("Send reply", "إرسال الرد", "Yanıtı gönder")}
+          </button>
+        </div>
+        <AdminFeedback locale={locale} result={result} />
+      </dialog>
+      <AdminFeedback locale={locale} result={result} />
+    </form>
   );
 }

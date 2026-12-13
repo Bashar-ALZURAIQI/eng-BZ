@@ -1,0 +1,163 @@
+.admin-main:has(> .communication-hub) {
+  max-inline-size: none;
+  padding: clamp(0.55rem, 1.6vw, 1.35rem);
+  gap: 0.5rem;
+}
+
+.communication-header {
+  padding: 0.65rem 0.85rem;
+}
+
+.communication-header h1,
+.communication-message :is(h2, h3, p) {
+  margin: 0;
+}
+
+.communication-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.communication-modes button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.5rem;
+  min-block-size: 2rem;
+}
+
+.communication-modes button[aria-pressed="true"] {
+  border-color: var(--b3-cyan);
+  color: var(--b3-cyan);
+  background: var(--b3-panel);
+}
+
+.communication-panes {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.communication-pane {
+  min-inline-size: 0;
+  min-block-size: 0;
+  background: var(--b3-panel-gradient);
+  border: 1px solid var(--b3-line);
+  border-radius: 0.7rem;
+  padding: 0.65rem;
+}
+
+.communication-folders,
+.communication-filters {
+  margin-block-end: 0.55rem;
+}
+
+.communication-filters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+
+.communication-filters label:first-child {
+  grid-column: 1 / -1;
+}
+
+.communication-filters :is(input, select) {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+.communication-pane .admin-contact-threads {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  gap: 0;
+}
+
+.communication-pane .admin-contact-threads li {
+  padding: 0.55rem;
+  border: 0;
+  border-block-end: 1px solid var(--b3-line);
+}
+
+.admin-contact-threads li:has([aria-current]),
+.admin-contact-threads li:hover {
+  background: color-mix(in srgb, var(--b3-cyan) 8%, var(--b3-panel));
+}
+
+.admin-contact-threads [data-unread="true"] > a {
+  font-weight: 750;
+}
+
+.communication-meta {
+  color: var(--b3-muted);
+  font-size: 0.83rem;
+}
+
+.communication-message,
+.communication-section:not([hidden]) {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.communication-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.communication-history {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.communication-history li {
+  display: grid;
+  gap: 0.4rem;
+  padding-block-start: 0.65rem;
+  border-block-start: 1px solid var(--b3-line);
+}
+
+.communication-hub .record-dialog {
+  inline-size: min(36rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--b3-line);
+  border-radius: 0.7rem;
+  color: var(--b3-ink);
+  background: var(--b3-panel);
+}
+
+.communication-hub .record-dialog::backdrop {
+  background: rgb(8 13 24 / 72%);
+}
+
+@media (min-width: 49rem) {
+  .admin-main:has(> .communication-hub) {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+    overflow: hidden;
+  }
+
+  .communication-hub {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    min-block-size: 0;
+  }
+
+  .communication-panes[data-mode="split"] {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
+  }
+
+  .communication-panes {
+    grid-row: 4;
+  }
+
+  .communication-pane {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+}

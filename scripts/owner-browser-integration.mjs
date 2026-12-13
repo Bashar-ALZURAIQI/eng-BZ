@@ -336,7 +336,13 @@ try {
     adminDiagnostic = true;
     const { exerciseContactBrowser } =
       await import("./contact-browser-exercise.mjs");
-    await exerciseContactBrowser({ page, browser, origin: browserOrigin, sql });
+    await exerciseContactBrowser({
+      page,
+      browser,
+      origin: browserOrigin,
+      sql,
+      screenshot,
+    });
     adminDiagnostic = false;
     await page.goto(`${browserOrigin}/ar/owner/security`);
   }
