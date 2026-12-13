@@ -1,29 +1,29 @@
 # Phase 10.1 requirements inventory
 
-The authorization provides the counts below. The original individual descriptions and IDs were unavailable in the accessible repository and attachments at intake. Reserved ranges are provisional inventory slots, not original owner IDs. Every slot requires source reconciliation. Implementation, test, and owner acceptance evidence for these slots is pending.
+The owner supplied 334 original descriptions across 15 groups on 13 December 2026. Their [Arabic traceability register](PHASE_10_1_OWNER_TRACEABILITY_AR.md) preserves IDs, wording and provided priorities. Only the 122 original Activity and System descriptions are still pending source reconciliation. The workspace requirements below remain outside the 456-item count.
 
-| Reserved range  | Area                |                Count |
-| --------------- | ------------------- | -------------------: |
-| +               | SEC-01–SEC-09       | Security and account | 9   |
-| DASH-01–DASH-18 | Dashboard           |                   18 |
-| CNT-01–CNT-16   | Content editor      |                   16 |
-| ORG-01–ORG-08   | Organizations       |                    8 |
-| GIT-01–GIT-18   | GitHub              |                   18 |
-| CON-01–CON-16   | Contact Center      |                   16 |
-| UX-01–UX-12     | Usability           |                   12 |
-| CARD-01–CARD-16 | Digital card        |                   16 |
-| APP-01–APP-18   | Appearance          |                   18 |
-| MOT-01–MOT-10   | Motion              |                   10 |
-| POR-01–POR-20   | Portrait            |                   20 |
-| VLT-01–VLT-35   | Vault               |                   35 |
-| CV-01–CV-48     | CV Studio           |                   48 |
-| PF-01–PF-40     | Portfolio           |                   40 |
-| SEO-01–SEO-50   | SEO                 |                   50 |
-| AUD-01–AUD-50   | Activity and audit  |                   50 |
-| SYS-01–SYS-72   | Settings and system |                   72 |
-|                 | Total               |                  456 |
+| Reserved range  | Area                 | Count |
+| --------------- | -------------------- | ----: |
+| SEC-01–SEC-09   | Security and account |     9 |
+| DASH-01–DASH-18 | Dashboard            |    18 |
+| CNT-01–CNT-16   | Content editor       |    16 |
+| ORG-01–ORG-08   | Organizations        |     8 |
+| GIT-01–GIT-18   | GitHub               |    18 |
+| CON-01–CON-16   | Contact Center       |    16 |
+| UX-01–UX-12     | Usability            |    12 |
+| CARD-01–CARD-16 | Digital card         |    16 |
+| APP-01–APP-18   | Appearance           |    18 |
+| MOT-01–MOT-10   | Motion               |    10 |
+| POR-01–POR-20   | Portrait             |    20 |
+| VLT-01–VLT-35   | Vault                |    35 |
+| CV-01–CV-48     | CV Studio            |    48 |
+| PF-01–PF-40     | Portfolio            |    40 |
+| SEO-01–SEO-50   | SEO                  |    50 |
+| AUD-01–AUD-50   | Activity and audit   |    50 |
+| SYS-01–SYS-72   | Settings and system  |    72 |
+|                 | Total                |   456 |
 
-Once reconciled, each source item must record its ID, exact description, existing behavior or gap, relevant source files, implementation commit, test evidence, and owner acceptance. Keep the 67 existing requirements in their original traceability matrix.
+Implementation verification and owner acceptance are tracked separately from text reconciliation. The defect at VLT-22 remains open until the original broken derivative is reproduced and the cause and fix are verified. The [67 existing project requirements](REQUIREMENTS_TRACEABILITY.md) retain their own matrix.
 
 ## Explicit workspace requirements
 

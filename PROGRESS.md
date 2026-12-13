@@ -410,3 +410,5 @@ The searchable activity center is published at `1b9c956`. Native has 68 migratio
 The Appearance Studio preview now simulates reduced motion locally. Authenticated Chromium verified that the scene becomes static with the preview control and independently respects the browser's reduced-motion preference.
 
 Native migration 69 supports protected navigation from an organization to its linked editorial records. Latest scoped evidence includes 93 passing unit tests, database replay across all 69 migrations, a native ledger with zero pending migrations, the authenticated workflow exercise, 84 locale/theme/width combinations in settings, and thirteen local module screenshot pairs. Hosted migration parity and the expanded module acceptance matrix remain open.
+
+The owner supplied 334 exact review descriptions across 15 groups. Their IDs, Arabic descriptions and supplied priorities are recorded in the [Phase 10.1 Arabic traceability register](docs/PHASE_10_1_OWNER_TRACEABILITY_AR.md). The remaining 122 descriptions and owner acceptance are open. VLT-22 remains an unresolved defect.
