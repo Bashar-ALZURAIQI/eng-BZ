@@ -6,13 +6,13 @@ import { adminRead } from "../../../../../../lib/admin/data";
 import {
   adminRecordSchema,
   attachmentReferencesSchema,
-  editorialKinds,
   relatedSourceKinds,
   relatedTargetKinds,
   referencesSchema,
 } from "../../../../../../lib/admin/editorial";
-import { phrase, rowLabel } from "../../../../../../lib/admin/labels";
+import { phrase } from "../../../../../../lib/admin/labels";
 import { ownerLocale } from "../../../../../../lib/owner/pages";
+import "./editorial-workspace.css";
 
 export default async function EditRecord({
   params,
@@ -64,61 +64,30 @@ export default async function EditRecord({
       "restore",
       "restore_version",
     ].includes(search.saved);
-  return (
-    <>
-      <header className="admin-heading">
-        <div>
-          <h1>
-            {data.success
-              ? data.data.translations[locale]?.title || data.data.item.slug
-              : phrase(
-                  locale,
-                  "Editorial record",
-                  "السجل التحريري",
-                  "İçerik kaydı",
-                )}
-          </h1>
-          {data.success && (
-            <p>
-              {rowLabel(
-                locale,
-                editorialKinds.find(([key]) => key === data.data.item.kind)!,
-              )}{" "}
-              · <bdi>{data.data.item.slug}</bdi>
-            </p>
-          )}
-        </div>
-      </header>
-      {saved && (
-        <p role="status">
-          {phrase(
-            locale,
-            "Changes saved.",
-            "حُفظت التغييرات.",
-            "Değişiklikler kaydedildi.",
-          )}
-        </p>
-      )}
-      {data.success && lookup.success && attachments.success ? (
-        <RecordEditor
-          key={data.data.item.updated_at}
-          locale={locale}
-          record={data.data}
-          references={lookup.data}
-          attachmentReferences={attachments.data}
-          relatedChoices={relatedChoices}
-          action={editEditorial.bind(null, locale, id.data)}
-        />
-      ) : (
-        <p role="status">
-          {phrase(
-            locale,
-            "The record is temporarily unavailable.",
-            "السجل غير متاح مؤقتًا.",
-            "Kayıt geçici olarak kullanılamıyor.",
-          )}
-        </p>
-      )}
-    </>
+  return data.success && lookup.success && attachments.success ? (
+    <RecordEditor
+      key={data.data.item.id}
+      locale={locale}
+      record={data.data}
+      references={lookup.data}
+      attachmentReferences={attachments.data}
+      relatedChoices={relatedChoices}
+      action={editEditorial.bind(null, locale, id.data)}
+      committed={saved}
+    />
+  ) : (
+    <section className="admin-card">
+      <h1>
+        {phrase(locale, "Editorial record", "السجل التحريري", "İçerik kaydı")}
+      </h1>
+      <p role="status">
+        {phrase(
+          locale,
+          "The record is temporarily unavailable.",
+          "السجل غير متاح مؤقتًا.",
+          "Kayıt geçici olarak kullanılamıyor.",
+        )}
+      </p>
+    </section>
   );
 }

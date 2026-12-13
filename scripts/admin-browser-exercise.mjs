@@ -64,7 +64,9 @@ export async function exerciseAdminBrowser({
     .fill("Fictional project overview");
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page).toHaveURL(`${file}?saved=save`);
-  await expect(page.getByRole("button", { name: /Türkçe.*○/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Türkçe.*Incomplete/ }),
+  ).toBeVisible();
   setStage("manually save Arabic and Turkish versions, then preview");
   await page.getByRole("button", { name: /العربية/ }).click();
   await page.getByLabel("العنوان", { exact: true }).fill("مشروع هندسي وهمي");
@@ -76,7 +78,7 @@ export async function exerciseAdminBrowser({
   await page
     .getByLabel("Özet", { exact: true })
     .fill("Yalnızca test için kurgusal içerik");
-  await page.getByText("Shared fields", { exact: true }).click();
+  await page.getByRole("tab", { name: "Details", exact: true }).click();
   await page
     .getByLabel("Visibility on publication")
     .selectOption("public_view_only");
@@ -93,10 +95,12 @@ export async function exerciseAdminBrowser({
     page.getByRole("button", { name: "Save draft", exact: true }).click(),
   ]);
   await page.goto(file);
-  await expect(page.getByRole("button", { name: /Türkçe.*✓/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Türkçe.*Awaiting review/ }),
+  ).toBeVisible();
   await page.getByRole("button", { name: /English/ }).click();
   setStage("preview persisted English draft");
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.getByRole("tab", { name: "Preview", exact: true }).click();
   await expect(
     page
       .locator("article")
@@ -108,11 +112,18 @@ export async function exerciseAdminBrowser({
     await page.goto(file);
     await page.getByRole("button", { name: language }).click();
     await page
+      .getByRole("tab", { name: "Review & publishing", exact: true })
+      .click();
+    await page
       .getByRole("button", { name: "Approve this language", exact: true })
       .click();
     await expect(page).toHaveURL(`${file}?saved=review`);
   }
   await page
+    .getByRole("button", { name: "Publish reviewed revision", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
     .getByRole("button", { name: "Publish reviewed revision", exact: true })
     .click();
   await expect(page).toHaveURL(`${file}?saved=publish`);
@@ -260,6 +271,13 @@ export async function exerciseAdminBrowser({
   }
   setStage("withdraw, archive, restore and render the studios");
   await page
+    .getByRole("tab", { name: "Review & publishing", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Withdraw from publication", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
     .getByRole("button", { name: "Withdraw from publication", exact: true })
     .click();
   await expect(page).toHaveURL(`${file}?saved=withdraw`);
@@ -269,12 +287,22 @@ export async function exerciseAdminBrowser({
       !(await withdrawn.text()).includes("Kurgusal mühendislik projesi"),
     );
   }
-  await page.getByText("Archive options", { exact: true }).click();
   await page
-    .getByRole("button", { name: "Confirm archive", exact: true })
+    .getByRole("tab", { name: "Review & publishing", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Archive record", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Archive record", exact: true })
     .click();
   await expect(page).toHaveURL(`${file}?saved=archive`);
   await page
+    .getByRole("button", { name: "Restore as draft", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
     .getByRole("button", { name: "Restore as draft", exact: true })
     .click();
   await expect(page).toHaveURL(`${file}?saved=restore`);
@@ -318,7 +346,7 @@ export async function exerciseAdminBrowser({
       await page.getByLabel(entry.title, { exact: true }).fill(entry.value);
       await page.getByLabel(entry.summary, { exact: true }).fill(entry.value);
     }
-    await page.getByText("Shared fields", { exact: true }).click();
+    await page.getByRole("tab", { name: "Details", exact: true }).click();
     await page
       .getByLabel("Visibility on publication")
       .selectOption("public_view_only");
@@ -329,11 +357,18 @@ export async function exerciseAdminBrowser({
       await page.goto(researchEditor);
       await page.getByRole("button", { name: button }).click();
       await page
+        .getByRole("tab", { name: "Review & publishing", exact: true })
+        .click();
+      await page
         .getByRole("button", { name: "Approve this language", exact: true })
         .click();
       await expect(page).toHaveURL(`${researchEditor}?saved=review`);
     }
     await page
+      .getByRole("button", { name: "Publish reviewed revision" })
+      .click();
+    await page
+      .getByRole("dialog")
       .getByRole("button", { name: "Publish reviewed revision" })
       .click();
     await expect(page).toHaveURL(`${researchEditor}?saved=publish`);
@@ -374,14 +409,17 @@ export async function exerciseAdminBrowser({
       await page.getByLabel(entry.title, { exact: true }).fill(title);
       await page.getByLabel(entry.summary, { exact: true }).fill(title);
     }
-    await page.getByText("Shared fields", { exact: true }).click();
+    await page.getByRole("tab", { name: "Details", exact: true }).click();
     await page
       .getByLabel("Category", { exact: true })
       .fill("Synthetic engineering");
     await page
       .getByLabel("Visibility on publication")
       .selectOption("public_view_only");
-    await page.getByLabel("Related published records").selectOption(researchId);
+    await page
+      .getByRole("group", { name: "Related published records" })
+      .getByLabel("Choose a result")
+      .selectOption(researchId);
     await page.getByRole("button", { name: "Save draft", exact: true }).click();
     await expect(page).toHaveURL(`${skillEditor}?saved=save`);
     const skillsUrl = `${origin}/ar/skills?category=Synthetic%20engineering`;
@@ -391,6 +429,9 @@ export async function exerciseAdminBrowser({
       await page.goto(skillEditor);
       await page.getByRole("button", { name: button }).click();
       await page
+        .getByRole("tab", { name: "Review & publishing", exact: true })
+        .click();
+      await page
         .getByRole("button", { name: "Approve this language", exact: true })
         .click();
       await expect(page).toHaveURL(`${skillEditor}?saved=review`);
@@ -398,10 +439,21 @@ export async function exerciseAdminBrowser({
     await page
       .getByRole("button", { name: "Publish reviewed revision" })
       .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Publish reviewed revision" })
+      .click();
     await expect(page).toHaveURL(`${skillEditor}?saved=publish`);
     assert.ok((await (await fetch(skillsUrl)).text()).includes(evidenceHref));
     await page.goto(researchEditor);
     await page
+      .getByRole("tab", { name: "Review & publishing", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Withdraw from publication" })
+      .click();
+    await page
+      .getByRole("dialog")
       .getByRole("button", { name: "Withdraw from publication" })
       .click();
     await expect(page).toHaveURL(`${researchEditor}?saved=withdraw`);
@@ -433,7 +485,7 @@ export async function exerciseAdminBrowser({
       await page.getByLabel(entry.title, { exact: true }).fill(title);
       await page.getByLabel(entry.summary, { exact: true }).fill(title);
     }
-    await page.getByText("Shared fields", { exact: true }).click();
+    await page.getByRole("tab", { name: "Details", exact: true }).click();
     await page
       .getByLabel("Visibility on publication")
       .selectOption("public_view_only");
@@ -446,7 +498,10 @@ export async function exerciseAdminBrowser({
     await page
       .getByRole("combobox", { name: /^Verification/ })
       .selectOption("verified");
-    await page.getByLabel("Related published records").selectOption(skillId);
+    await page
+      .getByRole("group", { name: "Related published records" })
+      .getByLabel("Choose a result")
+      .selectOption(skillId);
     const saveCredential = async () => {
       await page
         .getByRole("button", { name: "Save draft", exact: true })
@@ -458,11 +513,18 @@ export async function exerciseAdminBrowser({
         await page.goto(credentialEditor);
         await page.getByRole("button", { name: button }).click();
         await page
+          .getByRole("tab", { name: "Review & publishing", exact: true })
+          .click();
+        await page
           .getByRole("button", { name: "Approve this language", exact: true })
           .click();
         await expect(page).toHaveURL(`${credentialEditor}?saved=review`);
       }
       await page
+        .getByRole("button", { name: "Publish reviewed revision" })
+        .click();
+      await page
+        .getByRole("dialog")
         .getByRole("button", { name: "Publish reviewed revision" })
         .click();
       await expect(page).toHaveURL(`${credentialEditor}?saved=publish`);
@@ -490,13 +552,20 @@ export async function exerciseAdminBrowser({
         credentialPath,
       ),
     );
-    await page.getByText("Shared fields", { exact: true }).click();
+    await page.getByRole("tab", { name: "Details", exact: true }).click();
     await page.getByLabel("Publish credential number").check();
     await saveCredential();
     assert.doesNotMatch(await readCredential(), /SYN-VERIFY-001/);
     await publishCredential();
     assert.match(await readCredential(), /SYN-VERIFY-001/);
     await page
+      .getByRole("tab", { name: "Review & publishing", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Withdraw from publication" })
+      .click();
+    await page
+      .getByRole("dialog")
       .getByRole("button", { name: "Withdraw from publication" })
       .click();
     await expect(page).toHaveURL(`${credentialEditor}?saved=withdraw`);

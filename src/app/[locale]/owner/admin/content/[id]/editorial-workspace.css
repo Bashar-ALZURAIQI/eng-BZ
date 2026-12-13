@@ -1,0 +1,297 @@
+.admin-main:has(> .record-studio) {
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+  gap: 0.55rem;
+  overflow: hidden;
+  max-inline-size: none;
+  padding: clamp(0.55rem, 1.5vw, 1.3rem);
+  background: var(--b3-base);
+}
+
+.record-studio {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-block-size: 0;
+  min-inline-size: 0;
+  color: var(--b3-ink);
+}
+
+.record-toolbar,
+.record-tabs {
+  background: var(--b3-panel-gradient);
+  border: 1px solid var(--b3-line);
+}
+
+.record-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.65rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.record-toolbar > a,
+.record-save,
+.record-row,
+.record-languages,
+.record-preview-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+}
+
+.record-save .ui-button,
+.record-tabs button,
+.record-block legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.record-save .b3-primary {
+  min-block-size: 2.3rem;
+  padding: 0.25rem 0.65rem;
+  background: var(--b3-cyan);
+  color: light-dark(white, #080d18);
+}
+
+.record-save .b3-primary:disabled {
+  background: var(--color-disabled-surface);
+  color: var(--color-disabled);
+  cursor: not-allowed;
+}
+
+.record-toolbar > .admin-feedback {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.record-tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  padding: 0.22rem;
+  border-block-start: 0;
+  border-radius: 0 0 0.75rem 0.75rem;
+}
+
+.record-tabs button {
+  flex: 1 0 auto;
+  justify-content: center;
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--b3-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.record-tabs button[aria-selected="true"],
+.record-tabs button:hover,
+.record-languages button[aria-pressed="true"] {
+  border-color: var(--b3-cyan);
+  color: var(--b3-cyan);
+  background: color-mix(in srgb, var(--b3-cyan) 9%, var(--b3-panel));
+}
+
+.record-tabs button:focus-visible {
+  outline-offset: -2px;
+}
+
+.record-scroll {
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 0.6rem 0.25rem 0.6rem 0.15rem;
+}
+
+.record-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 1rem;
+  padding: clamp(0.65rem, 1.6vw, 1.2rem);
+  margin-block-end: 0.65rem;
+}
+
+.record-intro h1,
+.record-intro p,
+.record-studio .admin-card h2,
+.record-history-item h3 {
+  margin: 0;
+  max-inline-size: none;
+}
+
+.record-tabpanel:not([hidden]) {
+  display: grid;
+  gap: 0.65rem;
+  min-inline-size: 0;
+}
+
+.record-editable {
+  display: grid;
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.record-fields,
+.record-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.record-fields :is(input:not([type="checkbox"]), select) {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.record-fields .record-check {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  align-self: end;
+  min-block-size: 2.6rem;
+}
+
+.record-badge {
+  --record-accent: var(--b3-muted);
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--record-accent) 42%, transparent);
+  border-radius: 0.4rem;
+  color: var(--record-accent);
+  background: color-mix(in srgb, var(--record-accent) 6%, var(--b3-panel));
+  font-size: 0.82rem;
+}
+
+.record-badge[data-tone="gold"] {
+  --record-accent: var(--b3-gold);
+}
+.record-badge[data-tone="info"] {
+  --record-accent: var(--b3-cyan);
+}
+.record-badge[data-tone="success"] {
+  --record-accent: light-dark(#17643e, #8bd6a6);
+}
+
+.record-languages button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+}
+
+.record-block,
+.record-picker,
+.record-attachment,
+.record-facts > div,
+.record-history-item,
+.record-dialog {
+  min-inline-size: 0;
+  padding: 0.65rem;
+  border: 1px solid var(--b3-line);
+  border-radius: 0.65rem;
+  background: var(--b3-panel-gradient);
+}
+
+.record-block,
+.record-history-item {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.record-picker {
+  grid-column: 1 / -1;
+}
+
+.record-block-actions {
+  border-block-start: 1px solid var(--b3-line);
+  padding-block-start: 0.45rem;
+}
+
+.record-attachment {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.55rem;
+}
+
+.record-selection {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 0.65rem;
+  padding: 0;
+  list-style: none;
+}
+
+.record-selection li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border-block-end: 1px solid var(--b3-line);
+}
+
+.record-preview-note,
+.record-history-item time,
+.record-facts dt {
+  color: var(--b3-muted);
+  font-size: 0.875rem;
+}
+
+.record-facts dd {
+  margin: 0;
+}
+
+.record-preview {
+  overflow: auto;
+}
+
+.record-dialog {
+  padding: 1rem;
+  inline-size: min(29rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  overflow: auto;
+  color: var(--b3-ink);
+}
+
+.record-dialog .admin-form {
+  margin-block-start: 0.45rem;
+}
+
+.record-dialog::backdrop {
+  background: rgb(8 13 24 / 72%);
+}
+
+@media (max-width: 48rem) {
+  .admin-workspace:has(.record-studio) {
+    block-size: max(27rem, 100dvh);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 36rem) {
+  .record-toolbar > a {
+    font-size: 0.82rem;
+  }
+  .record-attachment {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

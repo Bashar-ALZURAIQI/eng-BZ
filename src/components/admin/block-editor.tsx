@@ -1,10 +1,11 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { phrase } from "../../lib/admin/labels";
 import type { AdminReferences } from "../../lib/admin/editorial";
 import type { Locale } from "../../lib/locales";
 import type { InlineContent, RichBlock } from "../../lib/content/rich";
+import { AdminIcon } from "./admin-icon";
 
 const blockTypes = [
   ["heading", "Heading", "عنوان", "Başlık"],
@@ -128,15 +129,41 @@ export function BlockEditor({
   change: (blocks: RichBlock[]) => void;
 }) {
   const [next, setNext] = useState<RichBlock["type"]>("paragraph");
+  const editor = useRef<HTMLDivElement>(null);
+  const icons = {
+    heading: "content",
+    paragraph: "drafts",
+    list: "overview",
+    quote: "contact",
+    code: "settings",
+    table: "sidebar",
+    image: "portrait",
+  };
   const update = (index: number, block: RichBlock) =>
     change(blocks.map((value, i) => (i === index ? block : value)));
   function move(index: number, delta: number) {
     const copy = [...blocks];
     [copy[index], copy[index + delta]] = [copy[index + delta], copy[index]];
     change(copy);
+    const target = index + delta;
+    const control =
+      target === 0
+        ? "down"
+        : target === blocks.length - 1
+          ? "up"
+          : delta < 0
+            ? "up"
+            : "down";
+    requestAnimationFrame(() =>
+      editor.current
+        ?.querySelector<HTMLButtonElement>(
+          `[data-record-block="${target}"] [data-move="${control}"]`,
+        )
+        ?.focus(),
+    );
   }
   return (
-    <div className="admin-form">
+    <div className="admin-form record-block-editor" ref={editor}>
       <h3>
         {phrase(locale, "Content blocks", "كتل المحتوى", "İçerik blokları")}
       </h3>
@@ -144,9 +171,14 @@ export function BlockEditor({
         const kind = blockTypes.find(([key]) => key === block.type)!;
         const replace = (value: RichBlock) => update(index, value);
         return (
-          <fieldset key={index} className="admin-card">
+          <fieldset
+            key={index}
+            className="record-block"
+            data-record-block={index}
+          >
             <legend>
-              {index + 1} · {phrase(locale, kind[1], kind[2], kind[3])}
+              <AdminIcon name={icons[block.type]} /> {index + 1} ·{" "}
+              {phrase(locale, kind[1], kind[2], kind[3])}
             </legend>
             {block.type === "heading" && (
               <div className="admin-inline">
@@ -371,9 +403,10 @@ export function BlockEditor({
                 </label>
               </>
             )}
-            <div className="admin-inline">
+            <div className="record-row record-block-actions">
               <button
                 type="button"
+                data-move="up"
                 className="ui-button ui-button--outline"
                 disabled={index === 0}
                 onClick={() => move(index, -1)}
@@ -382,11 +415,31 @@ export function BlockEditor({
               </button>
               <button
                 type="button"
+                data-move="down"
                 className="ui-button ui-button--outline"
                 disabled={index === blocks.length - 1}
                 onClick={() => move(index, 1)}
               >
                 {phrase(locale, "Move down", "نقل لأسفل", "Aşağı taşı")}
+              </button>
+              <button
+                type="button"
+                className="ui-button ui-button--outline"
+                disabled={blocks.length >= 100}
+                onClick={() =>
+                  change([
+                    ...blocks.slice(0, index + 1),
+                    structuredClone(block),
+                    ...blocks.slice(index + 1),
+                  ])
+                }
+              >
+                {phrase(
+                  locale,
+                  "Duplicate block",
+                  "تكرار الكتلة",
+                  "Bloğu çoğalt",
+                )}
               </button>
               <button
                 type="button"
