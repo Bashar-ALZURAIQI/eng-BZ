@@ -4552,6 +4552,16 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_audit_page: {
+        Args: {
+          p_query?: string;
+          p_entity?: string;
+          p_from?: string;
+          p_through?: string;
+          p_page?: number;
+        };
+        Returns: Json;
+      };
       admin_authorize_pdf_attachment: {
         Args: {
           p_id: string;

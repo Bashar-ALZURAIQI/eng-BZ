@@ -874,6 +874,47 @@ try {
   assert.ok(
     activity.every((entry) => !("before" in entry) && !("after" in entry)),
   );
+  const auditSearch = (query, entity, from, through, page = 1) =>
+    one("select public.admin_audit_page($1,$2,$3,$4,$5) result", [
+      query,
+      entity,
+      from,
+      through,
+      page,
+    ]);
+  const publishedAudit = activity.find(
+    (entry) => entry.action === "content.publish",
+  );
+  const publishedDay = publishedAudit.created_at.slice(0, 10);
+  const filteredAudit = await auditSearch(
+    "CONTENT.PUBLISH",
+    publishedAudit.entity_type,
+    publishedDay,
+    publishedDay,
+  );
+  assert.ok(filteredAudit.entities.includes(publishedAudit.entity_type));
+  assert.ok(
+    filteredAudit.events.some((entry) => entry.id === publishedAudit.id),
+  );
+  assert.ok(
+    filteredAudit.events.every(
+      (entry) => !("before" in entry) && !("after" in entry),
+    ),
+  );
+  assert.equal((await auditSearch("%", null, null, null)).total, 0);
+  const lastAuditPage = await auditSearch(null, null, null, null, 500);
+  assert.ok(lastAuditPage.total > 20);
+  assert.equal(lastAuditPage.page, Math.ceil(lastAuditPage.total / 20));
+  assert.ok(lastAuditPage.events.length <= 20);
+  await as("anon");
+  await assert.rejects(() => auditSearch(null, null, null, null), {
+    code: "42501",
+  });
+  await as("authenticated", user, "aal1");
+  assert.equal(await auditSearch(null, null, null, null), null);
+  await as("authenticated", stranger, "aal2");
+  assert.equal(await auditSearch(null, null, null, null), null);
+  await as("authenticated", user, "aal2");
   const cvRecord = randomUUID();
   await edit("create", cvRecord, epoch, {
     id: cvRecord,
@@ -1017,6 +1058,7 @@ try {
   assert.equal(await read(), null);
   assert.equal(await readCv(), null);
   assert.equal(await studio("seo"), null);
+  assert.equal(await auditSearch(null, null, null, null), null);
   await assert.rejects(() => edit("archive", item, epoch), { code: "42501" });
   console.log(
     "Admin SQL verified AAL2, revocation, private drafts, reviewed EN/AR/TR publication, conflict checks, withdrawal, archive, restore, studio versioning, redirects, audit and maintenance.",

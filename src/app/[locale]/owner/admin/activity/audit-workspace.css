@@ -1,0 +1,12 @@
+.admin-audit-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: end;
+  margin-block-end: 1rem;
+}
+
+.admin-audit-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

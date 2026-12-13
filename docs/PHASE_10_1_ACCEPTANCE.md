@@ -22,3 +22,7 @@ Native Chromium verified the inbox folders and detail layout, owner-only priorit
 ## Vault, Card Studio and CV gallery evidence
 
 Native Chromium verified that switching between Vault list and grid preserves the active filter. An authorized thumbnail decoded and an anonymous request returned 403. Keyboard selection changed the Card Studio variant. The six CV previews rendered through the actual template renderer, and selecting the academic preview populated the profile creation form.
+
+## Audit search evidence
+
+Native Chromium verified the entity and identifier filters across two pages of disposable events, preservation of the search across navigation, and rejection of a reversed UTC date range. SQL replay verified the metadata-only projection, exact inclusive UTC dates, literal search terms, bounded page size and authorization denials. Migration 68 was applied to the isolated native stack. Activity export, event details and further localization are open.
