@@ -436,6 +436,15 @@
 .vault-uploader progress {
   width: 100%;
 }
+.vault-upload-queue li {
+  overflow-wrap: anywhere;
+}
+.vault-upload-queue label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
 .vault-buckets {
   padding: 0;
   list-style: none;
