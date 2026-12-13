@@ -121,6 +121,7 @@
 }
 
 .communication-hub .record-dialog {
+  margin: auto;
   inline-size: min(36rem, calc(100% - 2rem));
   max-block-size: calc(100dvh - 2rem);
   overflow: auto;

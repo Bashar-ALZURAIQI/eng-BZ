@@ -30,22 +30,25 @@ export function ContactReplyComposer({
   const submit = useRef<HTMLButtonElement>(null);
   const locked = useRef(false);
   const heading = useId();
-  const [result, send, pending] = useActionState(
-    async (state: Awaited<ReturnType<AdminAction>>, data: FormData) => {
+  const [attempt, send, pending] = useActionState(
+    async (
+      state: { id: string; result: Awaited<ReturnType<AdminAction>> },
+      data: FormData,
+    ) => {
       try {
-        const result = await action(state, data);
+        const result = await action(state.result, data);
         if (result.state === "saved") {
           setSubject("");
           setBody("");
           setReplyId(crypto.randomUUID());
           dialog.current?.close();
         }
-        return result;
+        return { id: String(data.get("replyId")), result };
       } finally {
         locked.current = false;
       }
     },
-    {},
+    { id: "", result: {} },
   );
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
   const templateText = (en: string, ar: string, tr: string) =>
@@ -236,9 +239,11 @@ export function ContactReplyComposer({
               : t("Send reply", "إرسال الرد", "Yanıtı gönder")}
           </button>
         </div>
-        <AdminFeedback locale={locale} result={result} />
+        {attempt.id === replyId && (
+          <AdminFeedback locale={locale} result={attempt.result} />
+        )}
       </dialog>
-      <AdminFeedback locale={locale} result={result} />
+      <AdminFeedback locale={locale} result={attempt.result} />
     </form>
   );
 }

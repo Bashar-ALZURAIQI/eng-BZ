@@ -160,8 +160,20 @@ export async function exerciseContactBrowser({
         ),
         "0",
       );
-      if (replySubject === "Synthetic success")
+      if (replySubject === "Synthetic success") {
+        await expect(confirmation.getByRole("status")).toHaveCount(0);
+        assert.ok(
+          await confirmation.evaluate(
+            (el) =>
+              Math.abs(
+                el.getBoundingClientRect().left +
+                  el.clientWidth / 2 -
+                  innerWidth / 2,
+              ) < 4,
+          ),
+        );
         await screenshot?.(page, "b3-contact-confirmation");
+      }
       await confirmation.getByRole("button", { name: "Send reply" }).click();
       if (replySubject === "Synthetic failure") {
         await expect(confirmation.getByRole("status")).toBeVisible();
