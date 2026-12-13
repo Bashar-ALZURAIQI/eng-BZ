@@ -47,6 +47,14 @@ Native Chromium verified the four shortcuts to existing protected tools, navigat
 
 Native Chromium found a synthetic organization by its identifier and opened the related canonical education record in the protected editorial workspace. Database replay verified that a saved relationship and its removal in an unpublished draft are reported separately, and that AAL1 and revoked sessions receive no relationship projection. Migration 69 was applied to the isolated native stack. Organization logo editing remains open.
 
+## Editorial record workspace
+
+Native authenticated Chromium verified the rebuilt six-tab record editor: Content, Details, Attachments, Preview, Review & publishing, and Version history. The save toolbar stays outside the scrolling region at desktop and 390-pixel widths. Geometry checks confirmed it covers no field or tab, and it remained fixed while the record scrolled. Ctrl+S saved the draft and the localized status badge reported the saved state.
+
+Drafts survived switching languages and tabs without a reload. Each language tab showed its own localized readiness badge, and approving all three languages before publishing updated the per-language status. Shared and type-specific fields, approved-file attachment search with private access, related-record search and removal, private preview, revision history, and the publish, withdraw, archive, restore and restore-version confirmations ran through the existing server actions. The dirty-state guard blocked in-app navigation and raised the browser unload prompt.
+
+The exercise covered 18 combinations of language, theme and sidebar mode plus the 390-pixel mobile layout. Three scoped axe scans of the Content tab, Details tab and an operation dialog reported no violations, and no page errors occurred. The run created disposable owner, content, review and version rows, which were removed afterwards. No schema, authorization, permission or business rule changed.
+
 ## Administration sign-in and Security Center
 
 Native Chromium completed synthetic password and TOTP verification, confirmed the AAL1 session was denied, and reached the localized dashboard with the verification notice. It followed the existing Security URL into the protected workspace and returned through the dashboard action. The dashboard exposes a localized link to the public site. The earlier interactive preview retains its original flow.
