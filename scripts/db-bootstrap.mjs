@@ -43,6 +43,7 @@ create table auth.sessions (
 );
 
 create table auth.audit_log_entries (
+  id uuid default gen_random_uuid(),
   payload json,
   created_at timestamptz
 );

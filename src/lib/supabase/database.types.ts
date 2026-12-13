@@ -3668,6 +3668,13 @@ export type Database = {
         };
         Returns: unknown;
       };
+      owner_security_activity_page: {
+        Args: {
+          p_action: string;
+          p_page: number;
+        };
+        Returns: Json;
+      };
       owner_security_context: {
         Args: {
           [_ in never]: never;
@@ -5129,6 +5136,13 @@ export type Database = {
           [_ in never]: never;
         };
         Returns: unknown;
+      };
+      owner_security_activity_page: {
+        Args: {
+          p_action?: string;
+          p_page?: number;
+        };
+        Returns: Json;
       };
       owner_security_context: {
         Args: {

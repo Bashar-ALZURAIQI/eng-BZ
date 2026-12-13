@@ -945,7 +945,7 @@ async function testSecurityPosture() {
   );
   assert.equal(
     await count(
-      "select count(*) from pg_proc where oid in ('public.owner_security_context()'::regprocedure, 'public.owner_security_activity()'::regprocedure) and prosecdef",
+      "select count(*) from pg_proc where oid in ('public.owner_security_context()'::regprocedure, 'public.owner_security_activity()'::regprocedure, 'public.owner_security_activity_page(text,integer)'::regprocedure) and prosecdef",
     ),
     0,
     "Data API owner RPCs execute with invoker privileges",
@@ -989,7 +989,50 @@ async function testSecurityPosture() {
   assert.deepEqual(Object.keys(activity[0]).sort(), ["action", "occurred_at"]);
   assert.equal(activity[0].action, "login");
 
+  await asPostgres();
+  await db.query(
+    "insert into auth.audit_log_entries (payload, created_at) select $1, now() from generate_series(1, 11)",
+    [
+      JSON.stringify({
+        actor_id: ids.authUser,
+        action: "verification_attempted",
+        actor_username: "example.invalid",
+      }),
+    ],
+  );
+  await db.query(
+    "insert into auth.audit_log_entries (payload, created_at) values ($1, now())",
+    [
+      JSON.stringify({
+        actor_id: "different",
+        action: "verification_attempted",
+      }),
+    ],
+  );
+  const securityActivity = async (action, page) =>
+    (
+      await db.query(
+        "select public.owner_security_activity_page($1,$2) as result",
+        [action, page],
+      )
+    ).rows[0].result;
+  await asActor("authenticated", ids.authUser);
+  const firstSecurityPage = await securityActivity("verification_attempted", 1);
+  assert.equal(firstSecurityPage.total, 11);
+  assert.equal(firstSecurityPage.events.length, 10);
+  const secondSecurityPage = await securityActivity(
+    "verification_attempted",
+    50,
+  );
+  assert.equal(secondSecurityPage.page, 2);
+  assert.equal(secondSecurityPage.events.length, 1);
+  assert.deepEqual(Object.keys(secondSecurityPage.events[0]).sort(), [
+    "action",
+    "occurred_at",
+  ]);
+
   await asActor("authenticated", ids.authUser, "aal1");
+  assert.equal(await securityActivity("", 1), null);
   assert.equal(
     (await db.query("select public.owner_security_context() as state")).rows[0]
       .state,

@@ -1,5 +1,11 @@
-.admin-security-grid {
+.admin-security-grid,
+.admin-security-controls {
   gap: 0.9rem;
+}
+
+.admin-security-controls {
+  display: grid;
+  min-inline-size: 0;
 }
 
 .admin-security-grid .owner-panel {
