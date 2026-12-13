@@ -23,9 +23,9 @@ export const modules = [
   ["cv", "CV Studio", "استوديو السيرة الذاتية", "Özgeçmiş Stüdyosu"],
   [
     "portfolio",
-    "Portfolio audiences",
-    "جمهور الملف الشخصي",
-    "Portföy kitleleri",
+    "Portfolio Studio",
+    "استوديو الملفات الشخصية",
+    "Portföy Stüdyosu",
   ],
   ["seo", "SEO", "تهيئة البحث", "SEO"],
   ["activity", "Activity", "النشاط", "Etkinlik"],

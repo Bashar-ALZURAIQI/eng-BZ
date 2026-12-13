@@ -178,13 +178,13 @@ export async function exerciseAdminBrowser({
       }),
     });
     await professional
-      .getByRole("group", { name: "Fictional engineering project" })
-      .getByLabel("Include")
+      .getByRole("checkbox", {
+        name: "Include · Fictional engineering project",
+      })
       .check();
     await professional
-      .getByRole("group", { name: "Fictional engineering project" })
-      .getByLabel("Feature", { exact: true })
-      .check();
+      .getByRole("button", { name: "Feature · Fictional engineering project" })
+      .click();
     await professional
       .getByRole("button", { name: "Save and preview draft" })
       .click();
@@ -214,6 +214,10 @@ export async function exerciseAdminBrowser({
     await professional
       .getByRole("button", { name: "Publish this draft" })
       .click();
+    await professional
+      .getByRole("dialog", { name: "Publish this draft" })
+      .getByRole("button", { name: "Publish this draft" })
+      .click();
     await expect
       .poll(async () => {
         const response = await fetch(`${origin}/tr/professional`);
@@ -222,9 +226,9 @@ export async function exerciseAdminBrowser({
       .toBe(true);
     await page.reload();
     await expect(
-      professional
-        .getByRole("group", { name: "Fictional engineering project" })
-        .getByLabel("Include"),
+      professional.getByRole("checkbox", {
+        name: "Include · Fictional engineering project",
+      }),
     ).toBeChecked();
     const academic = await fetch(`${origin}/tr/academic`);
     assert.ok(
