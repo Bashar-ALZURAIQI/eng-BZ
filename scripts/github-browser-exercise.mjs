@@ -34,6 +34,29 @@ export async function exerciseGitHubBrowser({
     await expect(
       card.getByText("Controlled repository evidence"),
     ).toBeVisible();
+    await expect(
+      card.getByRole("link", { name: "Open on GitHub", exact: true }),
+    ).toHaveAttribute(
+      "href",
+      `https://github.com/Bashar-ALZURAIQI/${repository}`,
+    );
+    await page
+      .getByRole("searchbox", { name: "Find a repository" })
+      .fill(repository);
+    await page.getByLabel("Sort repositories").selectOption("name");
+    await page.getByRole("button", { name: "Apply filters" }).click();
+    const queueViews = page.getByRole("navigation", {
+      name: "Review queue views",
+    });
+    await queueViews
+      .getByRole("link", { name: "Fetch issues", exact: true })
+      .click();
+    await expect(card).toHaveCount(0);
+    await queueViews
+      .getByRole("link", { name: "Pending review", exact: true })
+      .click();
+    await expect(card).toBeVisible();
+    await page.goto(root);
     await card.getByLabel("Decision").selectOption("approved");
     await card.getByRole("button", { name: "Save review decision" }).click();
     const create = card.getByRole("button", { name: "Create project draft" });

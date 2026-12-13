@@ -8,9 +8,13 @@ import {
   decideGitHubImport,
   importGitHubRepository,
 } from "../../../../../lib/admin/github-actions";
-import { phrase } from "../../../../../lib/admin/labels";
+import { adminHref, phrase } from "../../../../../lib/admin/labels";
 import { adminRecordList } from "../../../../../lib/admin/editorial";
-import { githubOwner } from "../../../../../lib/integrations/github";
+import {
+  githubOwner,
+  parseGitHubRepository,
+} from "../../../../../lib/integrations/github";
+import { normalizeSearch } from "../../../../../lib/content/search";
 import { ownerLocale } from "../../../../../lib/owner/pages";
 
 const queue = z.array(
@@ -66,8 +70,10 @@ const queue = z.array(
 
 export default async function GitHubImports({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ q?: string; view?: string; sort?: string }>;
 }) {
   const locale = await ownerLocale(params);
   const { client } = await adminRead(locale);
@@ -83,11 +89,51 @@ export default async function GitHubImports({
     }),
   ]);
   const records = queue.safeParse(imports.data);
+  const search = await searchParams;
+  const term =
+    typeof search.q === "string" ? search.q.trim().slice(0, 120) : "";
+  const match = normalizeSearch(term);
+  const view =
+    z.enum(["all", "pending", "approved", "issues"]).safeParse(search.view)
+      .data ?? "all";
+  const sort =
+    z.enum(["recent", "name"]).safeParse(search.sort).data ?? "recent";
+  const root = adminHref(locale, "github");
+  const visibleRecords =
+    records.data
+      ?.filter(
+        ({ name, payload, status, decision }) =>
+          normalizeSearch(
+            [name, payload?.description ?? ""].join(" "),
+          ).includes(match) &&
+          (view === "all" ||
+            (view === "pending" &&
+              status === "ready" &&
+              decision === "pending") ||
+            (view === "approved" && decision === "approved") ||
+            (view === "issues" &&
+              ["ineligible", "rate_limited", "unavailable"].includes(status))),
+      )
+      .toSorted((a, b) =>
+        sort === "name"
+          ? a.name.localeCompare(b.name, locale)
+          : Date.parse(b.last_attempt) - Date.parse(a.last_attempt),
+      )
+      .map((record) => ({
+        ...record,
+        repository: parseGitHubRepository(record.name),
+      })) ?? [];
   const projects =
     adminRecordList
       .safeParse(projectResult.data)
       .data?.records.filter(({ status }) => status !== "archived") ?? [];
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
+  const views = {
+    all: t("All repositories", "كل المستودعات", "Tüm depolar"),
+    pending: t("Pending review", "قيد المراجعة", "İnceleme bekliyor"),
+    approved: t("Approved", "المعتمدة", "Onaylananlar"),
+    issues: t("Fetch issues", "مشكلات الجلب", "Alım sorunları"),
+  };
   const decisions: Record<string, string> = {
     approved: t("Approved", "معتمد", "Onaylandı"),
     rejected: t("Rejected", "مرفوض", "Reddedildi"),
@@ -159,6 +205,60 @@ export default async function GitHubImports({
           </p>
         </AdminForm>
       </section>
+      {records.success && records.data.length > 0 && (
+        <section className="admin-card">
+          <nav
+            className="admin-inline"
+            aria-label={t(
+              "Review queue views",
+              "عروض قائمة المراجعة",
+              "İnceleme kuyruğu görünümleri",
+            )}
+          >
+            {Object.entries(views).map(([key, title]) => (
+              <a
+                key={key}
+                className="ui-button ui-button--outline"
+                aria-current={view === key ? "page" : undefined}
+                href={
+                  root + "?" + new URLSearchParams({ view: key, q: term, sort })
+                }
+              >
+                {title}
+              </a>
+            ))}
+          </nav>
+          <form className="admin-form" method="get" action={root}>
+            <input type="hidden" name="view" value={view} />
+            <div className="admin-field-grid">
+              <label htmlFor="github-queue-search">
+                {t("Find a repository", "ابحث عن مستودع", "Depo bul")}
+                <input
+                  type="search"
+                  id="github-queue-search"
+                  name="q"
+                  maxLength={120}
+                  defaultValue={term}
+                />
+              </label>
+              <label htmlFor="github-queue-sort">
+                {t("Sort repositories", "فرز المستودعات", "Depoları sırala")}
+                <select id="github-queue-sort" name="sort" defaultValue={sort}>
+                  <option value="recent">
+                    {t("Latest attempt", "آخر محاولة", "Son deneme")}
+                  </option>
+                  <option value="name">
+                    {t("Repository name", "اسم المستودع", "Depo adı")}
+                  </option>
+                </select>
+              </label>
+            </div>
+            <button className="ui-button" type="submit">
+              {t("Apply filters", "تطبيق عوامل التصفية", "Filtreleri uygula")}
+            </button>
+          </form>
+        </section>
+      )}
       {!records.success ? (
         <p role="status">
           {t(
@@ -175,8 +275,16 @@ export default async function GitHubImports({
             "Henüz depo alınmadı.",
           )}
         </p>
+      ) : visibleRecords.length === 0 ? (
+        <p role="status">
+          {t(
+            "No repositories match these filters.",
+            "لا توجد مستودعات مطابقة للتصفية.",
+            "Filtrelerle eşleşen depo yok.",
+          )}
+        </p>
       ) : (
-        records.data.map(
+        visibleRecords.map(
           ({
             name,
             status,
@@ -191,6 +299,7 @@ export default async function GitHubImports({
             featured,
             sync_hours,
             history,
+            repository,
           }) => (
             <article key={name} className="admin-card">
               <h2>
@@ -216,6 +325,16 @@ export default async function GitHubImports({
               )}
               {payload && (
                 <>
+                  {repository && (
+                    <a
+                      className="ui-link"
+                      href={`https://github.com/${githubOwner}/${repository}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t("Open on GitHub", "افتح على GitHub", "GitHub'da aç")}
+                    </a>
+                  )}
                   <p>{payload.description}</p>
                   <p>
                     <bdi>
