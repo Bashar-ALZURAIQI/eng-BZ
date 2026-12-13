@@ -685,9 +685,14 @@ try {
   }
   if (!adminMode) {
     stage = "separately verified backup authenticator";
+    await page.goto(`${browserOrigin}/ar/owner/admin/security`);
     const factorPanel = page.locator("section").filter({
       has: page.getByRole("heading", { name: ar.factor, exact: true }),
     });
+    await factorPanel
+      .locator("summary")
+      .filter({ hasText: "إعداد عامل احتياطي" })
+      .click();
     await factorPanel.getByLabel(ar.code).fill(await nextPrimaryCode());
     await factorPanel
       .getByRole("button", { name: ar.backup, exact: true })
@@ -704,7 +709,7 @@ try {
       .getByRole("button", { name: ar.verify, exact: true })
       .click();
     await expect(
-      factorPanel.getByRole("button", { name: ar.remove, exact: true }),
+      factorPanel.locator("summary").filter({ hasText: ar.remove }),
     ).toBeVisible();
     stage = "localized Security Center and accessibility";
     for (const [locale, copy] of Object.entries(ownerCopy)) {
@@ -740,6 +745,10 @@ try {
     const passwordForm = page.locator("section").filter({
       has: page.getByRole("heading", { name: en.change, exact: true }),
     });
+    await passwordForm
+      .locator("summary")
+      .filter({ hasText: "Open password form" })
+      .click();
     const replacement = randomBytes(32).toString("base64url");
     async function submitPassword(current) {
       await passwordForm

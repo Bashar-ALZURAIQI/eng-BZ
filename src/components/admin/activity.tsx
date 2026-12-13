@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { adminHref, phrase } from "../../lib/admin/labels";
 import type { adminActivitySchema } from "../../lib/admin/data";
 import type { Locale } from "../../lib/locales";
+import { ActivityTime } from "./activity-time";
 
 const activityLabels: Record<string, [string, string, string]> = {
   publish: ["Published", "نُشر", "Yayımlandı"],
@@ -58,11 +59,6 @@ export function AdminActivity({
         )}
       </p>
     );
-  const dates = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  });
   return (
     <ul className="admin-activity">
       {events.map((event) => (
@@ -84,9 +80,7 @@ export function AdminActivity({
               </>
             )}
           </span>
-          <time dateTime={event.created_at}>
-            {dates.format(new Date(event.created_at))} <bdi>UTC</bdi>
-          </time>
+          <ActivityTime locale={locale} value={event.created_at} />
           {details && (
             <details>
               <summary>

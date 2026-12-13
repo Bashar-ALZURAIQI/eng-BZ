@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { phrase } from "../../../../../lib/admin/labels";
+import { ActivityTime } from "../../../../../components/admin/activity-time";
 import {
   CodeField,
   EnrollmentForm,
@@ -19,6 +20,7 @@ import {
   type OwnerPageProps,
 } from "../../../../../lib/owner/pages";
 import { ownerPath } from "../../../../../lib/owner/policy";
+import "./security-workspace.css";
 
 const activityRows = z.array(
   z.object({
@@ -57,11 +59,6 @@ export default async function OwnerSecurity({
         : notice === "revoked"
           ? copy.revoked
           : null;
-  const dates = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  });
 
   return (
     <>
@@ -87,7 +84,7 @@ export default async function OwnerSecurity({
           {message}
         </p>
       )}
-      <div className="owner-grid">
+      <div className="owner-grid admin-security-grid">
         <section className="owner-panel">
           <h2 className="ui-heading ui-heading--3">{copy.factor}</h2>
           <p>
@@ -100,27 +97,39 @@ export default async function OwnerSecurity({
             )}
           </p>
           {primary && ids.length < 2 && (
-            <EnrollmentForm
-              enroll={enrollFactor.bind(null, locale)}
-              verify={verifyFactor.bind(null, locale)}
-              copy={copy}
-              factors={ids}
-            />
+            <details>
+              <summary>
+                {phrase(
+                  locale,
+                  "Set up a backup factor",
+                  "إعداد عامل احتياطي",
+                  "Yedek faktör kur",
+                )}
+              </summary>
+              <EnrollmentForm
+                enroll={enrollFactor.bind(null, locale)}
+                verify={verifyFactor.bind(null, locale)}
+                copy={copy}
+                factors={ids}
+              />
+            </details>
           )}
           {primary &&
             backups.map((id) => (
-              <OwnerForm
-                key={id}
-                action={change}
-                copy={copy}
-                label={copy.remove}
-                secondary
-              >
-                <input type="hidden" name="operation" value="remove" />
-                <input type="hidden" name="target" value={id} />
-                <input type="hidden" name="factorId" value={primary} />
-                <CodeField copy={copy} />
-              </OwnerForm>
+              <details key={id}>
+                <summary>{copy.remove}</summary>
+                <OwnerForm
+                  action={change}
+                  copy={copy}
+                  label={copy.remove}
+                  secondary
+                >
+                  <input type="hidden" name="operation" value="remove" />
+                  <input type="hidden" name="target" value={id} />
+                  <input type="hidden" name="factorId" value={primary} />
+                  <CodeField copy={copy} />
+                </OwnerForm>
+              </details>
             ))}
         </section>
         <section className="owner-panel">
@@ -134,63 +143,75 @@ export default async function OwnerSecurity({
           />
           {ids.length > 0 &&
             (["others", "global"] as const).map((scope) => (
-              <OwnerForm
-                key={scope}
-                action={change}
-                copy={copy}
-                label={copy[scope]}
-                secondary
-              >
-                <input type="hidden" name="operation" value={scope} />
-                <FactorPicker copy={copy} factors={ids} />
-                <CodeField copy={copy} />
-              </OwnerForm>
+              <details key={scope}>
+                <summary>{copy[scope]}</summary>
+                <OwnerForm
+                  action={change}
+                  copy={copy}
+                  label={copy[scope]}
+                  secondary
+                >
+                  <input type="hidden" name="operation" value={scope} />
+                  <FactorPicker copy={copy} factors={ids} />
+                  <CodeField copy={copy} />
+                </OwnerForm>
+              </details>
             ))}
         </section>
         {ids.length > 0 && (
           <section className="owner-panel">
             <h2 className="ui-heading ui-heading--3">{copy.change}</h2>
-            <p>{copy.passwordHelp}</p>
-            <OwnerForm action={change} copy={copy} label={copy.change}>
-              <input type="hidden" name="operation" value="password" />
-              <label>
-                {copy.currentPassword}
-                <input
-                  name="currentPassword"
-                  type="password"
-                  autoComplete="current-password"
-                  dir="ltr"
-                  maxLength={256}
-                  required
-                />
-              </label>
-              <label>
-                {copy.newPassword}
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  dir="ltr"
-                  minLength={14}
-                  maxLength={256}
-                  required
-                />
-              </label>
-              <label>
-                {copy.confirmation}
-                <input
-                  name="confirmation"
-                  type="password"
-                  autoComplete="new-password"
-                  dir="ltr"
-                  minLength={14}
-                  maxLength={256}
-                  required
-                />
-              </label>
-              <FactorPicker copy={copy} factors={ids} />
-              <CodeField copy={copy} />
-            </OwnerForm>
+            <details>
+              <summary>
+                {phrase(
+                  locale,
+                  "Open password form",
+                  "فتح نموذج كلمة المرور",
+                  "Parola formunu aç",
+                )}
+              </summary>
+              <p>{copy.passwordHelp}</p>
+              <OwnerForm action={change} copy={copy} label={copy.change}>
+                <input type="hidden" name="operation" value="password" />
+                <label>
+                  {copy.currentPassword}
+                  <input
+                    name="currentPassword"
+                    type="password"
+                    autoComplete="current-password"
+                    dir="ltr"
+                    maxLength={256}
+                    required
+                  />
+                </label>
+                <label>
+                  {copy.newPassword}
+                  <input
+                    name="password"
+                    type="password"
+                    autoComplete="new-password"
+                    dir="ltr"
+                    minLength={14}
+                    maxLength={256}
+                    required
+                  />
+                </label>
+                <label>
+                  {copy.confirmation}
+                  <input
+                    name="confirmation"
+                    type="password"
+                    autoComplete="new-password"
+                    dir="ltr"
+                    minLength={14}
+                    maxLength={256}
+                    required
+                  />
+                </label>
+                <FactorPicker copy={copy} factors={ids} />
+                <CodeField copy={copy} />
+              </OwnerForm>
+            </details>
           </section>
         )}
         <section className="owner-panel">
@@ -208,9 +229,7 @@ export default async function OwnerSecurity({
                     <span>
                       {copy.events[action as keyof typeof copy.events]}
                     </span>
-                    <time dateTime={occurred_at}>
-                      {dates.format(new Date(occurred_at))} <bdi>UTC</bdi>
-                    </time>
+                    <ActivityTime locale={locale} value={occurred_at} />
                   </li>
                 );
               })}
