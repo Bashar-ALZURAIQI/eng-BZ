@@ -18,3 +18,7 @@ The DOCX endpoint requires a live AAL2 owner session and an approved version of 
 ## Contact workflow evidence
 
 Native Chromium verified the inbox folders and detail layout, owner-only priority and follow-up metadata, an internal note, reply template insertion, and reversible spam classification. Database replay verified the AAL1 denial, revision mismatch, omission of notes from the list and restoration of the replied state. Native migration 67 was applied after an exact local dry-run. The personal hosted ledger was not changed during this increment.
+
+## Vault, Card Studio and CV gallery evidence
+
+Native Chromium verified that switching between Vault list and grid preserves the active filter. An authorized thumbnail decoded and an anonymous request returned 403. Keyboard selection changed the Card Studio variant. The six CV previews rendered through the actual template renderer, and selecting the academic preview populated the profile creation form.

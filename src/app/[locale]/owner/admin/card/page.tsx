@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./card-workspace.css";
 import { AdminForm } from "../../../../../components/admin/form";
 import { BusinessCard } from "../../../../../components/public/business-card";
 import { adminRead } from "../../../../../lib/admin/data";
@@ -123,20 +124,41 @@ export default async function ManageCard({
                   ))}
                 </select>
               </label>
-              <label>
-                {t("Card style", "نمط البطاقة", "Kart stili")}
-                <select
-                  name="variant"
-                  defaultValue={base?.config.variant ?? "editorial"}
-                >
-                  <option value="editorial">
-                    {t("Editorial", "تحريري", "Editoryal")}
-                  </option>
-                  <option value="compact">
-                    {t("Compact", "مدمج", "Kompakt")}
-                  </option>
-                </select>
-              </label>
+              <fieldset className="admin-card-style-options">
+                <legend>{t("Card style", "نمط البطاقة", "Kart stili")}</legend>
+                <div className="admin-field-grid">
+                  {(["editorial", "compact"] as const).map((style) => (
+                    <label
+                      className="admin-card admin-card-style-option"
+                      key={style}
+                    >
+                      <span className="admin-inline">
+                        <input
+                          type="radio"
+                          name="variant"
+                          value={style}
+                          required
+                          defaultChecked={
+                            (base?.config.variant ?? "editorial") === style
+                          }
+                        />
+                        {style === "editorial"
+                          ? t("Editorial", "تحريري", "Editoryal")
+                          : t("Compact", "مدمج", "Kompakt")}
+                      </span>
+                      <span
+                        data-variant={style}
+                        className="admin-card-style-preview"
+                        aria-hidden="true"
+                      >
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <label>
                 <input
                   type="checkbox"
@@ -159,59 +181,63 @@ export default async function ManageCard({
                   defaultValue={base?.config.phone ?? ""}
                 />
               </label>
-              {cardFields.map((field, index) => (
-                <fieldset key={field}>
-                  <legend>{labels[field]}</legend>
-                  <label>
-                    <input
-                      type="checkbox"
-                      name={`show-${field}`}
-                      defaultChecked={base?.config.order.includes(field)}
-                    />
-                    {t("Show", "عرض", "Göster")}
-                  </label>
-                  <label>
-                    {t("Order", "الترتيب", "Sıra")}
-                    <input
-                      type="number"
-                      name={`order-${field}`}
-                      min={1}
-                      max={7}
-                      defaultValue={
-                        base?.config.order.includes(field)
-                          ? base.config.order.indexOf(field) + 1
-                          : index + 1
-                      }
-                    />
-                  </label>
-                </fieldset>
-              ))}
-              {(Object.keys(locales) as (keyof typeof locales)[]).map(
-                (lang) => (
-                  <fieldset
-                    key={lang}
-                    lang={lang}
-                    dir={locales[lang].direction}
-                  >
-                    <legend>{locales[lang].label}</legend>
-                    {(["title", "organization", "bio"] as const).map(
-                      (field) => (
-                        <label key={field}>
-                          {labels[field]}
-                          <textarea
-                            name={`${lang}-${field}`}
-                            rows={field === "bio" ? 3 : 1}
-                            maxLength={field === "bio" ? 800 : 180}
-                            defaultValue={
-                              base?.config.translations[lang][field] ?? ""
-                            }
-                          />
-                        </label>
-                      ),
-                    )}
+              <div className="admin-field-grid">
+                {cardFields.map((field, index) => (
+                  <fieldset key={field}>
+                    <legend>{labels[field]}</legend>
+                    <label>
+                      <input
+                        type="checkbox"
+                        name={`show-${field}`}
+                        defaultChecked={base?.config.order.includes(field)}
+                      />
+                      {t("Show", "عرض", "Göster")}
+                    </label>
+                    <label>
+                      {t("Order", "الترتيب", "Sıra")}
+                      <input
+                        type="number"
+                        name={`order-${field}`}
+                        min={1}
+                        max={7}
+                        defaultValue={
+                          base?.config.order.includes(field)
+                            ? base.config.order.indexOf(field) + 1
+                            : index + 1
+                        }
+                      />
+                    </label>
                   </fieldset>
-                ),
-              )}
+                ))}
+              </div>
+              <div className="admin-field-grid">
+                {(Object.keys(locales) as (keyof typeof locales)[]).map(
+                  (lang) => (
+                    <fieldset
+                      key={lang}
+                      lang={lang}
+                      dir={locales[lang].direction}
+                    >
+                      <legend>{locales[lang].label}</legend>
+                      {(["title", "organization", "bio"] as const).map(
+                        (field) => (
+                          <label key={field}>
+                            {labels[field]}
+                            <textarea
+                              name={`${lang}-${field}`}
+                              rows={field === "bio" ? 3 : 1}
+                              maxLength={field === "bio" ? 800 : 180}
+                              defaultValue={
+                                base?.config.translations[lang][field] ?? ""
+                              }
+                            />
+                          </label>
+                        ),
+                      )}
+                    </fieldset>
+                  ),
+                )}
+              </div>
             </AdminForm>
           ) : (
             <p>

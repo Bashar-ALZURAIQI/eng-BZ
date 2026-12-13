@@ -1,0 +1,8 @@
+.vault-thumbnail {
+  display: block;
+  inline-size: 100%;
+  block-size: 7rem;
+  object-fit: contain;
+  background: var(--color-surface-alt);
+  border-radius: 0.35rem;
+}

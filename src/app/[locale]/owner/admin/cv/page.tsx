@@ -25,6 +25,7 @@ import {
 } from "../../../../../lib/cv/options";
 import { cvPhoto } from "../../../../../lib/cv/photo";
 import { ownerLocale } from "../../../../../lib/owner/pages";
+import "./cv-workspace.css";
 
 const profileSchema = z.object({
   id: z.uuid(),
@@ -80,6 +81,8 @@ export default async function CvStudio({
     status?: string;
     preview?: string;
     share?: string;
+    templates?: string;
+    template?: string;
   }>;
 }) {
   const locale = await ownerLocale(params);
@@ -145,6 +148,7 @@ export default async function CvStudio({
     .safeParse(portraitReferences.data);
   const portraits = portraitList.success ? portraitList.data.media : [];
   const config = profile?.config;
+  const chosen = z.enum(cvTemplates).safeParse(query.template).data;
   const template = z
     .enum(cvTemplates)
     .safeParse(profile?.template ?? "technical");
@@ -206,6 +210,52 @@ export default async function CvStudio({
       ? await renderCvHtml({ ...printable.data, photo: picture ?? undefined })
       : null;
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
+  const gallery =
+    query.templates === "1"
+      ? await Promise.all(
+          templates.map(async ([key, en, ar, tr]) => ({
+            key,
+            title: t(en, ar, tr),
+            html: await renderCvHtml({
+              locale,
+              template: key,
+              name: t("Sample CV", "سيرة تجريبية", "Örnek özgeçmiş"),
+              target: t(
+                "Template preview",
+                "معاينة القالب",
+                "Şablon önizlemesi",
+              ),
+              config: {
+                summary: t(
+                  "Sample professional summary.",
+                  "نموذج ملخص مهني.",
+                  "Örnek mesleki özet.",
+                ),
+              },
+              records: [
+                {
+                  kind: "education",
+                  title: t("Sample program", "برنامج تجريبي", "Örnek program"),
+                  summary: t(
+                    "Coursework and applied research.",
+                    "مقررات وبحث تطبيقي.",
+                    "Dersler ve uygulamalı araştırma.",
+                  ),
+                },
+                {
+                  kind: "experience",
+                  title: t("Sample role", "دور تجريبي", "Örnek görev"),
+                  summary: t(
+                    "Documented work on a team project.",
+                    "عمل موثّق في مشروع جماعي.",
+                    "Ekip projesinde belgelenmiş çalışma.",
+                  ),
+                },
+              ],
+            }),
+          })),
+        )
+      : null;
   const statuses = {
     draft: t("Draft", "مسودة", "Taslak"),
     published: t("Approved", "معتمدة", "Onaylı"),
@@ -282,8 +332,48 @@ export default async function CvStudio({
           </a>
         )}
       </section>
+      {gallery ? (
+        <section
+          className="admin-card"
+          aria-label={t(
+            "CV template gallery",
+            "معرض قوالب السيرة الذاتية",
+            "Özgeçmiş şablon galerisi",
+          )}
+        >
+          <ul className="admin-field-grid admin-template-gallery">
+            {gallery.map(({ key, title, html }) => (
+              <li className="admin-card" key={key}>
+                <div className="admin-template-sheet" aria-hidden="true">
+                  <iframe
+                    title={title}
+                    sandbox=""
+                    srcDoc={html}
+                    loading="lazy"
+                    tabIndex={-1}
+                  />
+                </div>
+                <a
+                  className="ui-link"
+                  href={`${root}?template=${key}#cv-editor`}
+                >
+                  {title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <a className="ui-link" href={`${root}?templates=1`}>
+          {t(
+            "Browse template previews",
+            "تصفّح معاينات القوالب",
+            "Şablon önizlemelerine göz at",
+          )}
+        </a>
+      )}
       {profile?.status !== "archived" && (
-        <section className="admin-card">
+        <section className="admin-card" id="cv-editor">
           <h2>
             {profile?.name ??
               t("Create profile", "إنشاء سيرة", "Profil oluştur")}
@@ -338,7 +428,7 @@ export default async function CvStudio({
               {t("Template", "القالب", "Şablon")}
               <select
                 name="template"
-                defaultValue={profile?.template ?? "technical"}
+                defaultValue={profile?.template ?? chosen ?? "technical"}
               >
                 {templates.map(([value, en, ar, tr]) => (
                   <option key={value} value={value}>

@@ -1,4 +1,6 @@
 import { VaultUploader } from "../../../../../components/admin/vault-uploader";
+import { VaultThumbnail } from "../../../../../components/admin/vault-thumbnail";
+import "./vault-workspace.css";
 import { VaultOrphans } from "../../../../../components/admin/vault-lifecycle";
 import { adminRead } from "../../../../../lib/admin/data";
 import { adminHref, phrase } from "../../../../../lib/admin/labels";
@@ -30,11 +32,13 @@ export default async function VaultList({
     validation?: string;
     sort?: string;
     page?: string;
+    view?: string;
   }>;
 }) {
   const locale = await ownerLocale(params);
   const { client } = await adminRead(locale);
   const query = await searchParams;
+  const view = query.view === "grid" ? "grid" : "list";
   const pick = (key: string | undefined, list: readonly string[]) =>
     typeof key === "string" && list.includes(key) ? key : "";
   const q = typeof query.q === "string" ? query.q.slice(0, 120) : "";
@@ -78,7 +82,7 @@ export default async function VaultList({
       : [];
   const root = adminHref(locale, "vault");
   const pageLink = (index: number) =>
-    `${root}?${new URLSearchParams({ q, kind, status, validation, sort, page: String(index) })}`;
+    `${root}?${new URLSearchParams({ q, kind, status, validation, sort, view, page: String(index) })}`;
   const any = phrase(locale, "All", "الكل", "Tümü");
   const filtered = Boolean(q || kind || status || validation);
   const pct =
@@ -226,6 +230,7 @@ export default async function VaultList({
       <VaultOrphans locale={locale} entries={orphans.data} factors={factors} />
 
       <form method="get" className="admin-card admin-field-grid">
+        <input type="hidden" name="view" value={view} />
         <label>
           {phrase(locale, "Search files", "البحث في الملفات", "Dosya ara")}
           <input type="search" name="q" defaultValue={q} maxLength={120} />
@@ -277,6 +282,28 @@ export default async function VaultList({
           {phrase(locale, "Apply", "تطبيق", "Uygula")}
         </button>
       </form>
+      <nav
+        className="admin-inline"
+        aria-label={phrase(
+          locale,
+          "File view",
+          "طريقة عرض الملفات",
+          "Dosya görünümü",
+        )}
+      >
+        {(["list", "grid"] as const).map((mode) => (
+          <a
+            key={mode}
+            className="ui-link"
+            aria-current={mode === view ? "true" : undefined}
+            href={`${root}?${new URLSearchParams({ q, kind, status, validation, sort, view: mode, page: String(page) })}`}
+          >
+            {mode === "list"
+              ? phrase(locale, "List", "قائمة", "Liste")
+              : phrase(locale, "Grid", "شبكة", "Izgara")}
+          </a>
+        ))}
+      </nav>
 
       {!list ? (
         <p role="status">
@@ -304,61 +331,99 @@ export default async function VaultList({
               )}
         </p>
       ) : (
-        <div
-          className="admin-card admin-table vault-table"
-          tabIndex={0}
-          role="region"
-          aria-label={phrase(
-            locale,
-            "Vault files",
-            "ملفات الخزنة",
-            "Kasa dosyaları",
-          )}
-        >
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{phrase(locale, "File", "الملف", "Dosya")}</th>
-                <th scope="col">
-                  {phrase(locale, "Category", "الفئة", "Kategori")}
-                </th>
-                <th scope="col">{phrase(locale, "Size", "الحجم", "Boyut")}</th>
-                <th scope="col">
-                  {phrase(locale, "Review", "المراجعة", "İnceleme")}
-                </th>
-                <th scope="col">{phrase(locale, "Scan", "الفحص", "Tarama")}</th>
-                <th scope="col">
-                  {phrase(locale, "Updated", "آخر تحديث", "Güncellendi")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="admin-form">
+          {view === "grid" ? (
+            <ul className="admin-field-grid admin-record-cards">
               {list.records.map((row) => (
-                <tr key={row.id}>
-                  <th scope="row">
+                <li className="admin-card" key={row.id}>
+                  {["image/png", "image/jpeg", "image/webp"].includes(
+                    row.mimeType,
+                  ) && <VaultThumbnail locale={locale} id={row.id} />}
+                  <h2>
                     <a className="ui-link" href={`${root}/${row.id}`}>
                       <bdi>{row.filename || row.id.slice(0, 8)}</bdi>
                     </a>
-                    <small>{row.mimeType}</small>
-                  </th>
-                  <td>{vaultLabel(locale, vaultKinds, row.kind)}</td>
-                  <td>{formatBytes(locale, row.byteSize)}</td>
-                  <td>
-                    {vaultLabel(locale, vaultValidation, row.validationState)}
-                    <small>
-                      {vaultLabel(locale, vaultStatuses, row.status)}
-                    </small>
-                  </td>
-                  <td>{vaultLabel(locale, vaultScan, row.scanState)}</td>
-                  <td>
-                    <time dateTime={row.updatedAt}>
-                      {formatDate(locale, row.updatedAt)}
-                    </time>
-                  </td>
-                </tr>
+                  </h2>
+                  <p>
+                    {vaultLabel(locale, vaultKinds, row.kind)} ·{" "}
+                    {formatBytes(locale, row.byteSize)}
+                  </p>
+                  <p className="admin-note">
+                    {vaultLabel(locale, vaultValidation, row.validationState)} ·{" "}
+                    {vaultLabel(locale, vaultStatuses, row.status)} ·{" "}
+                    {vaultLabel(locale, vaultScan, row.scanState)}
+                  </p>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          ) : (
+            <div
+              className="admin-card admin-table vault-table"
+              tabIndex={0}
+              role="region"
+              aria-label={phrase(
+                locale,
+                "Vault files",
+                "ملفات الخزنة",
+                "Kasa dosyaları",
+              )}
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      {phrase(locale, "File", "الملف", "Dosya")}
+                    </th>
+                    <th scope="col">
+                      {phrase(locale, "Category", "الفئة", "Kategori")}
+                    </th>
+                    <th scope="col">
+                      {phrase(locale, "Size", "الحجم", "Boyut")}
+                    </th>
+                    <th scope="col">
+                      {phrase(locale, "Review", "المراجعة", "İnceleme")}
+                    </th>
+                    <th scope="col">
+                      {phrase(locale, "Scan", "الفحص", "Tarama")}
+                    </th>
+                    <th scope="col">
+                      {phrase(locale, "Updated", "آخر تحديث", "Güncellendi")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.records.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row">
+                        <a className="ui-link" href={`${root}/${row.id}`}>
+                          <bdi>{row.filename || row.id.slice(0, 8)}</bdi>
+                        </a>
+                        <small>{row.mimeType}</small>
+                      </th>
+                      <td>{vaultLabel(locale, vaultKinds, row.kind)}</td>
+                      <td>{formatBytes(locale, row.byteSize)}</td>
+                      <td>
+                        {vaultLabel(
+                          locale,
+                          vaultValidation,
+                          row.validationState,
+                        )}
+                        <small>
+                          {vaultLabel(locale, vaultStatuses, row.status)}
+                        </small>
+                      </td>
+                      <td>{vaultLabel(locale, vaultScan, row.scanState)}</td>
+                      <td>
+                        <time dateTime={row.updatedAt}>
+                          {formatDate(locale, row.updatedAt)}
+                        </time>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           <nav
             className="admin-inline"
             aria-label={phrase(locale, "Pages", "الصفحات", "Sayfalar")}
