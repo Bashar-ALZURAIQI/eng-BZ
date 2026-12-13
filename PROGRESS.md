@@ -2,6 +2,8 @@
 
 ## Phase 10.1 — Admin workspace correction
 
+- B3 Content Studio and Organizations Directory shipped in `cf31725`. Both reuse the existing editorial and organization actions, authorization and privacy rules. Native authenticated Chromium passed 54 locale, theme and sidebar combinations, tablet and mobile checks, two creation flows, organization editing, filtering, pagination and anonymous denial. Three scoped axe scans passed. Type checking, lint, production build, 95 unit tests and 36 browser tests passed. One optional capture test was skipped. The listing payload lacks thumbnails and per-record translation or review status. The content page displays the existing site-wide readiness counts. Individual owner acceptance remains open.
+
 - Reconciled all 456 source descriptions across 17 approved groups. Validated the 122 new AUD and SYS rows against the owner-supplied text and confirmed all 334 preexisting rows were unchanged. Implementation and owner acceptance remain in progress.
 
 - Started from canonical `18db7e5`. Recorded the 17 approved groups and opened source reconciliation for unavailable individual descriptions. Initial work addresses the independent scroll regions, modal navigation and compact shared field sizing. [Requirements](docs/PHASE_10_1_REQUIREMENTS.md) · [Acceptance](docs/PHASE_10_1_ACCEPTANCE.md)
