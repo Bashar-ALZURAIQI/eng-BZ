@@ -4,6 +4,8 @@ Sanitized coordination record for the eng.BZ repository. It contains no secrets,
 
 ## Current handoff
 
+- Codex resumed from clean canonical 32ef6c2 and confirmed its successful Quality run. The owner supplied the remaining 122 Arabic descriptions in this conversation. All 456 IDs are reconciled, the 334 existing rows were preserved byte-for-byte during import, and each new row still requires implementation assessment. VLT-22 remains open.
+
 - The isolated native stack has migration 71 for paginated owner security activity. Native Chromium verified the filter and both pages with synthetic events. The original and corrective preview processes use separate cookie namespaces, verified in both directions. The original review account and fixtures remain available. Finish individually unverified requirements and keep VLT-22 open. Hosted migration parity still requires the authorized identity gate and a scoped review of published forward migrations.
 
 - Codex continued from confirmed canonical c34b34a and recovered 206eb11 and 1bb5a6e. The native ledger matches all 70 forward migration files with zero pending. Sensitive verification controls now open on demand inside the workspace. Six digital-card layouts passed private save and render checks. Vault batch retry passed with per-file identity and cleanup. Both local previews are available and separate. Hosted verification and hosted writes were outside this increment. Continue open items in the Arabic register, including the original VLT-22 reproduction, backup and recovery, and the remaining interaction and privacy matrix.

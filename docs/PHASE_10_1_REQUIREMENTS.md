@@ -1,8 +1,8 @@
 # Phase 10.1 requirements inventory
 
-The owner supplied 334 original descriptions across 15 groups on 13 December 2026. Their [Arabic traceability register](PHASE_10_1_OWNER_TRACEABILITY_AR.md) preserves IDs, wording and provided priorities. Only the 122 original Activity and System descriptions are still pending source reconciliation. The workspace requirements below remain outside the 456-item count.
+The owner supplied all 456 original descriptions across 17 groups. The [Arabic traceability register](PHASE_10_1_OWNER_TRACEABILITY_AR.md) preserves IDs, wording and supplied priorities. The last 122 descriptions came from the approved Activity and System review lists. Their implementation evidence and owner acceptance require separate assessment. The workspace requirements below remain outside the 456-item count.
 
-| Reserved range  | Area                 | Count |
+| Approved range  | Area                 | Count |
 | --------------- | -------------------- | ----: |
 | SEC-01–SEC-09   | Security and account |     9 |
 | DASH-01–DASH-18 | Dashboard            |    18 |
