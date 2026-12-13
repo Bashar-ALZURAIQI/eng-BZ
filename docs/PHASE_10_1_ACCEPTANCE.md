@@ -99,3 +99,11 @@ TypeScript, ESLint, formatting, production build, 95 unit tests, admin SQL repla
 Saved CV thumbnails, unsaved A4 preview, numbered preview pages, per-CV styling, per-section record ordering, version comparison, custom filenames and automated layout or ATS diagnostics remain open. The approved snapshots and existing export and access rules stay in use. Owner acceptance is pending.
 
 The CV follow-up adds localized template purposes, a saved-draft preview link in both library views, an approved downloads link in the editor toolbar, and an approval prompt for drafts with no approved version.
+
+## B3 Engineering Digital Card Studio
+
+Native Chromium on the isolated corrective preview used a disposable AAL2 owner and the preserved fictional review profile. It saved and rendered all six templates, retained manual Arabic, English and Turkish text when switching panels, changed field visibility, and exercised arrow and drag ordering. It checked both scroll positions in split view and measured the save toolbar above the panes. It decoded the approved photograph, saved a revision with the photograph hidden, and saved another with the photograph shown. Unauthenticated navigation to a protected revision redirected to sign-in.
+
+The test published a synthetic revision through the confirmation dialog. For each language, it matched the QR SVG response to the published URL and checked the vCard body. It downloaded a 720 × 720 PNG QR and checked its file signature and dimensions. Withdrawal removed public downloads. The test removed only its own card revisions, audit rows and disposable owner. It exercised 27 combinations of locale, theme and sidebar plus three scoped mobile axe scans. Local captures cover templates, split workspace, preview, sharing, publication review and Arabic mobile.
+
+TypeScript, ESLint, formatting, production build, 95 unit tests, isolated admin SQL replay and Git security scans passed. The full Chromium suite passed 36 tests with one optional recording skipped. The studio uses the protected saved-revision renderer, the published portrait source and the existing public endpoints. Full-card PNG and PDF, arbitrary card typography or colors, and card-specific portrait selection or cropping remain outside the supported export and presentation controls. Owner acceptance is pending.
