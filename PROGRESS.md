@@ -2,6 +2,8 @@
 
 ## Phase 10.1 — Admin workspace correction
 
+- B3 CV Studio Pro is implemented in `15299bd`. The CV library offers cards and a table, the creation wizard has five stages and six template previews, and the editor offers split scrolling and a separate save toolbar. Native authenticated tests exercised real PDF and editable DOCX delivery with anonymous denial, draft and version operations, desktop combinations and Arabic mobile accessibility. Owner acceptance and individual CV gaps remain open.
+
 - B3 Portfolio Studio and Content Readiness Center shipped in `030333f` with a protected portfolio preview. Native authenticated Chromium covered audience state, bulk actions, ordering, preview and readiness. SQL replay retained the existing eligibility, publication and privacy rules. Owner acceptance and per-item limits are tracked under PF-01–PF-40.
 
 - The B3 Communication Hub in `0b10f78` introduces three inbox modes, a localized reply composer with preview and confirmation, and separate message, reply and follow-up sections. Isolated Chromium verified pagination, independent inbox scrolling, private notes, confirmed retry, synthetic delivery and responsive accessibility. Owner acceptance and the remaining CON gaps are recorded in the Arabic register.
