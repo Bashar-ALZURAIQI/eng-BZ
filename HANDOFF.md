@@ -319,3 +319,4 @@ None at handoff time.
 ### Next action at Phase 01 closure
 
 Request owner visual review of the published Phase 01 preview. Do not begin Phase 02 without explicit owner authorization.
+Phase 10.1 recovery reproduced and verified VLT-22 on the preserved fixture and applied the published corrective migration to the isolated native stack. Hosted verification and owner acceptance remain open.

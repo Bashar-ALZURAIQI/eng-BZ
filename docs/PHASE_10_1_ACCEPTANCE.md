@@ -1,5 +1,13 @@
 # Phase 10.1 acceptance
 
+The source register contains 456 unique approved IDs. An exact comparison verified the 122 added AUD and SYS descriptions and their blank priorities, and the import preserved all 334 earlier rows byte-for-byte. Technical evidence and owner acceptance are reviewed independently.
+
+The filtered audit page exports only its bounded metadata projection to CSV. Authenticated Chromium verified the filtered page download and anonymous rejection. Unit tests covered quoting, spreadsheet formula prefixes, projection exclusion, and Arabic and Turkish entity labels.
+
+The protected service diagnostics page read the actual database maintenance result and private storage budget inventory. It distinguishes recorded GitHub fetch evidence and email configuration from current external connectivity. Authenticated Chromium verified the database and inventory panels and anonymous redirect. External email delivery, fresh GitHub connectivity and scheduler health require separate evidence.
+
+The preserved review on port 3015 reproduced VLT-22 at desktop and phone widths. The original image returned HTTP 200. Its inline WebP URL used the computed ID and returned HTTP 404, while the actual linked rendition returned private HTTP 200 with image/webp and Chromium decoded it. An anonymous request to the actual rendition returned HTTP 403. The fixture data was preserved.
+
 - Desktop at 1024, 1280, 1440 and 1920 pixels. Scroll each region independently. Check the header, scroll chaining, viewport resize and focus visibility.
 - Mobile at 360, 390 and 768 pixels. Open and dismiss the drawer with the keyboard, check focus return and ensure background scrolling is locked.
 - Exercise English, Arabic and Turkish in both themes. Check menu filtering, current location, drawer destinations and unintended horizontal overflow.
@@ -62,3 +70,4 @@ Native Chromium selected two PNGs, interrupted one request and verified that the
 ## GitHub review queue
 
 Native Chromium searched synthetic repository rows, sorted them by name, navigated the pending and fetch-issue views, and verified the approved account link and empty-results feedback. This evidence covers the fetched review queue. Account-wide browsing remains open.
+The forward migration now resolves the registered rendition ID. Chromium decoded the same preserved inline image on port 3015 at both tested widths after migration, with anonymous access still denied.

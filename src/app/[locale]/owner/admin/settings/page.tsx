@@ -133,6 +133,13 @@ export default async function SettingsPage({ params }: OwnerPageProps) {
             "Sistem denetim merkezi",
           )}
         </h1>
+        <a className="ui-link" href={adminHref(locale, "settings/diagnostics")}>
+          {t(
+            "Run service diagnostics",
+            "تشغيل تشخيص الخدمات",
+            "Hizmet tanılamasını çalıştır",
+          )}
+        </a>
       </header>
       <nav
         className="admin-overview-panels"
