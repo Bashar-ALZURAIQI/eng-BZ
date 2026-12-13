@@ -78,6 +78,14 @@ export async function exerciseAdminWorkspace(page, origin) {
       await expect(trigger).toBeFocused();
     }
     await exerciseStudioScrolling(page, origin);
+    await page.setViewportSize({ width: 390, height: 740 });
+    await page.goto(`${origin}/en/owner/admin/cv?layout=table`);
+    const cvMain = page.locator(".admin-main");
+    await expect(cvMain).toBeVisible();
+    assert.ok(
+      await cvMain.evaluate((main) => main.scrollWidth <= main.clientWidth),
+      "The CV table must not widen the mobile workspace",
+    );
     console.log(
       "Authenticated admin workspace verified all seven viewport widths, independent scroll, modal navigation and RTL/LTR.",
     );

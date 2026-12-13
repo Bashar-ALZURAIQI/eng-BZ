@@ -1,5 +1,6 @@
 .editorial-studio {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.7rem;
   min-inline-size: 0;
   color: var(--b3-ink);
@@ -39,6 +40,7 @@
 .studio-state,
 .studio-metrics > div,
 .studio-dialog {
+  min-inline-size: 0;
   padding: 0.7rem;
   border: 1px solid var(--b3-line);
   border-radius: 0.85rem;
