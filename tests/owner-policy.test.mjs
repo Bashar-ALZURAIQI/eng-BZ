@@ -42,6 +42,27 @@ test("owner runtime only accepts the enabled verified project and exact HTTPS or
     ENG_BZ_LOCAL_SUPABASE_ANON_KEY: publicKey,
   };
   assert.equal(readOwnerEnvironment(local)?.secure, false);
+  const isolated = { ...local, ENG_BZ_AUTH_ISOLATE_LOCAL_COOKIE: "true" };
+  const first = readOwnerEnvironment(isolated)?.cookieName;
+  const second = readOwnerEnvironment({
+    ...isolated,
+    ENG_BZ_AUTH_ORIGIN: "http://127.0.0.1:3016",
+  })?.cookieName;
+  assert.equal(first, "eng-bz-owner-auth-local-3000");
+  assert.equal(second, "eng-bz-owner-auth-local-3016");
+  assert.equal(
+    hasOwnerCookie([{ name: "eng-bz-owner-auth.0" }], second),
+    false,
+  );
+  assert.equal(hasOwnerCookie([{ name: first + ".0" }], second), false);
+  assert.equal(hasOwnerCookie([{ name: second + ".0" }], second), true);
+  assert.equal(
+    readOwnerEnvironment({
+      ...configured,
+      ENG_BZ_AUTH_ISOLATE_LOCAL_COOKIE: "true",
+    })?.cookieName,
+    "eng-bz-owner-auth",
+  );
   for (const url of [
     "http://0.0.0.0:54321",
     "http://127.0.0.1:70000",

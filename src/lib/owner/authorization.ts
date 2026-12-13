@@ -18,7 +18,7 @@ async function openOwnerClient(writable: boolean) {
     return null;
   const cookieStore = await cookies();
   const status =
-    hasOwnerCookie(cookieStore.getAll()) ||
+    hasOwnerCookie(cookieStore.getAll(), environment.cookieName) ||
     requestHeaders.get("x-eng-bz-owner-session") === "1";
   const client = createOwnerClient(environment, {
     getAll: () => cookieStore.getAll(),

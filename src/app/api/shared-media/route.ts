@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     let sessionJwt = request.headers
       .get("authorization")
       ?.match(/^Bearer ([\w.-]{20,8192})$/i)?.[1];
-    if (!sessionJwt && hasOwnerCookie(store.getAll())) {
+    if (!sessionJwt && hasOwnerCookie(store.getAll(), environment.cookieName)) {
       const auth = createOwnerClient(environment, {
         getAll: () => store.getAll(),
       });

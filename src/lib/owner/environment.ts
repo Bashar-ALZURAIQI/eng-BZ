@@ -2,12 +2,14 @@ import {
   readSupabaseEnvironment,
   supabasePublicKey,
 } from "../supabase/environment.ts";
+import { ownerCookie } from "./policy.ts";
 
 export type OwnerEnvironment = {
   readonly url: string;
   readonly anonKey: string;
   readonly origin: string;
   readonly secure: boolean;
+  readonly cookieName: string;
 };
 
 export function readOwnerEnvironment(
@@ -27,6 +29,8 @@ export function readOwnerEnvironment(
     if (origin.protocol !== "http:" || origin.hostname !== "127.0.0.1") {
       return null;
     }
+    const isolatedCookie = source.ENG_BZ_AUTH_ISOLATE_LOCAL_COOKIE === "true";
+    if (isolatedCookie && !origin.port) return null;
     const endpoint = source.ENG_BZ_LOCAL_SUPABASE_URL ?? "";
     let url: URL;
     try {
@@ -50,6 +54,9 @@ export function readOwnerEnvironment(
           anonKey: localKey.data,
           origin: origin.origin,
           secure: false,
+          cookieName: isolatedCookie
+            ? `${ownerCookie}-local-${origin.port}`
+            : ownerCookie,
         }
       : null;
   }
@@ -63,6 +70,11 @@ export function readOwnerEnvironment(
   }
   const hosted = readSupabaseEnvironment(source);
   return hosted.configured
-    ? { ...hosted.environment, origin: origin.origin, secure: true }
+    ? {
+        ...hosted.environment,
+        origin: origin.origin,
+        secure: true,
+        cookieName: ownerCookie,
+      }
     : null;
 }

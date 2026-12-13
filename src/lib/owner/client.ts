@@ -3,7 +3,6 @@ import "server-only";
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import type { Database } from "../supabase/database.types";
 import type { OwnerEnvironment } from "./environment";
-import { ownerCookie } from "./policy";
 
 export function createOwnerClient(
   environment: OwnerEnvironment,
@@ -12,7 +11,7 @@ export function createOwnerClient(
   return createServerClient<Database>(environment.url, environment.anonKey, {
     cookies: { ...store, encode: "tokens-only" },
     cookieOptions: {
-      name: ownerCookie,
+      name: environment.cookieName,
       httpOnly: true,
       secure: environment.secure,
       sameSite: "lax",

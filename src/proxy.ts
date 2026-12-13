@@ -70,7 +70,10 @@ export async function proxy(request: NextRequest) {
   ].join("; ");
 
   const initialCookies = request.cookies.getAll();
-  const hadCookie = hasOwnerCookie(initialCookies);
+  const environment = readOwnerEnvironment();
+  const hadCookie = environment
+    ? hasOwnerCookie(initialCookies, environment.cookieName)
+    : false;
   const respond = () => {
     const forwarded = new Headers(request.headers);
     forwarded.set("Content-Security-Policy", policy);
@@ -84,7 +87,6 @@ export async function proxy(request: NextRequest) {
   };
 
   let response = respond();
-  const environment = readOwnerEnvironment();
   if (environment && hadCookie) {
     const client = createOwnerClient(environment, {
       getAll: () => request.cookies.getAll(),

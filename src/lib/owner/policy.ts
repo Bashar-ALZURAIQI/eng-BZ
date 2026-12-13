@@ -22,9 +22,12 @@ export function trustedMutation(headers: Headers, origin: string) {
   return headers.get("origin") === origin && (!site || site === "same-origin");
 }
 
-export function hasOwnerCookie(cookies: { name: string }[]) {
+export function hasOwnerCookie(
+  cookies: { name: string }[],
+  cookieName = ownerCookie,
+) {
   return cookies.some(
-    ({ name }) => name === ownerCookie || name.startsWith(`${ownerCookie}.`),
+    ({ name }) => name === cookieName || name.startsWith(`${cookieName}.`),
   );
 }
 
