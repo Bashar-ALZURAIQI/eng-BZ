@@ -34,7 +34,7 @@ function unavailable(stage: string) {
   return status(503);
 }
 
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
   const access = await readOwnerAccess();
   if (access.status !== "aal2") return status(403);
   const input = ids.safeParse(await params);
@@ -63,11 +63,12 @@ export async function GET(_request: Request, { params }: Context) {
     pdf.version !== latest.data.version
   )
     return status(404);
+  const print = new URL(request.url).searchParams.get("output") === "print";
   return new Response(stored.data, {
     headers: {
       ...vaultDeliveryHeaders,
       "Content-Type": mime,
-      "Content-Disposition": 'attachment; filename="cv.pdf"',
+      "Content-Disposition": `${print ? "inline" : "attachment"}; filename="cv.pdf"`,
     },
   });
 }
@@ -78,7 +79,10 @@ export async function POST(request: Request, { params }: Context) {
   const input = ids.safeParse(await params);
   if (!input.success) return status(404);
   const args = { p_profile: input.data.id, p_revision: input.data.version };
-  const location = new URL(request.url).pathname;
+  const output = new URL(request.url);
+  const location =
+    output.pathname +
+    (output.searchParams.get("output") === "print" ? "?output=print" : "");
   const ready = () =>
     new Response(null, {
       status: 303,

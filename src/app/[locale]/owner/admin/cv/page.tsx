@@ -706,7 +706,31 @@ export default async function CvStudio({
                     <button type="submit">
                       {t("Download PDF", "تنزيل PDF", "PDF indir")}
                     </button>
+                    <button
+                      type="submit"
+                      formTarget="_blank"
+                      formAction={`/api/owner/cv/${profile.id}/${version.id}?output=print`}
+                    >
+                      {t(
+                        "Open PDF for printing",
+                        "فتح PDF للطباعة",
+                        "PDF'yi yazdırmak için aç",
+                      )}
+                    </button>
                   </form>
+                )}
+                {profile.status !== "archived" && (
+                  <a
+                    className="ui-link"
+                    href={`/api/owner/cv/${profile.id}/${version.id}/docx`}
+                    download
+                  >
+                    {t(
+                      "Download Word (.docx)",
+                      "تنزيل Word (.docx)",
+                      "Word (.docx) indir",
+                    )}
+                  </a>
                 )}
                 {profile.status !== "archived" &&
                   [

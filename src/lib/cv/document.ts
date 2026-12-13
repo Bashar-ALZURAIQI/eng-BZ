@@ -124,6 +124,36 @@ function embeddedFonts() {
   return fontCss;
 }
 
+export function cvContentSections(data: CvDocument) {
+  const language = ["en", "ar", "tr"].indexOf(data.locale);
+  const priority = data.sections?.length
+    ? data.sections.filter(({ visible }) => visible).map(({ key }) => key)
+    : [
+        ...new Set([
+          ...orders[data.template],
+          ...data.records.map(({ kind }) => kind),
+        ]),
+      ];
+  return priority.flatMap((kind) => {
+    const rows = data.records.filter((item) => item.kind === kind);
+    const label = sectionNames[kind]?.[language];
+    return label && rows.length
+      ? [
+          {
+            kind,
+            label,
+            rows: rows.map((item) => ({
+              title: item.title,
+              description:
+                (item.id && data.config.descriptions?.[item.id]) ||
+                item.summary,
+            })),
+          },
+        ]
+      : [];
+  });
+}
+
 export async function renderCvHtml(data: CvDocument) {
   const text = (value: string) => {
     if (data.locale !== "ar") return escape(value);
@@ -134,28 +164,16 @@ export async function renderCvHtml(data: CvDocument) {
     );
   };
   const language = ["en", "ar", "tr"].indexOf(data.locale);
-  const priority = data.sections?.length
-    ? data.sections.filter(({ visible }) => visible).map(({ key }) => key)
-    : [
-        ...new Set([
-          ...orders[data.template],
-          ...data.records.map(({ kind }) => kind),
-        ]),
-      ];
-  const group = priority
-    .flatMap((kind) => {
-      const rows = data.records.filter((item) => item.kind === kind);
-      const label = sectionNames[kind]?.[language];
-      if (!label || !rows.length) return [];
-      return [
+  const group = cvContentSections(data)
+    .map(
+      ({ kind, label, rows }) =>
         `<section class="${escape(kind)}"><h2>${escape(label)}</h2>${rows
           .map(
             (item) =>
-              `<article><h3>${text(item.title)}</h3><p>${text((item.id && data.config.descriptions?.[item.id]) || item.summary)}</p></article>`,
+              `<article><h3>${text(item.title)}</h3><p>${text(item.description)}</p></article>`,
           )
           .join("")}</section>`,
-      ];
-    })
+    )
     .join("");
   const links = [
     ...(data.config.links ?? []),

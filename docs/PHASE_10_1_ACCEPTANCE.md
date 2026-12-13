@@ -10,3 +10,7 @@ Authenticated Chromium verified the workspace shell at all seven listed widths i
 ## Native functional evidence
 
 The local owner fixture verified dashboard Storage, inbox and GitHub panels, content table and cards, and Turkish slug suggestion. Uploading a PNG from Portrait Studio used the authenticated Vault endpoint, then owner review created a private WebP whose image decoded in Chromium. An anonymous derivative request returned 403. The preserved synthetic WebP also returned 200. The specific failed preview from the manual review remains open because it was not reproduced with either fixture.
+
+## CV export evidence
+
+The DOCX endpoint requires a live AAL2 owner session and an approved version of a non-archived profile. It generates an editable Office document on demand without registering it as a public or shared asset. Chromium downloaded and unpacked the approved synthetic CV, checked the filename and MIME, and confirmed anonymous access returned 403. Package tests inspect all six templates in English, Arabic and Turkish, including RTL runs and excluded sections. PDF print uses the same private attested PDF with inline delivery. A full design and print-device review remains open.

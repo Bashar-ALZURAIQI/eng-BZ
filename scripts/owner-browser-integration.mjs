@@ -7,6 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { strFromU8, unzipSync } from "fflate";
 import { ownerCopy } from "../src/lib/owner/copy.ts";
 import { themeStorageKey } from "../src/lib/theme.ts";
 import { syntheticTotp } from "./synthetic-totp.mjs";
@@ -485,6 +486,22 @@ try {
           /^\/api\/owner\/cv\/[a-f0-9-]+\/[a-f0-9-]+$/,
         );
         const pdfUrl = new URL(pdfPath, browserOrigin).href;
+        const word = await page.request.get(`${pdfUrl}/docx`);
+        assert.equal(word.status(), 200);
+        assert.equal(
+          word.headers()["content-type"],
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        );
+        assert.match(
+          word.headers()["content-disposition"],
+          /attachment; filename="cv-tr-[a-z]+\.docx"/,
+        );
+        const wordFiles = unzipSync(await word.body());
+        assert.match(
+          strFromU8(wordFiles["word/document.xml"]),
+          /Kurgusal proje/,
+        );
+        assert.equal((await fetch(`${pdfUrl}/docx`)).status, 403);
         assert.equal((await page.request.get(pdfUrl)).status(), 404);
         const rejected = await page.request.post(pdfUrl, { maxRedirects: 0 });
         assert.equal(rejected.status(), 403);
@@ -505,6 +522,9 @@ try {
         const bytes = await saved.body();
         assert.equal(bytes.subarray(0, 5).toString(), "%PDF-");
         assert.deepEqual(await (await page.request.get(pdfUrl)).body(), bytes);
+        const print = await page.request.get(`${pdfUrl}?output=print`);
+        assert.match(print.headers()["content-disposition"], /^inline;/);
+        assert.deepEqual(await print.body(), bytes);
         assert.equal(
           sql(
             `select count(*) from app.media_asset where created_by='${adminOwnerId}' and kind='cv_export';`,
