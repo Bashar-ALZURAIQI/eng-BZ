@@ -2,6 +2,8 @@
 
 ## Phase 10.1 — Admin workspace correction
 
+- The B3 Communication Hub in `0b10f78` introduces three inbox modes, a localized reply composer with preview and confirmation, and separate message, reply and follow-up sections. Isolated Chromium verified pagination, independent inbox scrolling, private notes, confirmed retry, synthetic delivery and responsive accessibility. Owner acceptance and the remaining CON gaps are recorded in the Arabic register.
+
 - B3 GitHub Hub in `4be0093` adds a compact public-evidence queue, card/table layouts, a protected five-tab review workspace, a text-only README formatter and synchronization presets. Native Chromium covered import, both review decisions, project linking and private draft creation, synchronization and authorization. Owner acceptance and the integration gaps in the Arabic register remain open.
 
 - The B3 SEO Studio in `2aaf091` offers four workspace modes, independent split scrolling, multilingual editing, save feedback and keyboard shortcut, draft search and social previews, and field-level version comparison. Authenticated native Chromium verified 27 combinations plus responsive behavior and three scoped axe scans. SQL replay verified SEO publication and restoration. Owner acceptance and live canonical and alternate URL verification remain open.

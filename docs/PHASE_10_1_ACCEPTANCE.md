@@ -25,6 +25,8 @@ The DOCX endpoint requires a live AAL2 owner session and an approved version of 
 
 ## Contact workflow evidence
 
+Native Chromium verified the B3 workspace in `0b10f78` using a synthetic transport on a separate local port. It tested split, inbox-only and reading modes, inbox scrolling without moving the message, search, category and status filtering, and pagination over disposable messages. It saved priority, a follow-up date and a private note. It also verified an Arabic template, draft retention across message sections, in-flow composer controls, preview without delivery, confirmed send, failure, confirmed retry, delivery, archive, spam and restoration. Anonymous access was rejected. The run checked 27 desktop combinations and the 390-pixel layout, with three scoped axe scans. Test data was removed. Four visual captures remain local. The summary cards count only the current page, and reply drafts are retained only while the current message workspace stays mounted.
+
 Native Chromium verified the inbox folders and detail layout, owner-only priority and follow-up metadata, an internal note, reply template insertion, and reversible spam classification. Database replay verified the AAL1 denial, revision mismatch, omission of notes from the list and restoration of the replied state. Native migration 67 was applied after an exact local dry-run. The personal hosted ledger was not changed during this increment.
 
 ## Vault, Card Studio and CV gallery evidence
