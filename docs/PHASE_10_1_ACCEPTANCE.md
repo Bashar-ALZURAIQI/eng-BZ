@@ -1,5 +1,9 @@
 # Phase 10.1 acceptance
 
+## B3 Portfolio Studio and Content Readiness Center
+
+Native authenticated Chromium exercised both audience tabs, three responsive preview widths, bulk selection, star controls, numeric ordering and a browser drag event sequence that changed the selected position, retained in-page edits and the two record layouts. It measured toolbar and editor separation, checked 27 desktop locale, theme and sidebar combinations, and ran three scoped axe scans at phone width. It saved a private draft, verified anonymous preview denial, switched the preview to Arabic and cancelled publication in the confirmation dialog. Readiness displayed the three language states and source editor link. The exercise left the live portfolio pointers unchanged and removed its disposable data. The isolated admin SQL replay separately verified portfolio eligibility and audience activation. Actual PDF download, pointer-driven drag interaction and execution of restoration in the browser remain open. The five local captures stay outside Git.
+
 The source register contains 456 unique approved IDs. An exact comparison verified the 122 added AUD and SYS descriptions and their blank priorities, and the import preserved all 334 earlier rows byte-for-byte. Technical evidence and owner acceptance are reviewed independently.
 
 The filtered audit page exports only its bounded metadata projection to CSV. Authenticated Chromium verified the filtered page download and anonymous rejection. Unit tests covered quoting, spreadsheet formula prefixes, projection exclusion, and Arabic and Turkish entity labels.

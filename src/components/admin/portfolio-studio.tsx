@@ -169,7 +169,6 @@ function AudienceEditor({
   const [view, setView] = useState<"table" | "cards">("table");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [dragged, setDragged] = useState<string | null>(null);
   const visible = rows.filter(
     (row) =>
       (!kind || row.kind === kind) &&
@@ -332,18 +331,23 @@ function AudienceEditor({
     draggable: included.includes(row.item_id),
     onDragStart: (event: React.DragEvent) => {
       event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", row.item_id);
-      setDragged(row.item_id);
+      event.dataTransfer.setData("application/x-eng-bz-portfolio", row.item_id);
     },
-    onDragEnd: () => setDragged(null),
     onDragOver: (event: React.DragEvent) => {
-      if (dragged && included.includes(row.item_id)) event.preventDefault();
+      if (
+        event.dataTransfer.types.includes("application/x-eng-bz-portfolio") &&
+        included.includes(row.item_id)
+      )
+        event.preventDefault();
     },
     onDrop: (event: React.DragEvent) => {
+      const dragged = event.dataTransfer.getData(
+        "application/x-eng-bz-portfolio",
+      );
+      if (!included.includes(dragged) || !included.includes(row.item_id))
+        return;
       event.preventDefault();
-      if (dragged && included.includes(row.item_id) && dragged !== row.item_id)
-        move(dragged, included.indexOf(row.item_id));
-      setDragged(null);
+      if (dragged !== row.item_id) move(dragged, included.indexOf(row.item_id));
     },
   });
   const date = new Intl.DateTimeFormat(locale, {
