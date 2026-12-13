@@ -20,6 +20,7 @@ export function CvWorkspaceForm({
   steps,
   preview,
   startPreview,
+  exportsLink,
 }: {
   locale: Locale;
   action: AdminAction;
@@ -28,6 +29,7 @@ export function CvWorkspaceForm({
   steps: ReactNode[];
   preview: ReactNode;
   startPreview: boolean;
+  exportsLink?: string;
 }) {
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState(startPreview ? "preview" : "editor");
@@ -145,6 +147,11 @@ export function CvWorkspaceForm({
         >
           {pending ? t("Saving…", "جارٍ الحفظ…", "Kaydediliyor…") : saveLabel}
         </button>
+        {exportsLink && (
+          <a className="ui-button ui-button--outline" href={exportsLink}>
+            {t("Approved downloads", "التنزيلات المعتمدة", "Onaylı indirmeler")}
+          </a>
+        )}
         <span role="status">
           {pending
             ? t("Saving…", "جارٍ الحفظ…", "Kaydediliyor…")

@@ -97,3 +97,5 @@ Implementation `15299bd` changes the CV page and stylesheet, CV workspace form, 
 TypeScript, ESLint, formatting, production build, 95 unit tests, admin SQL replay, public repository scans and npm audit passed. The Chromium regression run passed 29 cases before a dev-server interruption. All seven affected cases passed in focused reruns. One optional recording test was skipped. The local PDF route initially reported that rendering was unavailable. Restarting the corrective preview with the existing isolated Chromium cache resolved it. Disposable owner, CV, export and Storage fixtures were removed.
 
 Saved CV thumbnails, unsaved A4 preview, numbered preview pages, per-CV styling, per-section record ordering, version comparison, custom filenames and automated layout or ATS diagnostics remain open. The approved snapshots and existing export and access rules stay in use. Owner acceptance is pending.
+
+The CV follow-up adds localized template purposes, a saved-draft preview link in both library views, an approved downloads link in the editor toolbar, and an approval prompt for drafts with no approved version.

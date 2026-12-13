@@ -78,6 +78,39 @@ const templates = [
   ["compact", "Scholarship Application", "طلب منحة", "Burs Başvurusu"],
 ] as const;
 
+const templatePurposes = {
+  technical: [
+    "Emphasizes engineering experience and project evidence.",
+    "يبرز الخبرة الهندسية وأدلة المشاريع.",
+    "Mühendislik deneyimini ve proje kanıtlarını öne çıkarır.",
+  ],
+  ats: [
+    "Uses a simple reading order for recruiting systems.",
+    "يستخدم ترتيب قراءة بسيطًا لأنظمة التوظيف.",
+    "İşe alım sistemleri için yalın bir okuma sırası kullanır.",
+  ],
+  academic: [
+    "Highlights education, research and publications.",
+    "يبرز التعليم والأبحاث والمنشورات.",
+    "Eğitimi, araştırmayı ve yayınları vurgular.",
+  ],
+  signature: [
+    "Leads with professional experience and leadership.",
+    "يقدّم الخبرة المهنية والقيادية.",
+    "Mesleki deneyimi ve liderliği öne alır.",
+  ],
+  editorial: [
+    "Balances a professional summary with selected work.",
+    "يوازن بين الملخص المهني والأعمال المختارة.",
+    "Mesleki özeti ve seçilen çalışmaları dengeler.",
+  ],
+  compact: [
+    "Focuses on education and qualifications for scholarships.",
+    "يركز على التعليم والمؤهلات لطلبات المنح.",
+    "Burs başvurularında eğitime ve yeterliliklere odaklanır.",
+  ],
+} as const;
+
 export default async function CvStudio({
   params,
   searchParams,
@@ -231,6 +264,10 @@ export default async function CvStudio({
           templates.map(async ([key, en, ar, tr]) => ({
             key,
             title: t(en, ar, tr),
+            purpose: phrase(
+              locale,
+              ...(templatePurposes[key] as readonly [string, string, string]),
+            ),
             html: await renderCvHtml({
               locale,
               template: key,
@@ -462,10 +499,18 @@ export default async function CvStudio({
                           <bdi>{row.name}</bdi>
                         </th>
                         <td>{statuses[row.status]}</td>
-                        <td>
+                        <td className="cv-library-actions">
                           <a className="ui-link" href={root + "?id=" + row.id}>
                             {t("Open CV", "فتح السيرة", "Özgeçmişi aç")}
                           </a>
+                          {row.status !== "archived" && (
+                            <a
+                              className="ui-link"
+                              href={`${root}?id=${row.id}&preview=draft`}
+                            >
+                              {t("Preview", "معاينة", "Önizleme")}
+                            </a>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -509,6 +554,14 @@ export default async function CvStudio({
                           ? t("Open CV", "فتح السيرة", "Özgeçmişi aç")
                           : t("Edit", "تحرير", "Düzenle")}
                       </a>
+                      {row.status !== "archived" && (
+                        <a
+                          className="ui-link"
+                          href={`${root}?id=${row.id}&preview=draft`}
+                        >
+                          {t("Preview", "معاينة", "Önizleme")}
+                        </a>
+                      )}
                       {row.status === "published" && (
                         <a
                           className="ui-link"
@@ -535,7 +588,7 @@ export default async function CvStudio({
           )}
         >
           <ul className="admin-field-grid admin-template-gallery">
-            {gallery.map(({ key, title, html }) => (
+            {gallery.map(({ key, title, purpose, html }) => (
               <li className="admin-card" key={key}>
                 <div className="admin-template-sheet" aria-hidden="true">
                   <iframe
@@ -552,6 +605,7 @@ export default async function CvStudio({
                 >
                   {title}
                 </a>
+                <p className="admin-note">{purpose}</p>
               </li>
             ))}
           </ul>
@@ -577,6 +631,11 @@ export default async function CvStudio({
             action={action}
             existing={Boolean(profile)}
             startPreview={Boolean(query.preview)}
+            exportsLink={
+              selected.success && selected.data.versions.length
+                ? "#cv-exports"
+                : undefined
+            }
             identity={
               <>
                 {" "}
@@ -673,7 +732,7 @@ export default async function CvStudio({
                   <fieldset>
                     <legend>{t("Template", "القالب", "Şablon")}</legend>
                     <ul className="admin-field-grid admin-template-gallery cv-template-choices">
-                      {gallery.map(({ key, title, html }) => (
+                      {gallery.map(({ key, title, purpose, html }) => (
                         <li key={key}>
                           <div
                             className="admin-template-sheet"
@@ -696,6 +755,7 @@ export default async function CvStudio({
                             />
                             {title}
                           </label>
+                          <p className="admin-note">{purpose}</p>
                         </li>
                       ))}
                     </ul>
@@ -1012,6 +1072,16 @@ export default async function CvStudio({
               "İşlemler ve sürümler",
             )}
           </h2>
+          {profile.status === "draft" &&
+            selected.data.versions.length === 0 && (
+              <p className="admin-note">
+                {t(
+                  "Approve the saved draft to unlock private PDF and Word downloads.",
+                  "اعتمد المسودة المحفوظة لإتاحة التنزيل الخاص بصيغتي PDF وWord.",
+                  "Özel PDF ve Word indirmelerini açmak için kayıtlı taslağı onaylayın.",
+                )}
+              </p>
+            )}
           {profile.status !== "archived" && (
             <a
               className="ui-link"
