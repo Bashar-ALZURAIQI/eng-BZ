@@ -1,0 +1,142 @@
+.github-hub .hub-hero,
+.hub-account,
+.hub-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+}
+
+.github-hub .hub-hero {
+  justify-content: space-between;
+  padding: clamp(0.75rem, 2vw, 1.35rem);
+}
+
+.github-hub :is(h1, h2, p),
+.hub-facts,
+.hub-facts dd {
+  margin: 0;
+}
+
+.hub-account > p {
+  margin-inline-start: auto;
+  color: var(--b3-muted);
+}
+
+.hub-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.hub-section {
+  display: grid;
+  gap: 0.65rem;
+  min-inline-size: 0;
+}
+
+.hub-section .studio-categories,
+.hub-tabs {
+  margin: 0;
+}
+
+.hub-filters {
+  grid-template-columns: minmax(10rem, 1fr) minmax(9rem, 0.5fr) auto;
+}
+
+.hub-card h2 + .studio-actions {
+  margin-block-start: 0;
+}
+
+.hub-card-actions {
+  margin-block-start: auto;
+}
+
+.hub-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.45rem;
+  inline-size: 100%;
+}
+
+.hub-card .hub-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hub-facts dt,
+.hub-history time {
+  color: var(--b3-muted);
+  font-size: 0.82rem;
+}
+
+.hub-topics,
+.hub-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hub-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.hub-topics li {
+  padding: 0.12rem 0.4rem;
+  border: 1px solid var(--b3-line);
+  border-radius: 0.4rem;
+  color: var(--b3-muted);
+  font-size: 0.82rem;
+}
+
+.hub-history li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.8rem;
+  padding: 0.55rem 0;
+  border-block-end: 1px solid var(--b3-line);
+}
+
+.hub-readme {
+  padding: 0.8rem;
+  border: 1px solid var(--b3-line);
+  border-radius: 0.6rem;
+  background: var(--b3-panel);
+  overflow-wrap: anywhere;
+}
+
+.hub-readme pre {
+  overflow: auto;
+  padding: 0.6rem;
+  background: var(--b3-base);
+  border-radius: 0.4rem;
+}
+
+.hub-section .admin-form {
+  padding: 0.55rem 0;
+  border-block-start: 1px solid var(--b3-line);
+}
+
+.hub-section .hub-check {
+  display: flex;
+  align-items: center;
+}
+
+.github-hub .record-dialog {
+  inline-size: min(33rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  padding: 0.85rem;
+  border: 1px solid var(--b3-line);
+  border-radius: 0.65rem;
+  color: var(--b3-ink);
+  background: var(--b3-panel);
+}
+
+.github-hub .record-dialog::backdrop {
+  background: rgb(8 13 24 / 72%);
+}
+
+@media (max-width: 38rem) {
+  .hub-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -38,7 +38,9 @@ const service = createClient(api.origin, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const run = randomUUID();
-const browserOrigin = "http://127.0.0.1:3015";
+const browserPort = process.env.ENG_BZ_AUTH_TEST_PORT ?? "3015";
+assert.match(browserPort, /^30[0-9]{2}$/);
+const browserOrigin = `http://127.0.0.1:${browserPort}`;
 const adminMode = process.env.ENG_BZ_TEST_ADMIN === "true";
 const vaultMode = process.env.ENG_BZ_TEST_VAULT === "true";
 const cvMode = process.env.ENG_BZ_TEST_CV === "true";
@@ -174,7 +176,7 @@ try {
       "--hostname",
       "127.0.0.1",
       "--port",
-      "3015",
+      browserPort,
     ],
     {
       env: appEnvironment,
@@ -324,6 +326,7 @@ try {
       origin: browserOrigin,
       sql,
       schedulerToken,
+      screenshot,
     });
     adminDiagnostic = false;
     await page.goto(`${browserOrigin}/ar/owner/security`);
