@@ -62,14 +62,12 @@ export function AdminForm({
   children,
   submit,
   secondary = false,
-  sticky = false,
 }: {
   action: AdminAction;
   locale: Locale;
   children?: ReactNode;
   submit: string;
   secondary?: boolean;
-  sticky?: boolean;
 }) {
   const [result, run, pending] = useActionState(action, {});
   const controls = (
@@ -88,7 +86,7 @@ export function AdminForm({
   return (
     <form action={run} className="admin-form">
       {children}
-      {sticky ? <div className="admin-save-bar">{controls}</div> : controls}
+      {controls}
     </form>
   );
 }

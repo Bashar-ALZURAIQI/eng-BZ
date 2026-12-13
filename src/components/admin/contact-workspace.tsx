@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { phrase } from "../../lib/admin/labels";
 import type { Locale } from "../../lib/locales";
 import { AdminIcon } from "./admin-icon";
+import { useWorkspaceSplit } from "./workspace-split";
 
 export function ContactWorkspace({
   locale,
@@ -15,6 +16,7 @@ export function ContactWorkspace({
   message: ReactNode;
 }) {
   const [mode, setMode] = useState<"split" | "inbox" | "reading">("split");
+  const split = useWorkspaceSplit(mode === "split");
   const modes = [
     ["split", "Split view", "عرض مقسوم", "Bölünmüş görünüm", "sidebar"],
     ["inbox", "Inbox only", "الوارد فقط", "Yalnızca gelen kutusu", "contact"],
@@ -45,7 +47,7 @@ export function ContactWorkspace({
           </button>
         ))}
       </div>
-      <div className="communication-panes" data-mode={mode}>
+      <div className="communication-panes" data-mode={mode} ref={split}>
         <div className="communication-pane" hidden={mode === "reading"}>
           {inbox}
         </div>

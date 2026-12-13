@@ -11,6 +11,7 @@ import {
 import { phrase } from "../../lib/admin/labels";
 import type { Locale } from "../../lib/locales";
 import { AdminFeedback, type AdminAction } from "./form";
+import { useWorkspaceSplit } from "./workspace-split";
 
 export function CvWorkspaceForm({
   locale,
@@ -33,6 +34,7 @@ export function CvWorkspaceForm({
 }) {
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState(startPreview ? "preview" : "editor");
+  const split = useWorkspaceSplit(mode === "split");
   const [zoom, setZoom] = useState(100);
   const [dirty, setDirty] = useState(false);
   const [result, run, pending] = useActionState(action, {});
@@ -200,7 +202,7 @@ export function CvWorkspaceForm({
           ))}
         </div>
       )}
-      <div className="cv-pro-panes" data-mode={mode}>
+      <div className="cv-pro-panes" data-mode={mode} ref={split}>
         <div className="cv-pro-scroll" hidden={mode === "preview"}>
           <div
             className="studio-switch cv-pro-controls"

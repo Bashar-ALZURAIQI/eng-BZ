@@ -162,14 +162,6 @@
   background: rgb(8 13 24 / 72%);
 }
 
-@media (min-width: 49rem) {
-  .cv-pro-panes[data-mode="split"] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .cv-pro-scroll {
-    max-block-size: clamp(24rem, 58dvh, 55rem);
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-  }
+.cv-pro-panes[data-workspace-split-scroll] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

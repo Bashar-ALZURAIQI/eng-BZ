@@ -17,6 +17,7 @@ import { EditorialOperation } from "./editorial-controls";
 import { AdminFeedback, type AdminAction } from "./form";
 import { SeoDraftPreview } from "./seo-draft-preview";
 import { StudioField, studioLabel } from "./studio-fields";
+import { useWorkspaceSplit } from "./workspace-split";
 
 const sections = [
   "identity",
@@ -130,6 +131,7 @@ function SeoDraft({
   mobile: boolean;
   setMobile: (mobile: boolean) => void;
 }) {
+  const split = useWorkspaceSplit(mode === "split");
   const initial = asObject(selected.config);
   const [draft, setDraft] = useState(initial);
   const [compared, setCompared] = useState(data.live.id);
@@ -355,7 +357,7 @@ function SeoDraft({
           </button>
         ))}
       </nav>
-      <div className="seo-panes">
+      <div className="seo-panes" ref={split}>
         <section
           className="seo-pane"
           hidden={mode !== "edit" && mode !== "split"}

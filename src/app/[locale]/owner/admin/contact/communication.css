@@ -136,29 +136,6 @@
   background: rgb(8 13 24 / 72%);
 }
 
-@media (min-width: 49rem) {
-  .admin-main:has(> .communication-hub) {
-    grid-template-rows: auto minmax(0, 1fr);
-    align-content: stretch;
-    overflow: hidden;
-  }
-
-  .communication-hub {
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-    min-block-size: 0;
-  }
-
-  .communication-panes[data-mode="split"] {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
-  }
-
-  .communication-panes {
-    grid-row: 4;
-  }
-
-  .communication-pane {
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-  }
+.communication-panes[data-workspace-split-scroll] {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
 }

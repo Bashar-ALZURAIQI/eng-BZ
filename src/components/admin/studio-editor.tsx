@@ -182,7 +182,6 @@ export function StudioEditor({
           <AdminForm
             action={action}
             locale={locale}
-            sticky
             submit={phrase(
               locale,
               "Save as draft",

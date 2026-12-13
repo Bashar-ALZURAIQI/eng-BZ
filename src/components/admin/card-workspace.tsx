@@ -11,6 +11,7 @@ import {
 import { phrase } from "../../lib/admin/labels";
 import { locales, type Locale } from "../../lib/locales";
 import { AdminFeedback, type AdminAction } from "./form";
+import { useWorkspaceSplit } from "./workspace-split";
 
 export function CardWorkspace({
   locale,
@@ -46,6 +47,7 @@ export function CardWorkspace({
   ];
   const [tab, setTab] = useState(initialTab);
   const [mode, setMode] = useState("split");
+  const split = useWorkspaceSplit(mode === "split" && tab < 4);
   const [mobile, setMobile] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [result, run, pending] = useActionState(action, {});
@@ -167,7 +169,12 @@ export function CardWorkspace({
           </button>
         ))}
       </div>
-      <div className="card-studio-panes" data-mode={mode} hidden={tab >= 4}>
+      <div
+        className="card-studio-panes"
+        data-mode={mode}
+        hidden={tab >= 4}
+        ref={split}
+      >
         <form
           ref={form}
           id="card-draft"

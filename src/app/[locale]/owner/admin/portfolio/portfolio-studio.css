@@ -116,7 +116,6 @@
   margin-inline: auto;
   border: 1px solid var(--b3-line);
   border-radius: 0.7rem;
-  overflow: auto;
 }
 
 .portfolio-preview-frame[data-size="tablet"] {
@@ -128,31 +127,7 @@
 .portfolio-preview-frame:fullscreen {
   max-inline-size: none;
   background: var(--b3-panel);
-}
-
-@media (min-width: 49rem) {
-  .admin-main:has(> .portfolio-studio) {
-    grid-template-rows: auto minmax(0, 1fr);
-    align-content: stretch;
-    overflow: hidden;
-    padding: clamp(0.6rem, 1.6vw, 1.35rem);
-    max-inline-size: none;
-    gap: 0.55rem;
-  }
-  .portfolio-studio {
-    grid-template-rows: auto auto minmax(0, 1fr);
-    min-block-size: 0;
-  }
-  .portfolio-audience:not([hidden]) {
-    grid-template-rows: auto minmax(0, 1fr);
-    min-block-size: 0;
-  }
-  .portfolio-scroll {
-    min-block-size: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-  }
+  overflow: auto;
 }
 
 @media (max-width: 48rem) {

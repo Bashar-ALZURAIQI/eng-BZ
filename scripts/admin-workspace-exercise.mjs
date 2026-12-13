@@ -77,11 +77,41 @@ export async function exerciseAdminWorkspace(page, origin) {
       await expect(drawer).toBeHidden();
       await expect(trigger).toBeFocused();
     }
+    await exerciseStudioScrolling(page, origin);
     console.log(
       "Authenticated admin workspace verified all seven viewport widths, independent scroll, modal navigation and RTL/LTR.",
     );
   } finally {
     if (original) await page.setViewportSize(original);
+  }
+}
+
+async function exerciseStudioScrolling(page, origin) {
+  for (const [route, singleView] of [
+    ["seo", "Edit"],
+    ["contact", "Inbox only"],
+    ["card", "Editor only"],
+  ]) {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${origin}/en/owner/admin/${route}`);
+    await page.getByRole("button", { name: "Split view", exact: true }).click();
+    const split = page.locator("[data-workspace-split-scroll]");
+    await expect(split).toBeVisible();
+    assert.deepEqual(
+      await split.evaluate((region) =>
+        [...region.children]
+          .filter((pane) => !pane.hidden)
+          .map((pane) => getComputedStyle(pane).overflowY),
+      ),
+      ["auto", "auto"],
+    );
+    await page.getByRole("button", { name: singleView, exact: true }).click();
+    await expect(split).toHaveCount(0);
+    await page.getByRole("button", { name: "Split view", exact: true }).click();
+    await page.setViewportSize({ width: 1280, height: 300 });
+    await expect(split).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 740 });
+    await expect(split).toHaveCount(0);
   }
 }
 

@@ -1,16 +1,12 @@
 .admin-main:has(> .seo-workspace) {
-  grid-template-rows: auto minmax(0, 1fr);
-  align-content: stretch;
   gap: 0.5rem;
   padding: clamp(0.55rem, 1.5vw, 1.25rem);
   max-inline-size: none;
-  overflow: hidden;
   background: var(--b3-base);
 }
 
 .seo-workspace {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
   min-inline-size: 0;
   min-block-size: 0;
   gap: 0.4rem;
@@ -58,8 +54,6 @@
 }
 
 .seo-modes {
-  flex-wrap: nowrap;
-  overflow: auto;
   padding: 0.18rem;
 }
 
@@ -94,16 +88,13 @@
   gap: 0.55rem;
 }
 
-.seo-workspace[data-mode="split"] .seo-panes {
+.seo-panes[data-workspace-split-scroll] {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 }
 
 .seo-pane {
   min-inline-size: 0;
   min-block-size: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
   background: var(--b3-panel);
   border: 1px solid var(--b3-line);
   border-radius: 0.7rem;
@@ -237,16 +228,4 @@
 
 .seo-workspace .record-dialog::backdrop {
   background: rgb(8 13 24 / 72%);
-}
-
-@media (max-width: 48rem) {
-  .admin-workspace:has(.seo-workspace) {
-    block-size: max(29rem, 100dvh);
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-
-  .seo-workspace[data-mode="split"] .seo-panes {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
 }

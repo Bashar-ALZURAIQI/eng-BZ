@@ -73,6 +73,9 @@
   position: static;
   justify-content: flex-start;
 }
+.card-studio-tabs .ui-button {
+  padding-inline: 0.65rem;
+}
 .card-studio [aria-pressed="true"] {
   color: var(--b3-cyan);
   border-color: var(--b3-cyan);
@@ -185,17 +188,15 @@
   background: rgb(8 13 24 / 72%);
 }
 
+.card-studio-panes[data-workspace-split-scroll] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.card-studio-scroll {
+  min-inline-size: 0;
+}
+
 @media (min-width: 49rem) {
-  .card-studio-panes[data-mode="split"] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .card-studio-scroll {
-    max-block-size: clamp(23rem, 58dvh, 50rem);
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-    min-inline-size: 0;
-  }
   .card-downloads {
     grid-template-columns: auto minmax(0, 1fr);
   }
