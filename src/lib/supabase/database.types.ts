@@ -539,6 +539,10 @@ export type Database = {
           read_at: string | null;
           archived_at: string | null;
           ip_hash: string | null;
+          priority: string;
+          follow_up_on: string | null;
+          internal_note: string;
+          workflow_revision: string;
         };
         Insert: {
           id?: string;
@@ -553,6 +557,10 @@ export type Database = {
           read_at?: string | null;
           archived_at?: string | null;
           ip_hash?: string | null;
+          priority?: string;
+          follow_up_on?: string | null;
+          internal_note?: string;
+          workflow_revision?: string;
         };
         Update: {
           id?: string;
@@ -567,6 +575,10 @@ export type Database = {
           read_at?: string | null;
           archived_at?: string | null;
           ip_hash?: string | null;
+          priority?: string;
+          follow_up_on?: string | null;
+          internal_note?: string;
+          workflow_revision?: string;
         };
         Relationships: [];
       };
@@ -3355,6 +3367,16 @@ export type Database = {
         };
         Returns: boolean;
       };
+      contact_owner_workflow: {
+        Args: {
+          p_id: string;
+          p_expected: string;
+          p_priority: string;
+          p_follow_up_on: string;
+          p_internal_note: string;
+        };
+        Returns: string;
+      };
       contact_reply_claim: {
         Args: {
           p_message: string;
@@ -4893,6 +4915,16 @@ export type Database = {
           p_proof: string;
         };
         Returns: boolean;
+      };
+      contact_owner_workflow: {
+        Args: {
+          p_id: string;
+          p_expected: string;
+          p_priority: string;
+          p_internal_note: string;
+          p_follow_up_on?: string;
+        };
+        Returns: string;
       };
       contact_reply_claim: {
         Args: {

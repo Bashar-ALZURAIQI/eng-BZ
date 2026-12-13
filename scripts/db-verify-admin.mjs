@@ -403,6 +403,38 @@ try {
   assert.equal(await finishReply(firstReply.attempt, "delivered"), false);
   assert.equal(await finishReply(retriedReply.attempt, "delivered"), true);
   assert.equal((await contactDetails()).status, "replied");
+  const workflow = (expected) =>
+    one(
+      "select public.contact_owner_workflow($1,$2,'high',$3,'2027-01-04') result",
+      [contact.id, expected, "Synthetic owner note"],
+    );
+  const firstWorkflowRevision = (await contactDetails()).workflow_revision;
+  await as("authenticated", user, "aal1");
+  await assert.rejects(() => workflow(firstWorkflowRevision), {
+    code: "42501",
+  });
+  await as("authenticated", user, "aal2");
+  const nextWorkflowRevision = await workflow(firstWorkflowRevision);
+  assert.notEqual(nextWorkflowRevision, firstWorkflowRevision);
+  assert.equal(await workflow(firstWorkflowRevision), null);
+  const workflowDetail = await contactDetails();
+  assert.equal(workflowDetail.priority, "high");
+  assert.equal(workflowDetail.follow_up_on, "2027-01-04");
+  assert.equal(workflowDetail.internal_note, "Synthetic owner note");
+  const contactFolder = (status) =>
+    one("select public.contact_inbox('', '', $1) result", [status]);
+  assert.ok(
+    !(await contactFolder("")).some((message) => "internal_note" in message),
+  );
+  assert.equal(await contactOperation("spam"), true);
+  assert.ok(
+    !(await contactFolder("")).some((message) => message.id === contact.id),
+  );
+  assert.ok(
+    (await contactFolder("spam")).some((message) => message.id === contact.id),
+  );
+  assert.equal(await contactOperation("restore"), true);
+  assert.equal((await contactDetails()).status, "replied");
   assert.equal((await replyHistory())[0].attempts, 2);
   assert.equal((await replyHistory())[0].status, "delivered");
   assert.equal(await contactOperation("archive"), true);

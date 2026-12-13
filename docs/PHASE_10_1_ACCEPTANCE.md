@@ -14,3 +14,7 @@ The local owner fixture verified dashboard Storage, inbox and GitHub panels, con
 ## CV export evidence
 
 The DOCX endpoint requires a live AAL2 owner session and an approved version of a non-archived profile. It generates an editable Office document on demand without registering it as a public or shared asset. Chromium downloaded and unpacked the approved synthetic CV, checked the filename and MIME, and confirmed anonymous access returned 403. Package tests inspect all six templates in English, Arabic and Turkish, including RTL runs and excluded sections. PDF print uses the same private attested PDF with inline delivery. A full design and print-device review remains open.
+
+## Contact workflow evidence
+
+Native Chromium verified the inbox folders and detail layout, owner-only priority and follow-up metadata, an internal note, reply template insertion, and reversible spam classification. Database replay verified the AAL1 denial, revision mismatch, omission of notes from the list and restoration of the replied state. Native migration 67 was applied after an exact local dry-run. The personal hosted ledger was not changed during this increment.

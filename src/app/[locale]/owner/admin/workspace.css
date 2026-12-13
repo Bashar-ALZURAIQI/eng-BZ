@@ -223,6 +223,28 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   align-items: stretch;
 }
+.admin-contact-workspace {
+  display: grid;
+  grid-template-columns: minmax(15rem, 0.85fr) minmax(0, 1.4fr);
+  gap: 1rem;
+  align-items: start;
+}
+.admin-contact-threads {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.admin-contact-threads li {
+  padding-block: 0.65rem;
+  border-block-end: 1px solid var(--color-divider);
+}
+.admin-contact-threads :is(a, time) {
+  display: block;
+}
+.admin-contact-threads a[aria-current] {
+  font-weight: 700;
+}
 [aria-current="true"].ui-link {
   font-weight: 700;
 }
@@ -381,6 +403,9 @@
     inset-inline: 0 auto;
   }
   .admin-studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-contact-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
   .admin-studio-preview {

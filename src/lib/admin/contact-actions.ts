@@ -87,7 +87,14 @@ export async function manageInquiry(
   const input = z
     .object({
       id: z.uuid(),
-      action: z.enum(["read", "unread", "archive", "restore", "categorize"]),
+      action: z.enum([
+        "read",
+        "unread",
+        "archive",
+        "restore",
+        "categorize",
+        "spam",
+      ]),
       category: z.enum(inquiryCategories).optional(),
     })
     .safeParse({
@@ -105,6 +112,44 @@ export async function manageInquiry(
     ...(category ? { p_category: category } : {}),
   });
   if (result.error || result.data !== true) return { state: "conflict" };
+  revalidatePath(`/${locale}/owner/admin/contact`);
+  return { state: "saved" };
+}
+
+export async function saveInquiryWorkflow(
+  locale: Locale,
+  _previous: AdminResult,
+  form: FormData,
+): Promise<AdminResult> {
+  const input = z
+    .object({
+      id: z.uuid(),
+      expected: z.uuid(),
+      priority: z.enum(["low", "normal", "high"]),
+      date: z.iso.date().nullable(),
+      note: z.string().trim().max(2000),
+    })
+    .safeParse({
+      id: form.get("id"),
+      expected: form.get("expected"),
+      priority: form.get("priority"),
+      date: form.get("followUp") || null,
+      note: form.get("note"),
+    });
+  if (!input.success) return { state: "invalid" };
+  const owner = await ownerMutation("aal2");
+  if (!owner) return { state: "blocked" };
+  const { id, expected, priority, date, note } = input.data;
+  const result = await owner.client.rpc("contact_owner_workflow", {
+    p_id: id,
+    p_expected: expected,
+    p_priority: priority,
+    ...(date ? { p_follow_up_on: date } : {}),
+    p_internal_note: note,
+  });
+  if (result.error)
+    return { state: result.error.code === "42501" ? "blocked" : "invalid" };
+  if (!result.data) return { state: "conflict" };
   revalidatePath(`/${locale}/owner/admin/contact`);
   return { state: "saved" };
 }
