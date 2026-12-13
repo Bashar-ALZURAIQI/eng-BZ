@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { adminHref, phrase } from "../../lib/admin/labels";
 import type { adminActivitySchema } from "../../lib/admin/data";
 import type { Locale } from "../../lib/locales";
+import { auditEntityLabel } from "../../lib/admin/audit-labels";
 import { ActivityTime } from "./activity-time";
 
 const activityLabels: Record<string, [string, string, string]> = {
@@ -27,6 +28,13 @@ const activityLabels: Record<string, [string, string, string]> = {
   upload: ["Uploaded", "رُفع", "Yüklendi"],
   export: ["Exported", "صُدّر", "Dışa aktarıldı"],
 };
+
+function activityLabel(locale: Locale, action: string) {
+  const suffix = action.split(".").at(-1) ?? "";
+  return Object.hasOwn(activityLabels, suffix)
+    ? phrase(locale, ...activityLabels[suffix])
+    : action;
+}
 
 export function AdminActivity({
   locale,
@@ -63,16 +71,9 @@ export function AdminActivity({
     <ul className="admin-activity">
       {events.map((event) => (
         <li key={event.id}>
-          <strong>
-            {activityLabels[event.action.split(".").at(-1) ?? ""]
-              ? phrase(
-                  locale,
-                  ...activityLabels[event.action.split(".").at(-1) ?? ""],
-                )
-              : event.action}
-          </strong>
+          <strong>{activityLabel(locale, event.action)}</strong>
           <span>
-            {event.entity_type}
+            <bdi>{auditEntityLabel(locale, event.entity_type)}</bdi>
             {event.actor && (
               <>
                 {" "}

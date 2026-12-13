@@ -1,4 +1,5 @@
 import { auditFilters, auditPage } from "../../../../lib/admin/audit";
+import { auditCsv } from "../../../../lib/admin/audit-csv";
 import { readOwnerAccess } from "../../../../lib/owner/authorization";
 import { privateCache } from "../../../../lib/owner/policy";
 
@@ -21,6 +22,15 @@ export async function GET(request: Request) {
   if (result.error || !page.success)
     return new Response(null, { status: 503, headers });
   const { total, page: number, events } = page.data;
+  if (search.get("format") === "csv") {
+    return new Response(auditCsv(events), {
+      headers: {
+        ...headers,
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="eng-bz-audit.csv"',
+      },
+    });
+  }
   return Response.json(
     { total, page: number, events },
     {

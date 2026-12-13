@@ -1,5 +1,6 @@
 import { AdminActivity } from "../../../../../components/admin/activity";
 import { auditFilters, auditPage } from "../../../../../lib/admin/audit";
+import { auditEntityLabel } from "../../../../../lib/admin/audit-labels";
 import { adminRead } from "../../../../../lib/admin/data";
 import { adminHref, phrase } from "../../../../../lib/admin/labels";
 import {
@@ -44,7 +45,12 @@ export default async function ActivityPage({
   };
   const entities = [
     ...new Set([...(state?.entities ?? []), ...(entity ? [entity] : [])]),
-  ];
+  ].sort((left, right) =>
+    auditEntityLabel(locale, left).localeCompare(
+      auditEntityLabel(locale, right),
+      locale,
+    ),
+  );
   return (
     <>
       <header className="admin-heading">
@@ -77,7 +83,7 @@ export default async function ActivityPage({
               </option>
               {entities.map((type) => (
                 <option key={type} value={type}>
-                  {type}
+                  {auditEntityLabel(locale, type)}
                 </option>
               ))}
             </select>
@@ -125,16 +131,28 @@ export default async function ActivityPage({
           />
         )}
         {state && state.events.length > 0 && (
-          <a
-            className="ui-link"
-            href={"/api/owner/audit" + pageSearch(state.page)}
-          >
-            {t(
-              "Export this page (JSON)",
-              "تصدير هذه الصفحة (JSON)",
-              "Bu sayfayı dışa aktar (JSON)",
-            )}
-          </a>
+          <div className="admin-audit-actions">
+            <a
+              className="ui-link"
+              href={"/api/owner/audit" + pageSearch(state.page)}
+            >
+              {t(
+                "Export this page (JSON)",
+                "تصدير هذه الصفحة (JSON)",
+                "Bu sayfayı dışa aktar (JSON)",
+              )}
+            </a>
+            <a
+              className="ui-link"
+              href={"/api/owner/audit" + pageSearch(state.page) + "&format=csv"}
+            >
+              {t(
+                "Export this page (CSV)",
+                "تصدير هذه الصفحة (CSV)",
+                "Bu sayfayı dışa aktar (CSV)",
+              )}
+            </a>
+          </div>
         )}
         {state && state.total > 20 && (
           <nav
