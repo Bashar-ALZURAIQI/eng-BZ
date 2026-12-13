@@ -3,6 +3,7 @@ import {
   AdminBreadcrumb,
   AdminLocales,
   AdminNavigation,
+  AdminSidebarToggle,
 } from "../../../../components/admin/navigation";
 import { OwnerForm } from "../../../../components/owner/forms";
 import { ThemeSelect } from "../../../../components/theme-select";
@@ -18,6 +19,7 @@ import {
 } from "../../../../lib/owner/pages";
 import { ownerPath } from "../../../../lib/owner/policy";
 import "./workspace.css";
+import "./premium-workspace.css";
 
 export default async function AdminLayout({
   params,
@@ -29,6 +31,7 @@ export default async function AdminLayout({
   return (
     <div className="admin-workspace">
       <header className="admin-topbar">
+        <AdminSidebarToggle locale={locale} />
         <a
           className="admin-wordmark"
           href={adminHref(locale)}

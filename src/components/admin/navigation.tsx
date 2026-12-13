@@ -1,10 +1,98 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { adminHref, modules, phrase, rowLabel } from "../../lib/admin/labels";
 import { locales, type Locale } from "../../lib/locales";
 import { normalizeSearch } from "../../lib/content/search";
+import { AdminIcon } from "./admin-icon";
+
+const modes = ["expanded", "collapsed", "hidden"] as const;
+const modeKey = "eng-bz-admin-sidebar";
+let mode: (typeof modes)[number] = "expanded";
+const eventName = "eng-bz-sidebar-change";
+function readMode() {
+  try {
+    const stored = localStorage.getItem(modeKey);
+    return modes.find((entry) => entry === stored) ?? mode;
+  } catch {
+    return mode;
+  }
+}
+function subscribe(listener: () => void) {
+  window.addEventListener(eventName, listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    window.removeEventListener(eventName, listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+function cycleSidebar() {
+  mode = modes[(modes.indexOf(readMode()) + 1) % modes.length];
+  try {
+    localStorage.setItem(modeKey, mode);
+  } catch {
+    // Retain the selection in memory when browser storage is unavailable.
+  }
+  window.dispatchEvent(new Event(eventName));
+}
+
+export function AdminSidebarToggle({ locale }: { locale: Locale }) {
+  const selected = useSyncExternalStore(subscribe, readMode, () => "expanded");
+  const label = phrase(
+    locale,
+    "Sidebar mode",
+    "وضع الشريط الجانبي",
+    "Kenar çubuğu modu",
+  );
+  const current = {
+    expanded: phrase(locale, "Expanded", "موسّع", "Geniş"),
+    collapsed: phrase(locale, "Icons only", "أيقونات فقط", "Yalnızca simgeler"),
+    hidden: phrase(locale, "Hidden", "مخفي", "Gizli"),
+  }[selected as (typeof modes)[number]];
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        !event.ctrlKey ||
+        !event.shiftKey ||
+        event.altKey ||
+        event.metaKey ||
+        event.code !== "KeyS"
+      )
+        return;
+      if (
+        !window.matchMedia("(min-width: 48.001rem)").matches ||
+        (event.target instanceof Element &&
+          event.target.closest(
+            "input, textarea, select, [contenteditable]:not([contenteditable='false']), dialog[open]",
+          ))
+      )
+        return;
+      event.preventDefault();
+      cycleSidebar();
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+  return (
+    <button
+      type="button"
+      className="admin-sidebar-toggle ui-button ui-button--ghost"
+      data-sidebar={selected}
+      aria-controls="admin-desktop-sidebar"
+      aria-keyshortcuts="Control+Shift+S"
+      aria-label={label + " · " + current}
+      title={label + " · " + current + " (Ctrl+Shift+S)"}
+      onClick={cycleSidebar}
+    >
+      <AdminIcon name="sidebar" />
+      <span>{current}</span>
+    </button>
+  );
+}
 
 const groups = [
   {
@@ -47,6 +135,11 @@ export function AdminNavigation({ locale }: { locale: Locale }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
   const [opened, setOpened] = useState(false);
+  const sidebarMode = useSyncExternalStore(
+    subscribe,
+    readMode,
+    () => "expanded",
+  );
   const term = normalizeSearch(query.trim());
   const name = phrase(
     locale,
@@ -108,7 +201,7 @@ export function AdminNavigation({ locale }: { locale: Locale }) {
                     aria-current={entry[0] === active ? "page" : undefined}
                     onClick={() => drawer.current?.close()}
                   >
-                    {rowLabel(locale, entry)}
+                    <AdminIcon name={entry[0]} /> {rowLabel(locale, entry)}
                   </a>
                 </li>
               ))}
@@ -122,10 +215,36 @@ export function AdminNavigation({ locale }: { locale: Locale }) {
   return (
     <>
       <aside
+        id="admin-desktop-sidebar"
         className="admin-navigation admin-navigation-desktop"
         aria-label={name}
       >
-        {links()}
+        {sidebarMode === "collapsed" ? (
+          <nav aria-label={name} className="admin-icon-rail">
+            {groups.map(({ keys, label }) => (
+              <ul key={label[0]}>
+                {keys.map((key) => {
+                  const entry = modules.find(([section]) => section === key)!;
+                  const title = rowLabel(locale, entry);
+                  return (
+                    <li key={key}>
+                      <a
+                        href={adminHref(locale, key)}
+                        title={title}
+                        aria-label={title}
+                        aria-current={key === active ? "page" : undefined}
+                      >
+                        <AdminIcon name={key} />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
+          </nav>
+        ) : (
+          links()
+        )}
       </aside>
       <div className="admin-mobile-navigation">
         <button

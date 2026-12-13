@@ -1,4 +1,5 @@
 import { AdminActivity } from "../../../../components/admin/activity";
+import { AdminIcon } from "../../../../components/admin/admin-icon";
 import { z } from "zod";
 import {
   adminActivitySchema,
@@ -77,10 +78,16 @@ export default async function AdminOverview({
     ),
     unavailable,
   };
+  const budgetRatio =
+    usage && usage.hardBytes > 0 ? usage.budgetBytes / usage.hardBytes : null;
+  const percentage = new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+  });
 
   return (
-    <>
-      <header className="admin-heading">
+    <div className="b3-overview">
+      <header className="admin-heading b3-hero">
         <div>
           <h1>
             {phrase(
@@ -114,7 +121,7 @@ export default async function AdminOverview({
             )}
           </a>
           <a
-            className="ui-button"
+            className="ui-button b3-primary"
             href={`${adminHref(locale, "content")}?create=1`}
           >
             {phrase(locale, "Create record", "إنشاء سجل", "Kayıt oluştur")}
@@ -137,21 +144,62 @@ export default async function AdminOverview({
           {ownerCopy[locale].verified}
         </p>
       )}
-      <dl className="admin-metrics">
-        {metrics.map((metric) => (
-          <div className="admin-card" key={metric[0]}>
+      <dl className="admin-metrics b3-stats">
+        {metrics.slice(0, 6).map((metric) => (
+          <div
+            className="admin-card b3-surface"
+            key={metric[0]}
+            data-accent={
+              ["pendingReview", "ready"].includes(metric[0]) ? "gold" : "cyan"
+            }
+          >
             <dt>{rowLabel(locale, metric)}</dt>
             <dd>
-              {counts.success
-                ? format.format(counts.data[metric[0]])
-                : unavailable}
+              <span>
+                {counts.success
+                  ? format.format(counts.data[metric[0]])
+                  : unavailable}
+              </span>
+              <span className="b3-icon">
+                <AdminIcon name={metric[0]} />
+              </span>
             </dd>
           </div>
         ))}
       </dl>
-      <div className="admin-field-grid admin-overview-panels">
+      <section className="admin-card b3-surface b3-content">
+        <h2>
+          {phrase(
+            locale,
+            "Professional content",
+            "المحتوى المهني",
+            "Mesleki içerik",
+          )}
+        </h2>
+        <dl>
+          {metrics.slice(6).map((metric) => (
+            <div key={metric[0]}>
+              <dt>
+                <span className="b3-icon">
+                  <AdminIcon name={metric[0]} />
+                </span>
+                {rowLabel(locale, metric)}
+              </dt>
+              <dd>
+                {counts.success
+                  ? format.format(counts.data[metric[0]])
+                  : unavailable}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <div className="b3-services">
         <section className="admin-card">
           <h2>
+            <span className="b3-icon">
+              <AdminIcon name="vault" />
+            </span>
             {phrase(
               locale,
               "Storage budget",
@@ -159,11 +207,14 @@ export default async function AdminOverview({
               "Depolama bütçesi",
             )}
           </h2>
-          {usage ? (
+          {usage && budgetRatio !== null ? (
             <>
-              <p>
-                {formatBytes(locale, usage.budgetBytes)} /{" "}
-                {formatBytes(locale, usage.hardBytes)}
+              <p className="b3-storage-value">
+                <bdi>
+                  {formatBytes(locale, usage.budgetBytes)} /{" "}
+                  {formatBytes(locale, usage.hardBytes)}
+                </bdi>
+                <strong>{percentage.format(budgetRatio)}</strong>
               </p>
               <meter
                 aria-label={phrase(
@@ -173,7 +224,7 @@ export default async function AdminOverview({
                   "Kullanılan depolama",
                 )}
                 min={0}
-                max={Math.max(1, usage.hardBytes)}
+                max={usage.hardBytes}
                 value={Math.min(usage.budgetBytes, usage.hardBytes)}
               />
             </>
@@ -186,6 +237,9 @@ export default async function AdminOverview({
         </section>
         <section className="admin-card">
           <h2>
+            <span className="b3-icon">
+              <AdminIcon name="contact" />
+            </span>
             {phrase(
               locale,
               "Recent unread inquiries",
@@ -232,6 +286,9 @@ export default async function AdminOverview({
         </section>
         <section className="admin-card">
           <h2>
+            <span className="b3-icon">
+              <AdminIcon name="github" />
+            </span>
             {phrase(
               locale,
               "Recent GitHub fetches",
@@ -243,7 +300,10 @@ export default async function AdminOverview({
             <ul>
               {repositories.slice(0, 3).map(({ name, status, decision }) => (
                 <li key={name}>
-                  <bdi>{name}</bdi> · {syncStatus[status] ?? unavailable}
+                  <bdi>{name}</bdi>{" "}
+                  <span className="b3-status" data-state={status}>
+                    {syncStatus[status] ?? unavailable}
+                  </span>
                   {decision === "pending" && (
                     <>
                       {" "}
@@ -281,7 +341,7 @@ export default async function AdminOverview({
           </a>
         </section>
       </div>
-      <section className="admin-card">
+      <section className="admin-card b3-surface b3-activity">
         <div className="admin-heading">
           <h2>
             {phrase(locale, "Recent activity", "النشاط الأخير", "Son etkinlik")}
@@ -298,8 +358,9 @@ export default async function AdminOverview({
         <AdminActivity
           locale={locale}
           events={events.success ? events.data.slice(0, 6) : null}
+          timeline
         />
       </section>
-    </>
+    </div>
   );
 }

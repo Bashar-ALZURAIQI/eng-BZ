@@ -4,6 +4,7 @@ import type { adminActivitySchema } from "../../lib/admin/data";
 import type { Locale } from "../../lib/locales";
 import { auditEntityLabel } from "../../lib/admin/audit-labels";
 import { ActivityTime } from "./activity-time";
+import { AdminIcon } from "./admin-icon";
 
 const activityLabels: Record<string, [string, string, string]> = {
   publish: ["Published", "نُشر", "Yayımlandı"],
@@ -27,6 +28,22 @@ const activityLabels: Record<string, [string, string, string]> = {
   reject: ["Rejected", "رُفض", "Reddedildi"],
   upload: ["Uploaded", "رُفع", "Yüklendi"],
   export: ["Exported", "صُدّر", "Dışa aktarıldı"],
+  save: ["Draft saved", "حُفظت المسودة", "Taslak kaydedildi"],
+  draft: ["Draft saved", "حُفظت المسودة", "Taslak kaydedildi"],
+  approved: ["Approved", "اعتُمد", "Onaylandı"],
+  rejected: ["Rejected", "رُفض", "Reddedildi"],
+  derive: ["Derivative prepared", "أُعدّت نسخة مشتقة", "Türev hazırlandı"],
+  replace: ["Replaced", "استُبدل", "Değiştirildi"],
+  read: ["Marked as read", "عُلّم كمقروء", "Okundu olarak işaretlendi"],
+  unread: ["Marked as unread", "عُلّم كغير مقروء", "Okunmadı olarak işaretlendi"],
+  categorize: ["Category changed", "غُيّرت الفئة", "Kategori değiştirildi"],
+  project_draft: [
+    "Project draft created",
+    "أُنشئت مسودة مشروع",
+    "Proje taslağı oluşturuldu",
+  ],
+  delete_draft: ["Draft deleted", "حُذفت المسودة", "Taslak silindi"],
+  revoke: ["Access revoked", "أُلغي الوصول", "Erişim iptal edildi"],
 };
 
 function activityLabel(locale: Locale, action: string) {
@@ -40,10 +57,12 @@ export function AdminActivity({
   locale,
   events,
   details = false,
+  timeline = false,
 }: {
   locale: Locale;
   events: z.infer<typeof adminActivitySchema> | null;
   details?: boolean;
+  timeline?: boolean;
 }) {
   if (!events)
     return (
@@ -68,10 +87,34 @@ export function AdminActivity({
       </p>
     );
   return (
-    <ul className="admin-activity">
+    <ul className={timeline ? "admin-activity b3-timeline" : "admin-activity"}>
       {events.map((event) => (
         <li key={event.id}>
-          <strong>{activityLabel(locale, event.action)}</strong>
+          {timeline && (
+            <span className="b3-icon">
+              <AdminIcon
+                name={
+                  event.action.startsWith("vault.")
+                    ? "vault"
+                    : event.action.startsWith("contact.")
+                      ? "contact"
+                      : event.action.startsWith("github.")
+                        ? "github"
+                        : "activity"
+                }
+              />
+            </span>
+          )}
+          <strong>
+            {timeline && activityLabel(locale, event.action) === event.action
+              ? phrase(
+                  locale,
+                  "Activity recorded",
+                  "سُجّل نشاط",
+                  "Etkinlik kaydedildi",
+                )
+              : activityLabel(locale, event.action)}
+          </strong>
           <span>
             <bdi>{auditEntityLabel(locale, event.entity_type)}</bdi>
             {event.actor && (
