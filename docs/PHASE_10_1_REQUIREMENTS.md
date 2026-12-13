@@ -27,13 +27,13 @@ Implementation verification and owner acceptance are tracked separately from tex
 
 ## Explicit workspace requirements
 
-| ID    | Requirement                                                                                             | Status           | Source                                | Commit and evidence                | Owner acceptance |
-| ----- | ------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------- | ---------------------------------- | ---------------- |
-| WS-01 | Keep the desktop header and sidebar anchored in a viewport-height layout.                               | Verified locally | Admin layout and workspace styles     | Authenticated seven-width Chromium | Pending          |
-| WS-02 | Give the sidebar and content separate vertical scrolling with contained scroll chaining.                | Verified locally | Workspace styles                      | Authenticated seven-width Chromium | Pending          |
-| WS-03 | Keep resizing, sticky controls and responsive content free of unintended horizontal overflow.           | Verified locally | Workspace styles                      | Authenticated seven-width Chromium | Pending          |
-| WS-04 | Provide a mobile modal navigation drawer with background scroll lock, keyboard access and focus return. | Verified locally | Admin navigation and workspace styles | Authenticated seven-width Chromium | Pending          |
-| WS-05 | Group existing modules with toggles, search, icons, active state and breadcrumbs.                       | Verified locally | Admin navigation                      | Authenticated seven-width Chromium | Pending          |
+| ID    | Requirement                                                                                             | Status           | Source                                   | Commit and evidence                                                                   | Owner acceptance |
+| ----- | ------------------------------------------------------------------------------------------------------- | ---------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- | ---------------- |
+| WS-01 | Keep the desktop header and sidebar anchored in a viewport-height layout.                               | Verified locally | Admin layout and workspace styles        | Authenticated seven-width Chromium                                                    | Pending          |
+| WS-02 | Give the sidebar and content separate vertical scrolling with contained scroll chaining.                | Verified locally | Workspace styles and shared split sizing | Native Chromium: natural single panels, independent desktop splits, mobile flow       | Pending          |
+| WS-03 | Keep resizing, sticky controls and responsive content free of unintended horizontal overflow.           | Verified locally | Workspace and studio styles              | Native Chromium: 84 route/viewport checks, toolbar geometry and short-window fallback | Pending          |
+| WS-04 | Provide a mobile modal navigation drawer with background scroll lock, keyboard access and focus return. | Verified locally | Admin navigation and workspace styles    | Authenticated seven-width Chromium                                                    | Pending          |
+| WS-05 | Group existing modules with toggles, search, icons, active state and breadcrumbs.                       | Verified locally | Admin navigation                         | Authenticated seven-width Chromium                                                    | Pending          |
 
 ## Explicit follow-on implementation scope
 

@@ -2,6 +2,8 @@
 
 ## Phase 10.1 — Admin workspace correction
 
+- Global owner workspace correction `a1a58f8` removes nested single-panel scrolling and sticky form overlays, keeps independent desktop navigation, and sizes real split views below their controls. Native Chromium verified 84 route/viewport combinations, 27 locale/theme/sidebar combinations and private draft and download flows. Before/after evidence is recorded in the acceptance document. Owner visual acceptance remains pending.
+
 - B3 Engineering Digital Card Studio in `3f839b2` adds a six-section workspace, six template options, independent split scrolling, multilingual editing and protected saved-revision previews. Native authenticated Chromium verified the publishing and withdrawal flow, published SVG/PNG QR and vCard, protected drafts and responsive accessibility. Owner acceptance and remaining CARD limits are recorded in the Arabic register.
 
 - B3 CV Studio Pro is implemented in `15299bd`. The CV library offers cards and a table, the creation wizard has five stages and six template previews, and the editor offers split scrolling and a separate save toolbar. Native authenticated tests exercised real PDF and editable DOCX delivery with anonymous denial, draft and version operations, desktop combinations and Arabic mobile accessibility. Owner acceptance and individual CV gaps remain open.

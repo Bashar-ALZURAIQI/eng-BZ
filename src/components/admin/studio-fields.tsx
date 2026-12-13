@@ -539,11 +539,19 @@ export function StudioField({
     original !== undefined ? (
       <button
         type="button"
-        className="ui-link"
+        className="ui-link admin-field-reset"
+        aria-label={
+          resetText ??
+          phrase(
+            locale,
+            `Reset ${label}`,
+            `إعادة ضبط ${label}`,
+            `${label} alanını sıfırla`,
+          )
+        }
         onClick={() => change(structuredClone(original))}
       >
-        {resetText ??
-          phrase(locale, "Reset field", "إعادة الحقل", "Alanı sıfırla")}
+        {resetText ?? phrase(locale, "Reset", "إعادة ضبط", "Sıfırla")}
       </button>
     ) : null;
   const language = ["en", "ar", "tr"].includes(name) ? name : undefined;
