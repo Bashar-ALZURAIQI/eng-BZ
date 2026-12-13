@@ -26,3 +26,146 @@
 [dir="rtl"] .admin-template-sheet iframe {
   transform-origin: top right;
 }
+
+.cv-pro-header,
+.cv-pro-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.cv-pro :is(h1, h2) {
+  margin: 0;
+}
+
+.cv-pro-filters,
+.cv-pro-layout,
+.cv-pro-step:not([hidden]),
+.cv-pro-section-list,
+.cv-pro-exports {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.cv-pro-filters {
+  margin-block-end: 0.55rem;
+}
+
+.cv-pro-filters label,
+.cv-pro-fields label {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.cv-pro-fields label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.cv-pro-fields {
+  border: 0;
+  margin: 0.6rem 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.cv-pro-step fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  border-color: var(--b3-line);
+}
+
+.cv-pro .cv-pro-section-list input[type="number"] {
+  inline-size: 4.5rem;
+}
+
+.cv-pro-section-list > div {
+  padding-block: 0.3rem;
+  border-block-end: 1px solid var(--b3-line);
+}
+
+.cv-pro-section-list label {
+  flex: 1;
+}
+
+.cv-pro-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.cv-pro-scroll {
+  min-inline-size: 0;
+  min-block-size: 0;
+  border: 1px solid var(--b3-line);
+  border-radius: 0.7rem;
+  padding: 0.65rem;
+  background: var(--b3-panel);
+}
+
+.cv-pro-scroll:fullscreen {
+  overflow: auto;
+}
+
+.cv-pro-controls [aria-pressed="true"] {
+  color: var(--b3-cyan);
+  border-color: var(--b3-cyan);
+}
+
+.cv-pro .admin-cv-preview {
+  display: block;
+  inline-size: min(100%, 794px);
+  min-block-size: 55rem;
+  margin: 0.5rem auto;
+  background: white;
+}
+
+.cv-pro-versions {
+  display: grid;
+  gap: 0.55rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cv-pro-versions > li {
+  border-block-start: 1px solid var(--b3-line);
+  padding: 0.65rem 0;
+}
+
+.cv-pro-versions form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-block: 0.35rem;
+}
+
+.cv-pro .record-dialog {
+  margin: auto;
+  inline-size: min(32rem, calc(100% - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--b3-line);
+  border-radius: 0.65rem;
+  color: var(--b3-ink);
+  background: var(--b3-panel);
+}
+
+.cv-pro .record-dialog::backdrop {
+  background: rgb(8 13 24 / 72%);
+}
+
+@media (min-width: 49rem) {
+  .cv-pro-panes[data-mode="split"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cv-pro-scroll {
+    max-block-size: clamp(24rem, 58dvh, 55rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+}

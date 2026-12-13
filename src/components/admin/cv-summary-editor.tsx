@@ -68,12 +68,26 @@ export function CvSummaryEditor({
       </button>
       {proposal?.source === draft && (
         <>
-          <p dir="auto">{proposal.text}</p>
+          <dl className="admin-field-grid">
+            <div>
+              <dt>{t("Original text", "النص الأصلي", "Özgün metin")}</dt>
+              <dd dir="auto">{proposal.source}</dd>
+            </div>
+            <div>
+              <dt>{t("Proposed text", "النص المقترح", "Önerilen metin")}</dt>
+              <dd dir="auto">{proposal.text}</dd>
+            </div>
+          </dl>
           <button
             type="button"
             onClick={() => {
               setDraft(proposal.text);
               setProposal(null);
+              requestAnimationFrame(() =>
+                field.current?.dispatchEvent(
+                  new Event("input", { bubbles: true }),
+                ),
+              );
             }}
           >
             {t("Use suggestion", "استخدام الاقتراح", "Öneriyi kullan")}

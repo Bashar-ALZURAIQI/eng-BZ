@@ -1,3 +1,11 @@
+import {
+  CvRecordSearch,
+  CvSectionControls,
+} from "../../../../../components/admin/cv-section-controls";
+import { CvWorkspaceForm } from "../../../../../components/admin/cv-workspace-form";
+import { EditorialOperation } from "../../../../../components/admin/editorial-controls";
+import { AdminIcon } from "../../../../../components/admin/admin-icon";
+import "../content/studio.css";
 import { z } from "zod";
 import { AdminForm } from "../../../../../components/admin/form";
 import { CvSummaryEditor } from "../../../../../components/admin/cv-summary-editor";
@@ -83,6 +91,9 @@ export default async function CvStudio({
     share?: string;
     templates?: string;
     template?: string;
+    create?: string;
+    sort?: string;
+    layout?: string;
   }>;
 }) {
   const locale = await ownerLocale(params);
@@ -148,6 +159,8 @@ export default async function CvStudio({
     .safeParse(portraitReferences.data);
   const portraits = portraitList.success ? portraitList.data.media : [];
   const config = profile?.config;
+  const creating =
+    !profile && (query.create === "1" || Boolean(query.template));
   const chosen = z.enum(cvTemplates).safeParse(query.template).data;
   const template = z
     .enum(cvTemplates)
@@ -171,7 +184,9 @@ export default async function CvStudio({
           locale: historical.locale,
           template: historical.template,
         }
-      : query.preview === "draft" && profile
+      : profile &&
+          profile.status !== "archived" &&
+          (!query.preview || query.preview === "draft")
         ? {
             ...profile,
             config: {
@@ -211,7 +226,7 @@ export default async function CvStudio({
       : null;
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
   const gallery =
-    query.templates === "1"
+    query.templates === "1" || creating
       ? await Promise.all(
           templates.map(async ([key, en, ar, tr]) => ({
             key,
@@ -272,6 +287,19 @@ export default async function CvStudio({
             .includes(search.toLocaleLowerCase(locale)),
       )
     : [];
+  if (query.sort === "name")
+    profiles.sort((left, right) => left.name.localeCompare(right.name, locale));
+  const format = new Intl.NumberFormat(locale);
+  const library = (options: Record<string, string> = {}) =>
+    root +
+    "?" +
+    new URLSearchParams({
+      q: search,
+      status: typeof query.status === "string" ? query.status : "",
+      sort: query.sort === "name" ? "name" : "recent",
+      layout: query.layout === "table" ? "table" : "cards",
+      ...options,
+    });
   const action = changeCv.bind(null, locale);
   const identity = profile && (
     <>
@@ -281,58 +309,223 @@ export default async function CvStudio({
   );
 
   return (
-    <>
-      <header className="admin-heading">
+    <div className="editorial-studio cv-pro">
+      <header className="b3-hero cv-pro-header">
         <h1>{t("CV Studio", "استوديو السيرة الذاتية", "Özgeçmiş Stüdyosu")}</h1>
+        <div className="studio-actions">
+          {(profile || creating) && (
+            <a className="ui-link" href={root}>
+              {t("CV library", "مكتبة السير", "Özgeçmiş kitaplığı")}
+            </a>
+          )}
+          {!creating && (
+            <a
+              className="ui-button ui-button--outline"
+              href={root + "?create=1#cv-editor"}
+            >
+              {t("Create CV", "إنشاء سيرة", "Özgeçmiş oluştur")}
+            </a>
+          )}
+        </div>
       </header>
-      <section className="admin-card">
-        <form method="get" className="admin-form">
-          <label>
-            {t("Search profiles", "البحث في السير", "Profillerde ara")}
-            <input name="q" defaultValue={search} maxLength={120} />
-          </label>
-          <label>
-            {t("Status", "الحالة", "Durum")}
-            <select name="status" defaultValue={query.status}>
-              <option value="">{t("All", "الكل", "Tümü")}</option>
-              {Object.entries(statuses).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
+      {!profile && !creating && (
+        <>
+          {parsed.success && (
+            <dl className="studio-metrics">
+              {(
+                [
+                  ["cv", t("Total", "الإجمالي", "Toplam"), parsed.data.length],
+                  [
+                    "drafts",
+                    statuses.draft,
+                    parsed.data.filter((row) => row.status === "draft").length,
+                  ],
+                  [
+                    "ready",
+                    statuses.published,
+                    parsed.data.filter((row) => row.status === "published")
+                      .length,
+                  ],
+                  [
+                    "vault",
+                    statuses.archived,
+                    parsed.data.filter((row) => row.status === "archived")
+                      .length,
+                  ],
+                ] as const
+              ).map(([icon, label, value]) => (
+                <div key={icon}>
+                  <AdminIcon name={icon} />
+                  <dt>{label}</dt>
+                  <dd>{format.format(value)}</dd>
+                </div>
               ))}
-            </select>
-          </label>
-          <button className="ui-button" type="submit">
-            {t("Filter", "تصفية", "Filtrele")}
-          </button>
-        </form>
-        {!parsed.success ? (
-          <p role="status">
-            {t(
-              "Profiles are unavailable.",
-              "السير غير متاحة.",
-              "Profiller kullanılamıyor.",
+            </dl>
+          )}
+          <section className="studio-panel">
+            <form method="get" className="admin-field-grid cv-pro-filters">
+              <input
+                type="hidden"
+                name="layout"
+                value={query.layout === "table" ? "table" : "cards"}
+              />
+              <label>
+                {t("Search profiles", "البحث في السير", "Profillerde ara")}
+                <input
+                  name="q"
+                  type="search"
+                  defaultValue={search}
+                  maxLength={120}
+                />
+              </label>
+              <label>
+                {t("Status", "الحالة", "Durum")}
+                <select name="status" defaultValue={query.status}>
+                  <option value="">{t("All", "الكل", "Tümü")}</option>
+                  {Object.entries(statuses).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {t("Sort", "الفرز", "Sıralama")}
+                <select
+                  name="sort"
+                  defaultValue={query.sort === "name" ? "name" : "recent"}
+                >
+                  <option value="recent">
+                    {t("Recently updated", "آخر تحديث", "Son güncellenen")}
+                  </option>
+                  <option value="name">{t("Name", "الاسم", "Ad")}</option>
+                </select>
+              </label>
+              <button className="ui-button" type="submit">
+                {t("Filter", "تصفية", "Filtrele")}
+              </button>
+            </form>
+            <nav
+              className="studio-switch"
+              aria-label={t("Library view", "عرض المكتبة", "Kitaplık görünümü")}
+            >
+              <a
+                href={library({ layout: "cards" })}
+                aria-current={query.layout !== "table" ? "page" : undefined}
+              >
+                {t("Cards", "بطاقات", "Kartlar")}
+              </a>
+              <a
+                href={library({ layout: "table" })}
+                aria-current={query.layout === "table" ? "page" : undefined}
+              >
+                {t("Table", "جدول", "Tablo")}
+              </a>
+            </nav>
+            {!parsed.success ? (
+              <p role="status">
+                {t(
+                  "Profiles are unavailable.",
+                  "السير غير متاحة.",
+                  "Profiller kullanılamıyor.",
+                )}
+              </p>
+            ) : !profiles.length ? (
+              <p className="studio-state">
+                {t(
+                  "No matching CVs.",
+                  "لا توجد سير مطابقة.",
+                  "Eşleşen özgeçmiş yok.",
+                )}
+              </p>
+            ) : query.layout === "table" ? (
+              <div
+                className="admin-table"
+                role="region"
+                tabIndex={0}
+                aria-label={t("CV table", "جدول السير", "Özgeçmiş tablosu")}
+              >
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t("CV", "السيرة", "Özgeçmiş")}</th>
+                      <th scope="col">{t("Status", "الحالة", "Durum")}</th>
+                      <th scope="col">
+                        {t("Actions", "الإجراءات", "İşlemler")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {profiles.map((row) => (
+                      <tr key={row.id}>
+                        <th scope="row">
+                          <bdi>{row.name}</bdi>
+                        </th>
+                        <td>{statuses[row.status]}</td>
+                        <td>
+                          <a className="ui-link" href={root + "?id=" + row.id}>
+                            {t("Open CV", "فتح السيرة", "Özgeçmişi aç")}
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <ul className="studio-grid">
+                {profiles.map((row) => (
+                  <li className="studio-card studio-panel" key={row.id}>
+                    <span className="b3-icon">
+                      <AdminIcon name="cv" />
+                    </span>
+                    <strong>
+                      <bdi>{row.name}</bdi>
+                    </strong>
+                    <bdi>{row.target}</bdi>
+                    <span
+                      className="studio-badge"
+                      data-tone={
+                        row.status === "published"
+                          ? "success"
+                          : row.status === "draft"
+                            ? "gold"
+                            : "muted"
+                      }
+                    >
+                      {statuses[row.status]}
+                    </span>
+                    <span>
+                      {
+                        templates
+                          .find(([key]) => key === row.template)
+                          ?.slice(1)[["en", "ar", "tr"].indexOf(locale)]
+                      }{" "}
+                      · <bdi>{row.locale.toUpperCase()}</bdi>
+                    </span>
+                    <div className="studio-actions">
+                      <a className="ui-link" href={root + "?id=" + row.id}>
+                        {row.status === "archived"
+                          ? t("Open CV", "فتح السيرة", "Özgeçmişi aç")
+                          : t("Edit", "تحرير", "Düzenle")}
+                      </a>
+                      {row.status === "published" && (
+                        <a
+                          className="ui-link"
+                          href={root + "?id=" + row.id + "#cv-exports"}
+                        >
+                          {t("Downloads", "التنزيلات", "İndirmeler")}
+                        </a>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
-          </p>
-        ) : (
-          <ul>
-            {profiles.map((row) => (
-              <li key={row.id}>
-                <a className="ui-link" href={`${root}?id=${row.id}`}>
-                  <bdi>{row.name}</bdi>
-                </a>{" "}
-                · {statuses[row.status]}
-              </li>
-            ))}
-          </ul>
-        )}
-        {profile && (
-          <a className="ui-link" href={root}>
-            {t("New profile", "سيرة جديدة", "Yeni profil")}
-          </a>
-        )}
-      </section>
-      {gallery ? (
+          </section>
+        </>
+      )}
+      {gallery && !creating ? (
         <section
           className="admin-card"
           aria-label={t(
@@ -372,335 +565,446 @@ export default async function CvStudio({
           )}
         </a>
       )}
-      {profile?.status !== "archived" && (
+      {(creating || (profile && profile.status !== "archived")) && (
         <section className="admin-card" id="cv-editor">
           <h2>
             {profile?.name ??
               t("Create profile", "إنشاء سيرة", "Profil oluştur")}
           </h2>
-          <AdminForm
+          <CvWorkspaceForm
+            key={profile?.updated_at ?? chosen ?? "new"}
             locale={locale}
             action={action}
-            submit={
-              profile
-                ? t("Save draft", "حفظ المسودة", "Taslağı kaydet")
-                : t("Create profile", "إنشاء سيرة", "Profil oluştur")
+            existing={Boolean(profile)}
+            startPreview={Boolean(query.preview)}
+            identity={
+              <>
+                {" "}
+                <input
+                  type="hidden"
+                  name="action"
+                  value={profile ? "save" : "create"}
+                />
+                {identity}
+                <input type="hidden" name="sourceLocale" value={cvLocale} />
+              </>
             }
-          >
-            <input
-              type="hidden"
-              name="action"
-              value={profile ? "save" : "create"}
-            />
-            {identity}
-            <input type="hidden" name="sourceLocale" value={cvLocale} />
-            <label>
-              {t("CV name", "اسم السيرة", "Özgeçmiş adı")}
-              <input
-                name="name"
-                required
-                maxLength={120}
-                defaultValue={profile?.name}
-              />
-            </label>
-            <label>
-              {t(
-                "Target company or university",
-                "الشركة أو الجامعة المستهدفة",
-                "Hedef şirket veya üniversite",
-              )}
-              <input
-                name="target"
-                required
-                maxLength={120}
-                defaultValue={profile?.target}
-              />
-            </label>
-            <label>
-              {t("Language", "اللغة", "Dil")}
-              <select name="locale" defaultValue={cvLocale}>
-                <option value="en">English</option>
-                <option value="ar">العربية</option>
-                <option value="tr">Türkçe</option>
-              </select>
-            </label>
-            <label>
-              {t("Template", "القالب", "Şablon")}
-              <select
-                name="template"
-                defaultValue={profile?.template ?? chosen ?? "technical"}
-              >
-                {templates.map(([value, en, ar, tr]) => (
-                  <option key={value} value={value}>
-                    {t(en, ar, tr)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t(
-                "Target position or program",
-                "الوظيفة أو البرنامج المستهدف",
-                "Hedef pozisyon veya program",
-              )}
-              <input
-                name="position"
-                maxLength={120}
-                defaultValue={config?.position}
-              />
-            </label>
-            <label>
-              {t("Approved photograph", "صورة معتمدة", "Onaylı fotoğraf")}
-              <select name="portrait" defaultValue={config?.portrait ?? ""}>
-                <option value="">
-                  {t("No photograph", "دون صورة", "Fotoğraf yok")}
-                </option>
-                {portraits.map(({ id, created_at }) => (
-                  <option key={id} value={id}>
-                    {new Intl.DateTimeFormat(locale).format(
-                      new Date(created_at),
-                    )}{" "}
-                    · {id.slice(0, 8)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <fieldset>
-              <legend>
-                {t(
-                  "Optional contact details",
-                  "بيانات الاتصال الاختيارية",
-                  "İsteğe bağlı iletişim bilgileri",
-                )}
-              </legend>
-              <label>
-                {t("Email", "البريد الإلكتروني", "E-posta")}
-                <input
-                  name="contactEmail"
-                  type="email"
-                  defaultValue={
-                    config?.links?.find(({ url }) => url.startsWith("mailto:"))
-                      ?.label
-                  }
-                />
-              </label>
-              <label>
-                {t("Telephone", "الهاتف", "Telefon")}
-                <input
-                  name="contactPhone"
-                  type="tel"
-                  defaultValue={
-                    config?.links?.find(({ url }) => url.startsWith("tel:"))
-                      ?.label
-                  }
-                />
-              </label>
-              <label>
-                {t(
-                  "Professional website",
-                  "الموقع المهني",
-                  "Profesyonel web sitesi",
-                )}
-                <input
-                  name="contactWebsite"
-                  type="url"
-                  defaultValue={
-                    config?.links?.find(({ url }) => url.startsWith("https:"))
-                      ?.url
-                  }
-                />
-              </label>
-              <label>
-                {t("Location", "الموقع الجغرافي", "Konum")}
-                <input
-                  name="location"
-                  maxLength={120}
-                  defaultValue={config?.location}
-                />
-              </label>
-            </fieldset>
-            {professional.length > 0 && (
-              <fieldset>
-                <legend>
+            preview={
+              previewHtml ? (
+                <>
+                  <p className="admin-note">
+                    {historical
+                      ? t("Approved revision", "إصدار معتمد", "Onaylı sürüm")
+                      : t(
+                          "Saved draft preview",
+                          "معاينة المسودة المحفوظة",
+                          "Kaydedilmiş taslak önizlemesi",
+                        )}
+                  </p>
+                  <iframe
+                    title={t(
+                      "CV preview",
+                      "معاينة السيرة",
+                      "Özgeçmiş önizlemesi",
+                    )}
+                    className="admin-cv-preview"
+                    sandbox=""
+                    srcDoc={previewHtml}
+                  />
+                </>
+              ) : (
+                <p className="studio-state">
                   {t(
-                    "Approved professional links",
-                    "الروابط المهنية المعتمدة",
-                    "Onaylı profesyonel bağlantılar",
+                    "Save a draft to preview it here.",
+                    "احفظ مسودة لمعاينتها هنا.",
+                    "Burada önizlemek için bir taslak kaydedin.",
                   )}
-                </legend>
-                {professional.map(({ id, label }) => (
-                  <label key={id}>
-                    <input
-                      type="checkbox"
-                      name="professionalLinks"
-                      value={id}
-                      defaultChecked={config?.professionalLinkIds?.includes(id)}
-                    />
-                    <bdi>{label}</bdi>
-                  </label>
-                ))}
-              </fieldset>
-            )}
-            <fieldset>
-              <legend>
-                {t(
-                  "Sections and order",
-                  "الأقسام وترتيبها",
-                  "Bölümler ve sıralama",
-                )}
-              </legend>
-              <label>
-                <input
-                  name="customSections"
-                  type="checkbox"
-                  defaultChecked={Boolean(config?.sectionLayout)}
-                />
-                {t(
-                  "Use custom section settings",
-                  "استخدام ترتيب أقسام مخصص",
-                  "Özel bölüm ayarlarını kullan",
-                )}
-              </label>
-              {sectionLayout.map(({ key, visible }, index) => (
-                <div key={key}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      name={`include-${key}`}
-                      defaultChecked={visible}
-                    />
-                    {sectionNames[key][["en", "ar", "tr"].indexOf(locale)]}
-                  </label>
-                  <label>
-                    {t("Position", "الترتيب", "Sıra")}
-                    <input
-                      type="number"
-                      name={`position-${key}`}
-                      min={1}
-                      max={sectionKeys.length}
-                      defaultValue={index + 1}
-                    />
-                  </label>
-                </div>
-              ))}
-            </fieldset>
-            <CvSummaryEditor
-              key={profile?.updated_at ?? "new"}
-              locale={locale}
-              initial={profile?.config.summary}
-            />
-            {profile && (
-              <fieldset>
-                <legend>
+                </p>
+              )
+            }
+            steps={[
+              <div key="purpose" className="admin-field-grid">
+                {" "}
+                <label>
+                  {t("CV name", "اسم السيرة", "Özgeçmiş adı")}
+                  <input
+                    name="name"
+                    required
+                    maxLength={120}
+                    defaultValue={profile?.name}
+                  />
+                </label>
+                <label>
                   {t(
-                    "Reviewed content",
-                    "المحتوى المُراجع",
-                    "İncelenmiş içerik",
+                    "Target company or university",
+                    "الشركة أو الجامعة المستهدفة",
+                    "Hedef şirket veya üniversite",
                   )}
-                </legend>
-                {(config?.recordIds ?? [])
-                  .filter((id) => !items.some((item) => item.item_id === id))
-                  .map((id) => (
-                    <label key={id}>
-                      <input
-                        name="records"
-                        value={id}
-                        type="checkbox"
-                        defaultChecked
-                      />
-                      {t(
-                        "Previously selected record unavailable in this language",
-                        "سجل محدد سابقًا غير متاح بهذه اللغة",
-                        "Önceden seçilen kayıt bu dilde kullanılamıyor",
-                      )}
-                    </label>
-                  ))}
-                {items.map(
-                  ({ item_id, title, slug }) =>
-                    item_id && (
-                      <div key={item_id}>
-                        <label>
-                          <input
-                            type="checkbox"
-                            name="records"
-                            value={item_id}
-                            defaultChecked={profile.config.recordIds?.includes(
-                              item_id,
-                            )}
-                          />{" "}
-                          <bdi>{title ?? slug}</bdi>
-                        </label>
-                        {title ? (
-                          <label>
-                            {t(
-                              "Optional description override",
-                              "وصف بديل اختياري",
-                              "İsteğe bağlı açıklama değişikliği",
-                            )}
-                            <textarea
-                              name={`description-${item_id}`}
-                              maxLength={2000}
-                              dir="auto"
-                              defaultValue={config?.descriptions?.[item_id]}
+                  <input
+                    name="target"
+                    required
+                    maxLength={120}
+                    defaultValue={profile?.target}
+                  />
+                </label>
+                <label>
+                  {t("Language", "اللغة", "Dil")}
+                  <select name="locale" defaultValue={cvLocale}>
+                    <option value="en">English</option>
+                    <option value="ar">العربية</option>
+                    <option value="tr">Türkçe</option>
+                  </select>
+                </label>
+                <label>
+                  {t(
+                    "Target position or program",
+                    "الوظيفة أو البرنامج المستهدف",
+                    "Hedef pozisyon veya program",
+                  )}
+                  <input
+                    name="position"
+                    maxLength={120}
+                    defaultValue={config?.position}
+                  />
+                </label>
+              </div>,
+              <div key="template">
+                {creating && gallery ? (
+                  <fieldset>
+                    <legend>{t("Template", "القالب", "Şablon")}</legend>
+                    <ul className="admin-field-grid admin-template-gallery cv-template-choices">
+                      {gallery.map(({ key, title, html }) => (
+                        <li key={key}>
+                          <div
+                            className="admin-template-sheet"
+                            aria-hidden="true"
+                          >
+                            <iframe
+                              title={title}
+                              sandbox=""
+                              srcDoc={html}
+                              loading="lazy"
+                              tabIndex={-1}
                             />
+                          </div>
+                          <label>
+                            <input
+                              type="radio"
+                              name="template"
+                              value={key}
+                              defaultChecked={key === (chosen ?? "technical")}
+                            />
+                            {title}
                           </label>
-                        ) : (
-                          <fieldset>
-                            <legend>
-                              {t(
-                                "Complete this record in the selected CV language",
-                                "استكمل هذا السجل باللغة المختارة للسيرة",
-                                "Bu kaydı seçili özgeçmiş dilinde tamamlayın",
-                              )}
-                            </legend>
-                            <label>
-                              {t("Title", "العنوان", "Başlık")}
-                              <input
-                                name={`title-${item_id}`}
-                                maxLength={200}
-                                dir="auto"
-                                defaultValue={
-                                  config?.manualRecords?.[item_id]?.title
-                                }
-                              />
-                            </label>
-                            <label>
-                              {t("Description", "الوصف", "Açıklama")}
-                              <textarea
-                                name={`manual-${item_id}`}
-                                maxLength={2000}
-                                dir="auto"
-                                defaultValue={
-                                  config?.manualRecords?.[item_id]?.summary
-                                }
-                              />
-                            </label>
+                        </li>
+                      ))}
+                    </ul>
+                  </fieldset>
+                ) : (
+                  <label>
+                    {t("Template", "القالب", "Şablon")}
+                    <select
+                      name="template"
+                      defaultValue={profile?.template ?? chosen ?? "technical"}
+                    >
+                      {templates.map(([value, en, ar, tr]) => (
+                        <option key={value} value={value}>
+                          {t(en, ar, tr)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <p className="admin-note">
+                  {t(
+                    "Template design does not guarantee ATS compatibility.",
+                    "تصميم القالب لا يضمن التوافق مع أنظمة ATS.",
+                    "Şablon tasarımı ATS uyumluluğunu garanti etmez.",
+                  )}
+                </p>
+              </div>,
+              <div key="contact" className="admin-form">
+                {" "}
+                <label>
+                  {t("Approved photograph", "صورة معتمدة", "Onaylı fotoğraf")}
+                  <select name="portrait" defaultValue={config?.portrait ?? ""}>
+                    <option value="">
+                      {t("No photograph", "دون صورة", "Fotoğraf yok")}
+                    </option>
+                    {portraits.map(({ id, created_at }) => (
+                      <option key={id} value={id}>
+                        {new Intl.DateTimeFormat(locale).format(
+                          new Date(created_at),
+                        )}{" "}
+                        · {id.slice(0, 8)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <fieldset>
+                  <legend>
+                    {t(
+                      "Optional contact details",
+                      "بيانات الاتصال الاختيارية",
+                      "İsteğe bağlı iletişim bilgileri",
+                    )}
+                  </legend>
+                  <label>
+                    {t("Email", "البريد الإلكتروني", "E-posta")}
+                    <input
+                      name="contactEmail"
+                      dir="ltr"
+                      type="email"
+                      defaultValue={
+                        config?.links?.find(({ url }) =>
+                          url.startsWith("mailto:"),
+                        )?.label
+                      }
+                    />
+                  </label>
+                  <label>
+                    {t("Telephone", "الهاتف", "Telefon")}
+                    <input
+                      name="contactPhone"
+                      dir="ltr"
+                      type="tel"
+                      defaultValue={
+                        config?.links?.find(({ url }) => url.startsWith("tel:"))
+                          ?.label
+                      }
+                    />
+                  </label>
+                  <label>
+                    {t(
+                      "Professional website",
+                      "الموقع المهني",
+                      "Profesyonel web sitesi",
+                    )}
+                    <input
+                      name="contactWebsite"
+                      dir="ltr"
+                      type="url"
+                      defaultValue={
+                        config?.links?.find(({ url }) =>
+                          url.startsWith("https:"),
+                        )?.url
+                      }
+                    />
+                  </label>
+                  <label>
+                    {t("Location", "الموقع الجغرافي", "Konum")}
+                    <input
+                      name="location"
+                      maxLength={120}
+                      defaultValue={config?.location}
+                    />
+                  </label>
+                </fieldset>
+                {professional.length > 0 && (
+                  <fieldset>
+                    <legend>
+                      {t(
+                        "Approved professional links",
+                        "الروابط المهنية المعتمدة",
+                        "Onaylı profesyonel bağlantılar",
+                      )}
+                    </legend>
+                    {professional.map(({ id, label }) => (
+                      <label key={id}>
+                        <input
+                          type="checkbox"
+                          name="professionalLinks"
+                          value={id}
+                          defaultChecked={config?.professionalLinkIds?.includes(
+                            id,
+                          )}
+                        />
+                        <bdi>{label}</bdi>
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+                <a
+                  className="ui-link"
+                  href={`/${locale}/owner/admin/portrait`}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {t("Portrait Studio", "استوديو الصورة", "Portre Stüdyosu")}
+                </a>
+                <a
+                  className="ui-link"
+                  href={`/${locale}/owner/admin/vault`}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {t("Private Vault", "الخزنة الخاصة", "Özel kasa")}
+                </a>
+              </div>,
+              <div key="content" className="admin-form">
+                {" "}
+                <fieldset>
+                  <legend>
+                    {t(
+                      "Sections and order",
+                      "الأقسام وترتيبها",
+                      "Bölümler ve sıralama",
+                    )}
+                  </legend>
+                  <label>
+                    <input
+                      name="customSections"
+                      type="checkbox"
+                      defaultChecked={Boolean(config?.sectionLayout)}
+                    />
+                    {t(
+                      "Use custom section settings",
+                      "استخدام ترتيب أقسام مخصص",
+                      "Özel bölüm ayarlarını kullan",
+                    )}
+                  </label>
+                  <CvSectionControls
+                    locale={locale}
+                    initial={sectionLayout.map(({ key, visible }) => ({
+                      key,
+                      visible,
+                      label:
+                        sectionNames[key][["en", "ar", "tr"].indexOf(locale)],
+                    }))}
+                  />
+                </fieldset>
+                <CvSummaryEditor
+                  key={profile?.updated_at ?? "new"}
+                  locale={locale}
+                  initial={profile?.config.summary}
+                />
+                {items.length > 0 && (
+                  <fieldset>
+                    <legend>
+                      {t(
+                        "Reviewed content",
+                        "المحتوى المُراجع",
+                        "İncelenmiş içerik",
+                      )}
+                    </legend>
+                    {(config?.recordIds ?? [])
+                      .filter(
+                        (id) => !items.some((item) => item.item_id === id),
+                      )
+                      .map((id) => (
+                        <label key={id}>
+                          <input
+                            name="records"
+                            value={id}
+                            type="checkbox"
+                            defaultChecked
+                          />
+                          {t(
+                            "Previously selected record unavailable in this language",
+                            "سجل محدد سابقًا غير متاح بهذه اللغة",
+                            "Önceden seçilen kayıt bu dilde kullanılamıyor",
+                          )}
+                        </label>
+                      ))}
+                    <CvRecordSearch
+                      locale={locale}
+                      records={items.map(({ item_id, title, slug }) => ({
+                        id: item_id,
+                        label: title ?? slug,
+                        children: (
+                          <div key={item_id}>
                             <label>
                               <input
                                 type="checkbox"
-                                name={`reviewed-${item_id}`}
-                                defaultChecked={
-                                  config?.manualRecords?.[item_id]?.reviewed
-                                }
-                              />
-                              {t(
-                                "I reviewed the text in this language",
-                                "راجعت النص بهذه اللغة",
-                                "Bu dildeki metni inceledim",
-                              )}
+                                name="records"
+                                value={item_id}
+                                defaultChecked={config?.recordIds?.includes(
+                                  item_id,
+                                )}
+                              />{" "}
+                              <bdi>{title ?? slug}</bdi>
                             </label>
-                          </fieldset>
-                        )}
-                      </div>
-                    ),
+                            {title ? (
+                              <label>
+                                {t(
+                                  "Optional description override",
+                                  "وصف بديل اختياري",
+                                  "İsteğe bağlı açıklama değişikliği",
+                                )}
+                                <textarea
+                                  name={`description-${item_id}`}
+                                  maxLength={2000}
+                                  dir="auto"
+                                  defaultValue={config?.descriptions?.[item_id]}
+                                />
+                              </label>
+                            ) : (
+                              <fieldset>
+                                <legend>
+                                  {t(
+                                    "Complete this record in the selected CV language",
+                                    "استكمل هذا السجل باللغة المختارة للسيرة",
+                                    "Bu kaydı seçili özgeçmiş dilinde tamamlayın",
+                                  )}
+                                </legend>
+                                <label>
+                                  {t("Title", "العنوان", "Başlık")}
+                                  <input
+                                    name={`title-${item_id}`}
+                                    maxLength={200}
+                                    dir="auto"
+                                    defaultValue={
+                                      config?.manualRecords?.[item_id]?.title
+                                    }
+                                  />
+                                </label>
+                                <label>
+                                  {t("Description", "الوصف", "Açıklama")}
+                                  <textarea
+                                    name={`manual-${item_id}`}
+                                    maxLength={2000}
+                                    dir="auto"
+                                    defaultValue={
+                                      config?.manualRecords?.[item_id]?.summary
+                                    }
+                                  />
+                                </label>
+                                <label>
+                                  <input
+                                    type="checkbox"
+                                    name={`reviewed-${item_id}`}
+                                    defaultChecked={
+                                      config?.manualRecords?.[item_id]?.reviewed
+                                    }
+                                  />
+                                  {t(
+                                    "I reviewed the text in this language",
+                                    "راجعت النص بهذه اللغة",
+                                    "Bu dildeki metni inceledim",
+                                  )}
+                                </label>
+                              </fieldset>
+                            )}
+                          </div>
+                        ),
+                      }))}
+                    />
+                  </fieldset>
                 )}
-              </fieldset>
-            )}
-          </AdminForm>
+              </div>,
+              <p key="review" className="admin-note">
+                {t(
+                  "Review your selections and save the private draft. Downloads require an approved revision.",
+                  "راجع اختياراتك واحفظ المسودة الخاصة. يتطلب التنزيل إصدارًا معتمدًا.",
+                  "Seçimlerinizi inceleyip özel taslağı kaydedin. İndirmeler onaylı bir sürüm gerektirir.",
+                )}
+              </p>,
+            ]}
+          />
         </section>
       )}
       {profile && selected.success && (
-        <section className="admin-card">
+        <section className="studio-panel cv-pro-exports" id="cv-exports">
           <h2>
             {t(
               "Actions and versions",
@@ -747,33 +1051,59 @@ export default async function CvStudio({
                 ]
               : []),
           ].map(([value, label]) => (
-            <AdminForm
+            <EditorialOperation
               key={value}
               action={action}
               locale={locale}
-              submit={label}
-              secondary
+              label={label}
+              confirmation={
+                value === "duplicate"
+                  ? undefined
+                  : t(
+                      "Confirm this action for the saved CV.",
+                      "أكّد هذا الإجراء للسيرة المحفوظة.",
+                      "Kaydedilmiş özgeçmiş için bu işlemi onaylayın.",
+                    )
+              }
             >
               <input type="hidden" name="action" value={value} />
               {identity}
-            </AdminForm>
+            </EditorialOperation>
           ))}
           {allowDraftDeletion && factors.length > 0 && (
-            <AdminForm
-              action={deleteCvDraft.bind(null, locale)}
-              locale={locale}
-              secondary
-              submit={t(
-                "Permanently delete draft",
-                "حذف المسودة نهائيًا",
-                "Taslağı kalıcı olarak sil",
-              )}
-            >
-              {identity}
-              <DeleteConfirmation locale={locale} factors={factors} />
-            </AdminForm>
+            <details className="studio-panel">
+              <summary>
+                {t(
+                  "Danger zone",
+                  "منطقة الإجراءات الحساسة",
+                  "Tehlikeli işlemler",
+                )}
+              </summary>
+              <AdminForm
+                action={deleteCvDraft.bind(null, locale)}
+                locale={locale}
+                secondary
+                submit={t(
+                  "Permanently delete draft",
+                  "حذف المسودة نهائيًا",
+                  "Taslağı kalıcı olarak sil",
+                )}
+              >
+                {identity}
+                <DeleteConfirmation locale={locale} factors={factors} />
+              </AdminForm>
+            </details>
           )}
-          <ol>
+          {selected.data.versions.length === 0 && (
+            <p>
+              {t(
+                "Approve a saved draft to unlock private downloads.",
+                "اعتمد مسودة محفوظة لإتاحة التنزيل الخاص.",
+                "Özel indirmeleri açmak için kaydedilmiş bir taslağı onaylayın.",
+              )}
+            </p>
+          )}
+          <ol className="cv-pro-versions">
             {selected.data.versions.map((version) => (
               <li key={version.id}>
                 {t("Version", "الإصدار", "Sürüm")} {version.revision} ·{" "}
@@ -793,11 +1123,12 @@ export default async function CvStudio({
                     method="post"
                     action={`/api/owner/cv/${profile.id}/${version.id}`}
                   >
-                    <button type="submit">
+                    <button className="ui-button" type="submit">
                       {t("Download PDF", "تنزيل PDF", "PDF indir")}
                     </button>
                     <button
                       type="submit"
+                      className="ui-button ui-button--outline"
                       formTarget="_blank"
                       formAction={`/api/owner/cv/${profile.id}/${version.id}?output=print`}
                     >
@@ -841,17 +1172,25 @@ export default async function CvStudio({
                       ),
                     ],
                   ].map(([mode, label]) => (
-                    <AdminForm
+                    <EditorialOperation
                       key={mode}
                       action={changeCvVersion.bind(null, locale)}
                       locale={locale}
-                      submit={label}
-                      secondary
+                      label={label}
+                      confirmation={
+                        mode === "restore"
+                          ? t(
+                              "Restore this approved version into a draft?",
+                              "هل تريد استعادة هذا الإصدار المعتمد كمسودة؟",
+                              "Bu onaylı sürüm taslak olarak geri yüklensin mi?",
+                            )
+                          : undefined
+                      }
                     >
                       {identity}
                       <input type="hidden" name="version" value={version.id} />
                       <input type="hidden" name="action" value={mode} />
-                    </AdminForm>
+                    </EditorialOperation>
                   ))}
                 {version.asset && (
                   <a
@@ -882,7 +1221,7 @@ export default async function CvStudio({
           />
         </>
       )}
-      {previewHtml && (
+      {profile?.status === "archived" && previewHtml && (
         <iframe
           title={t("CV preview", "معاينة السيرة", "Özgeçmiş önizlemesi")}
           className="admin-cv-preview"
@@ -899,6 +1238,6 @@ export default async function CvStudio({
           )}
         </p>
       )}
-    </>
+    </div>
   );
 }
