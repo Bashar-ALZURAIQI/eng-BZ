@@ -10,9 +10,11 @@ const serverZone = () => "UTC";
 export function ActivityTime({
   locale,
   value,
+  compact = false,
 }: {
   locale: Locale;
   value: string;
+  compact?: boolean;
 }) {
   const zone = useSyncExternalStore(subscribe, clientZone, serverZone);
   const date = new Date(value);
@@ -33,7 +35,7 @@ export function ActivityTime({
       {new Intl.DateTimeFormat(locale, { ...options, timeZone: zone }).format(
         date,
       )}
-      {zone !== "UTC" && <small> · {utc}</small>}
+      {!compact && zone !== "UTC" && <small> · {utc}</small>}
     </time>
   );
 }
