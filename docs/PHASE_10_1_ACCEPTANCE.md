@@ -42,3 +42,19 @@ Native Chromium found a synthetic organization by its identifier and opened the 
 ## Administration sign-in and Security Center
 
 Native Chromium completed synthetic password and TOTP verification, confirmed the AAL1 session was denied, and reached the localized dashboard with the verification notice. It followed the existing Security URL into the protected workspace and returned through the dashboard action. The dashboard exposes a localized link to the public site. The earlier interactive preview retains its original flow.
+
+## Six business card templates
+
+The two existing designs and four new layouts share the public and protected card renderer. Native Chromium selected each template by keyboard, saved six private drafts and verified the rendered variant. An anonymous request to the selected draft returned an authentication redirect. SQL replay accepted the six variant values, rejected an unsupported value and verified public field visibility and withdrawal. Migration 70 was applied only to the isolated native stack.
+
+## Security forms and time display
+
+Native Chromium opened and closed the password form with the keyboard. The timestamp exercise used Europe/Istanbul and verified the local time and UTC display. Sensitive operations still require their existing verification steps.
+
+The full native authentication exercise ran in a third temporary loopback process. It verified anonymous, unrelated-account and invalid-session denial, AAL1 and AAL2, independent primary and backup TOTP, localized accessibility scans, password change with fresh verification, and logout. The two owner-facing previews continued separately.
+
+Native Chromium verified filtering the security activity by action and moving across two pages of events. Migration 71 projects only the action and timestamp for the current live AAL2 owner session. SQL replay checked AAL1 denial and exclusion of entries belonging to a different actor. The browser removed the exact inserted synthetic events. In separate tests, a session cookie issued by the original review was rejected by the new preview, and a session cookie issued by the new preview was rejected by the original review.
+
+## Private Vault batch upload
+
+Native Chromium selected two PNGs, interrupted one request and verified that the other completed. Retry reused the first file's request ID and both yielded protected review links. The disposable files were removed after the exercise. Portrait Studio's single-file path also uploaded a private original and produced an approved WebP whose protected rendering returned 403 to an anonymous request. VLT-22 remains open for the original broken derivative.
