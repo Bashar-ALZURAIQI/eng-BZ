@@ -4601,6 +4601,13 @@ export type Database = {
         };
         Returns: boolean;
       };
+      admin_organization_relationships: {
+        Args: {
+          p_id: string;
+          p_locale: Database["app"]["Enums"]["locale"];
+        };
+        Returns: Json;
+      };
       admin_organizations: {
         Args: {
           [_ in never]: never;

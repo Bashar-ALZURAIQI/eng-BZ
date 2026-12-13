@@ -84,3 +84,58 @@ export async function exerciseAdminWorkspace(page, origin) {
     if (original) await page.setViewportSize(original);
   }
 }
+
+export async function exerciseAdminThemeMatrix(page, origin) {
+  const original = page.viewportSize();
+  const originalTheme = await page.evaluate(() =>
+    localStorage.getItem("eng-bz-theme"),
+  );
+  try {
+    for (const [theme, scheme] of [
+      ["light", "light"],
+      ["dark", "dark"],
+      ["system", "light"],
+      ["system", "dark"],
+    ]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.evaluate(
+        (value) => localStorage.setItem("eng-bz-theme", value),
+        theme,
+      );
+      for (const [locale, direction] of [
+        ["en", "ltr"],
+        ["ar", "rtl"],
+        ["tr", "ltr"],
+      ]) {
+        for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) {
+          await page.setViewportSize({ width, height: 720 });
+          await page.goto(`${origin}/${locale}/owner/admin/settings`, {
+            waitUntil: "domcontentloaded",
+          });
+          await expect(page.locator("html")).toHaveAttribute(
+            "data-theme",
+            theme,
+          );
+          await expect(page.locator("html")).toHaveAttribute("dir", direction);
+          await expect(page.locator(".admin-topbar")).toBeVisible();
+          const rendered = await page.evaluate(() => ({
+            fits: document.documentElement.scrollWidth <= innerWidth,
+            scheme: getComputedStyle(document.documentElement).colorScheme,
+          }));
+          assert.ok(rendered.fits);
+          assert.equal(rendered.scheme, scheme);
+        }
+      }
+    }
+    console.log(
+      "Authenticated workspace passed 84 locale, theme and width combinations.",
+    );
+  } finally {
+    if (original) await page.setViewportSize(original);
+    await page.emulateMedia({ colorScheme: null });
+    await page.evaluate((value) => {
+      if (value === null) localStorage.removeItem("eng-bz-theme");
+      else localStorage.setItem("eng-bz-theme", value);
+    }, originalTheme);
+  }
+}

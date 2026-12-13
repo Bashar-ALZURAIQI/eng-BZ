@@ -5,7 +5,7 @@
 - Exercise English, Arabic and Turkish in both themes. Check menu filtering, current location, drawer destinations and unintended horizontal overflow.
 - Use local synthetic fixtures for authorization and native browser evidence. Capture filtered before/after evidence without session details or credentials.
 
-Authenticated Chromium verified the workspace shell at all seven listed widths in English, Arabic and Turkish. The local baseline and revised overview were captured. Additional module, theme and workflow evidence is pending. Acceptance of the broader corrective phase requires evidence for each reconciled owner requirement.
+Authenticated Chromium verified independent scrolling and modal navigation at the seven listed widths. The settings workspace passed 84 combinations covering each width in English, Arabic and Turkish with light, dark, and both system color preferences. Thirteen before/after Arabic desktop screenshot pairs were captured from the isolated local review environments. Acceptance of the broader corrective phase requires workflow evidence for each reconciled owner requirement.
 
 ## Native functional evidence
 
@@ -34,3 +34,7 @@ Native Chromium verified the page selection, the search and social previews, dec
 ## System Control Center evidence
 
 Native Chromium verified the four shortcuts to existing protected tools, navigation to the owner audit page, the actual maintenance setting read, and explicit contact transport configuration. This increment covers the center's navigation and these live observations. The backup, recovery, notification and remaining service workflows are open.
+
+## Organization relationships
+
+Native Chromium found a synthetic organization by its identifier and opened the related canonical education record in the protected editorial workspace. Database replay verified that a saved relationship and its removal in an unpublished draft are reported separately, and that AAL1 and revoked sessions receive no relationship projection. Migration 69 was applied to the isolated native stack. Organization logo editing remains open.

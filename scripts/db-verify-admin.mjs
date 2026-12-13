@@ -1053,12 +1053,50 @@ try {
     { code: "42501" },
   );
   await as("postgres");
+  const organization = randomUUID();
+  const linkedEducation = randomUUID();
+  await db.query(
+    "insert into app.organization(id,slug,name,kind) values ($1,'linked-fixture','Synthetic institution','university')",
+    [organization],
+  );
+  await db.query(
+    "insert into app.content_item(id,kind,slug) values ($1,'education','linked-fixture')",
+    [linkedEducation],
+  );
+  await db.query(
+    "insert into app.education(content_item_id,institution,organization_id) values ($1,'Synthetic institution',$2)",
+    [linkedEducation, organization],
+  );
+  await db.query(
+    "insert into app.editorial_draft(content_item_id,metadata) values ($1,$2)",
+    [linkedEducation, { fields: { organization_id: null } }],
+  );
+  const linked = () =>
+    one("select public.admin_organization_relationships($1,'tr') result", [
+      organization,
+    ]);
+  await as("authenticated", user, "aal1");
+  assert.equal(await linked(), null);
+  await as("authenticated", user, "aal2");
+  assert.deepEqual((await linked()).records, [
+    {
+      id: linkedEducation,
+      kind: "education",
+      status: "draft",
+      slug: "linked-fixture",
+      title: null,
+      canonical: true,
+      draft: false,
+    },
+  ]);
+  await as("postgres");
   await db.query("delete from auth.sessions where id=$1", [session]);
   await as("authenticated", user, "aal2");
   assert.equal(await read(), null);
   assert.equal(await readCv(), null);
   assert.equal(await studio("seo"), null);
   assert.equal(await auditSearch(null, null, null, null), null);
+  assert.equal(await linked(), null);
   await assert.rejects(() => edit("archive", item, epoch), { code: "42501" });
   console.log(
     "Admin SQL verified AAL2, revocation, private drafts, reviewed EN/AR/TR publication, conflict checks, withdrawal, archive, restore, studio versioning, redirects, audit and maintenance.",
