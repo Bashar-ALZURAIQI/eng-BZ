@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { phrase } from "../../lib/admin/labels";
+import { adminHref, phrase } from "../../lib/admin/labels";
 import type { adminActivitySchema } from "../../lib/admin/data";
 import type { Locale } from "../../lib/locales";
 
@@ -19,14 +19,22 @@ const activityLabels: Record<string, [string, string, string]> = {
   ],
   withdraw: ["Withdrawn", "سُحب النشر", "Yayından kaldırıldı"],
   update: ["Updated", "حُدّث", "Güncellendi"],
+  spam: ["Marked as spam", "صُنّف بريداً مزعجاً", "Spam olarak işaretlendi"],
+  workflow: ["Follow-up updated", "حُدّثت المتابعة", "Takip güncellendi"],
+  approve: ["Approved", "اعتُمد", "Onaylandı"],
+  reject: ["Rejected", "رُفض", "Reddedildi"],
+  upload: ["Uploaded", "رُفع", "Yüklendi"],
+  export: ["Exported", "صُدّر", "Dışa aktarıldı"],
 };
 
 export function AdminActivity({
   locale,
   events,
+  details = false,
 }: {
   locale: Locale;
   events: z.infer<typeof adminActivitySchema> | null;
+  details?: boolean;
 }) {
   if (!events)
     return (
@@ -79,6 +87,62 @@ export function AdminActivity({
           <time dateTime={event.created_at}>
             {dates.format(new Date(event.created_at))} <bdi>UTC</bdi>
           </time>
+          {details && (
+            <details>
+              <summary>
+                {phrase(
+                  locale,
+                  "Event details",
+                  "تفاصيل الحدث",
+                  "Etkinlik ayrıntıları",
+                )}
+              </summary>
+              <dl>
+                <dt>
+                  {phrase(locale, "Action code", "رمز الإجراء", "İşlem kodu")}
+                </dt>
+                <dd>
+                  <bdi>{event.action}</bdi>
+                </dd>
+                <dt>
+                  {phrase(locale, "Event ID", "معرّف الحدث", "Etkinlik kimliği")}
+                </dt>
+                <dd>
+                  <bdi>{event.id}</bdi>
+                </dd>
+                {event.entity_id && (
+                  <>
+                    <dt>
+                      {phrase(
+                        locale,
+                        "Record ID",
+                        "معرّف السجل",
+                        "Kayıt kimliği",
+                      )}
+                    </dt>
+                    <dd>
+                      <bdi>{event.entity_id}</bdi>
+                    </dd>
+                  </>
+                )}
+              </dl>
+              {event.entity_id &&
+                (event.entity_type === "content_item" ||
+                  event.entity_type === "media_asset") && (
+                  <a
+                    className="ui-link"
+                    href={adminHref(
+                      locale,
+                      (event.entity_type === "content_item"
+                        ? "content/"
+                        : "vault/") + event.entity_id,
+                    )}
+                  >
+                    {phrase(locale, "Open record", "فتح السجل", "Kaydı aç")}
+                  </a>
+                )}
+            </details>
+          )}
         </li>
       ))}
     </ul>

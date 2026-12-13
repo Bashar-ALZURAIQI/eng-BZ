@@ -1,21 +1,12 @@
-import { z } from "zod";
 import { AdminActivity } from "../../../../../components/admin/activity";
-import { adminActivitySchema, adminRead } from "../../../../../lib/admin/data";
+import { auditFilters, auditPage } from "../../../../../lib/admin/audit";
+import { adminRead } from "../../../../../lib/admin/data";
 import { adminHref, phrase } from "../../../../../lib/admin/labels";
 import {
   ownerLocale,
   type OwnerPageProps,
 } from "../../../../../lib/owner/pages";
 import "./audit-workspace.css";
-
-const auditPage = z.object({
-  total: z.number().int().nonnegative(),
-  page: z.number().int().positive(),
-  events: adminActivitySchema,
-  entities: z.array(z.string()),
-});
-
-const date = z.iso.date().refine((value) => value >= "0001-01-01");
 
 export default async function ActivityPage({
   params,
@@ -26,30 +17,22 @@ export default async function ActivityPage({
   const locale = await ownerLocale(params);
   const { client } = await adminRead(locale);
   const input = await searchParams;
-  const value = (key: string, limit: number) => {
-    const field = input[key];
-    return typeof field === "string" ? field.trim().slice(0, limit) : "";
-  };
-  const query = value("q", 120);
-  const entity = value("entity", 80);
-  const from = date.safeParse(value("from", 10)).data;
-  const through = date.safeParse(value("through", 10)).data;
-  const page = Math.max(1, Number(value("page", 8)) || 1);
+  const filters = auditFilters((key) => input[key]);
+  const {
+    p_query: query,
+    p_entity: entity,
+    p_from: from,
+    p_through: through,
+  } = filters;
   const reversed = Boolean(from && through && from > through);
   const result = reversed
     ? null
-    : await client.rpc("admin_audit_page", {
-        p_query: query,
-        p_entity: entity,
-        p_from: from,
-        p_through: through,
-        p_page: /^[0-9]{1,8}$/.test(value("page", 8)) ? page : 1,
-      });
+    : await client.rpc("admin_audit_page", filters);
   const state = auditPage.safeParse(result?.data).data;
   const root = adminHref(locale, "activity");
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
   const number = new Intl.NumberFormat(locale);
-  const pageLink = (next: number) => {
+  const pageSearch = (next: number) => {
     const search = new URLSearchParams({
       q: query,
       entity,
@@ -57,7 +40,7 @@ export default async function ActivityPage({
     });
     if (from) search.set("from", from);
     if (through) search.set("through", through);
-    return root + "?" + search.toString();
+    return "?" + search.toString();
   };
   const entities = [
     ...new Set([...(state?.entities ?? []), ...(entity ? [entity] : [])]),
@@ -135,7 +118,23 @@ export default async function ActivityPage({
             )}
           </p>
         ) : (
-          <AdminActivity locale={locale} events={state?.events ?? null} />
+          <AdminActivity
+            locale={locale}
+            events={state?.events ?? null}
+            details
+          />
+        )}
+        {state && state.events.length > 0 && (
+          <a
+            className="ui-link"
+            href={"/api/owner/audit" + pageSearch(state.page)}
+          >
+            {t(
+              "Export this page (JSON)",
+              "تصدير هذه الصفحة (JSON)",
+              "Bu sayfayı dışa aktar (JSON)",
+            )}
+          </a>
         )}
         {state && state.total > 20 && (
           <nav
@@ -147,7 +146,7 @@ export default async function ActivityPage({
             )}
           >
             {state.page > 1 && (
-              <a className="ui-button" href={pageLink(state.page - 1)}>
+              <a className="ui-button" href={root + pageSearch(state.page - 1)}>
                 {t("Previous", "السابق", "Önceki")}
               </a>
             )}
@@ -156,7 +155,7 @@ export default async function ActivityPage({
               {number.format(Math.ceil(state.total / 20))}
             </span>
             {state.page * 20 < state.total && (
-              <a className="ui-button" href={pageLink(state.page + 1)}>
+              <a className="ui-button" href={root + pageSearch(state.page + 1)}>
                 {t("Next", "التالي", "Sonraki")}
               </a>
             )}

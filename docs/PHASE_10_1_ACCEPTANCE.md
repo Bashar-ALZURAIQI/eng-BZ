@@ -25,7 +25,7 @@ Native Chromium verified that switching between Vault list and grid preserves th
 
 ## Audit search evidence
 
-Native Chromium verified the entity and identifier filters across two pages of disposable events, preservation of the search across navigation, and rejection of a reversed UTC date range. SQL replay verified the metadata-only projection, exact inclusive UTC dates, literal search terms, bounded page size and authorization denials. Migration 68 was applied to the isolated native stack. Activity export, event details and further localization are open.
+Native Chromium verified the entity and identifier filters across two pages of disposable events, preservation of the search across navigation, and rejection of a reversed UTC date range. SQL replay verified the metadata-only projection, exact inclusive UTC dates, literal search terms, bounded page size and authorization denials. Migration 68 was applied to the isolated native stack. Chromium also expanded event details and fetched the two-event JSON attachment from the filtered page. The attachment omitted history snapshots and IP hashes. Anonymous export returned 403. Further localization, local timestamps and outcome reporting are open.
 
 ## SEO Studio evidence
 
