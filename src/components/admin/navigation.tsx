@@ -32,7 +32,11 @@ const groups = [
     icon: "◈",
     keys: ["appearance", "portrait", "vault"],
   },
-  { label: ["System", "النظام", "Sistem"], icon: "⚙", keys: ["settings"] },
+  {
+    label: ["System", "النظام", "Sistem"],
+    icon: "⚙",
+    keys: ["security", "settings"],
+  },
 ] as const;
 
 export function AdminNavigation({ locale }: { locale: Locale }) {

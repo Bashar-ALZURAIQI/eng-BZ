@@ -16,7 +16,7 @@ export default async function OwnerSignIn({ params }: OwnerPageProps) {
   const copy = ownerCopy[locale];
   const { status } = await readOwnerAccess();
   if (status === "aal1" || status === "aal2")
-    redirect(ownerPath(locale, status === "aal1" ? "mfa" : "home"));
+    redirect(ownerPath(locale, status === "aal1" ? "mfa" : "admin"));
   const warning = accessMessage(status);
   return (
     <OwnerSurface locale={locale} title={copy.signIn} lead={copy.signInLead}>

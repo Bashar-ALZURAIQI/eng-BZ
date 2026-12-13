@@ -29,6 +29,7 @@ export const modules = [
   ],
   ["seo", "SEO", "تهيئة البحث", "SEO"],
   ["activity", "Activity", "النشاط", "Etkinlik"],
+  ["security", "Security Center", "مركز الأمان", "Güvenlik Merkezi"],
   ["settings", "Settings", "الإعدادات", "Ayarlar"],
 ] as const;
 

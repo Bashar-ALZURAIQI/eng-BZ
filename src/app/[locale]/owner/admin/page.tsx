@@ -8,6 +8,8 @@ import {
 import { adminHref, phrase, rowLabel } from "../../../../lib/admin/labels";
 import { ownerLocale, type OwnerPageProps } from "../../../../lib/owner/pages";
 import { ownerPath } from "../../../../lib/owner/policy";
+import { ownerCopy } from "../../../../lib/owner/copy";
+import { localeHref } from "../../../../lib/site";
 import { readVaultUsage } from "../../../../lib/vault/data";
 import { formatBytes } from "../../../../lib/vault/labels";
 
@@ -23,9 +25,13 @@ const metrics = [
   ["research", "Research", "الأبحاث", "Araştırmalar"],
 ] as const;
 
-export default async function AdminOverview({ params }: OwnerPageProps) {
+export default async function AdminOverview({
+  params,
+  searchParams,
+}: OwnerPageProps) {
   const locale = await ownerLocale(params);
   const { client } = await adminRead(locale);
+  const { notice } = await searchParams;
   const [summary, activity, usage, unread, github] = await Promise.all([
     client.rpc("admin_overview"),
     client.rpc("admin_recent_activity"),
@@ -95,6 +101,19 @@ export default async function AdminOverview({ params }: OwnerPageProps) {
         </div>
         <div className="admin-inline">
           <a
+            className="ui-button ui-button--outline"
+            href={localeHref(locale, "")}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {phrase(
+              locale,
+              "Preview public site",
+              "معاينة الموقع العام",
+              "Genel siteyi önizle",
+            )}
+          </a>
+          <a
             className="ui-button"
             href={`${adminHref(locale, "content")}?create=1`}
           >
@@ -113,6 +132,11 @@ export default async function AdminOverview({ params }: OwnerPageProps) {
           </a>
         </div>
       </header>
+      {notice === "verified" && (
+        <p className="owner-message" role="status">
+          {ownerCopy[locale].verified}
+        </p>
+      )}
       <dl className="admin-metrics">
         {metrics.map((metric) => (
           <div className="admin-card" key={metric[0]}>

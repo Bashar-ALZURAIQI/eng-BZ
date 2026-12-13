@@ -62,7 +62,7 @@ export async function signIn(
   }
   const status = await verifyOwner(client);
   if (status === "aal1" || status === "aal2")
-    redirect(ownerPath(locale, status === "aal1" ? "mfa" : "home"));
+    redirect(ownerPath(locale, status === "aal1" ? "mfa" : "admin"));
   await client.auth.signOut({ scope: "local" }).catch(() => undefined);
   console.info("owner.authorization_denied");
   return { message: status === "unavailable" ? "unavailable" : "signInFailed" };
@@ -160,7 +160,9 @@ export async function verifyFactor(
       message: verified.error.status === 429 ? "limited" : "verifyFailed",
     };
   if ((await verifyOwner(client)) !== "aal2") return { message: "blocked" };
-  redirect(`${ownerPath(locale, "security")}?notice=verified`);
+  redirect(
+    `${ownerPath(locale, status === "aal2" ? "security" : "admin")}?notice=verified`,
+  );
 }
 
 export async function signOut(locale: Locale): Promise<Outcome> {

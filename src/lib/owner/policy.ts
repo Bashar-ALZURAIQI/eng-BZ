@@ -9,7 +9,8 @@ const ownerSegments = {
   signIn: "/sign-in",
   mfa: "/mfa",
   recovery: "/recovery",
-  security: "/security",
+  admin: "/admin",
+  security: "/admin/security",
 } as const;
 
 export function ownerPath(locale: Locale, page: keyof typeof ownerSegments) {

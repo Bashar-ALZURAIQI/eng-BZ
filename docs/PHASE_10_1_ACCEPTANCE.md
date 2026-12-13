@@ -38,3 +38,7 @@ Native Chromium verified the four shortcuts to existing protected tools, navigat
 ## Organization relationships
 
 Native Chromium found a synthetic organization by its identifier and opened the related canonical education record in the protected editorial workspace. Database replay verified that a saved relationship and its removal in an unpublished draft are reported separately, and that AAL1 and revoked sessions receive no relationship projection. Migration 69 was applied to the isolated native stack. Organization logo editing remains open.
+
+## Administration sign-in and Security Center
+
+Native Chromium completed synthetic password and TOTP verification, confirmed the AAL1 session was denied, and reached the localized dashboard with the verification notice. It followed the existing Security URL into the protected workspace and returned through the dashboard action. The dashboard exposes a localized link to the public site. The earlier interactive preview retains its original flow.

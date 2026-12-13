@@ -306,7 +306,7 @@ try {
   await code.fill(await nextPrimaryCode());
   await page.getByRole("button", { name: ar.verify, exact: true }).click();
   await expect(page).toHaveURL(
-    `${browserOrigin}/ar/owner/security?notice=verified`,
+    `${browserOrigin}/ar/owner/admin?notice=verified`,
   );
   await expect(page.getByText(ar.verified)).toBeVisible();
   const protectedStatus = await context.request.get(sessionUrl);
@@ -760,7 +760,7 @@ try {
     await expect(passwordForm.getByText(en.verifyFailed)).toBeVisible();
     await submitPassword(owner.password);
     await expect(page).toHaveURL(
-      `${browserOrigin}/en/owner/security?notice=changed`,
+      `${browserOrigin}/en/owner/admin/security?notice=changed`,
     );
     await expect(page.getByText(en.saved)).toBeVisible();
 
