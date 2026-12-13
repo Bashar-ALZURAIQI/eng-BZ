@@ -72,6 +72,7 @@ export function StudioEditor({
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("dark");
   const [previewLocale, setPreviewLocale] = useState<Locale>(locale);
   const [mobile, setMobile] = useState(false);
+  const [simulateReduced, setSimulateReduced] = useState(false);
   const [previewRoute, setPreviewRoute] = useState("home");
   const baseline = asObject(
     (studio === "seo"
@@ -395,6 +396,21 @@ export function StudioEditor({
               </>
             )}
           </div>
+          {studio === "appearance" && (
+            <label className="admin-inline">
+              <input
+                type="checkbox"
+                checked={simulateReduced}
+                onChange={(event) => setSimulateReduced(event.target.checked)}
+              />
+              {phrase(
+                locale,
+                "Simulate reduced motion",
+                "محاكاة الحركة المخفّضة",
+                "Azaltılmış hareketi simüle et",
+              )}
+            </label>
+          )}
           {resolved && previewVisual && (
             <div
               className="admin-theme-sample"
@@ -420,6 +436,7 @@ export function StudioEditor({
                   preset={previewMotion.presets[previewPage]}
                   enabled={previewMotion.enabled}
                   simulateMobile={mobile}
+                  simulateReduced={simulateReduced}
                   local
                 />
               )}

@@ -404,3 +404,7 @@
 Phase 10.1 increments include the native-verified workspace shell (`0e35264`), protected Portrait Studio upload, dashboard signals, editorial layout and verified GitHub URL validation (`07df718`), and protected Word export. The individual owner review descriptions remain pending reconciliation. The hosted database was outside the scope of these local UI and file-export changes.
 
 The contact workflow was published at aa19950. Native Chromium also verified protected Vault thumbnails, the Card Studio variant picker, and the six CV template previews.
+
+The searchable activity center is published at `1b9c956`. Native has 68 migrations. The hosted project was outside the scope of these verification runs. Authenticated Chromium confirmed filters and pagination, plus the local SEO previews and the system settings entry point. See the [Phase 10.1 evidence](docs/PHASE_10_1_ACCEPTANCE.md) for individual checks and open work. Phase 10.1 is in progress. The original descriptions for the 456 owner review items remain pending source reconciliation.
+
+The Appearance Studio preview now simulates reduced motion locally. Authenticated Chromium verified that the scene becomes static with the preview control and independently respects the browser's reduced-motion preference.

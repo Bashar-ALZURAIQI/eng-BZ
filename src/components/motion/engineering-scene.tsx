@@ -42,12 +42,14 @@ export function EngineeringScene({
   enabled,
   local = false,
   simulateMobile = false,
+  simulateReduced = false,
 }: {
   page: MotionPage;
   preset: MotionPreset;
   enabled: boolean;
   local?: boolean;
   simulateMobile?: boolean;
+  simulateReduced?: boolean;
 }) {
   const scene = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -57,7 +59,7 @@ export function EngineeringScene({
   const { layers } = preset;
   const mobileStatic = preset.mobile === "static";
   const effectiveLevel = enabled
-    ? smallViewport && mobileStatic && level === "full"
+    ? level === "full" && (simulateReduced || (smallViewport && mobileStatic))
       ? "reduced"
       : level
     : "off";
