@@ -11,6 +11,7 @@ import { ownerCopy } from "../src/lib/owner/copy.ts";
 import { themeStorageKey } from "../src/lib/theme.ts";
 import { syntheticTotp } from "./synthetic-totp.mjs";
 import { exerciseAdminBrowser } from "./admin-browser-exercise.mjs";
+import { exerciseAdminWorkspace } from "./admin-workspace-exercise.mjs";
 import {
   provisionSyntheticContactKey,
   provisionSyntheticGitHubKey,
@@ -365,6 +366,8 @@ try {
   }
   if (adminMode) {
     adminDiagnostic = true;
+    stage = "Phase 10.1 responsive administration workspace";
+    await exerciseAdminWorkspace(page, browserOrigin);
     stage = "Phase 06 authenticated administration";
     adminBaselineAppearancePublication = JSON.parse(
       sql(

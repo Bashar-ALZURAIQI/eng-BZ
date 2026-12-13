@@ -4,50 +4,74 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { adminHref, modules, phrase, rowLabel } from "../../lib/admin/labels";
 import { locales, type Locale } from "../../lib/locales";
+import { normalizeSearch } from "../../lib/content/search";
 
-export function AdminNavigation({
-  locale,
-  sections,
-}: {
-  locale: Locale;
-  sections: readonly string[];
-}) {
-  const current = usePathname() || adminHref(locale);
+const groups = [
+  {
+    label: ["Operations", "العمليات", "İşlemler"],
+    icon: "▦",
+    keys: ["", "activity"],
+  },
+  {
+    label: ["Editorial", "التحرير", "İçerik yönetimi"],
+    icon: "▤",
+    keys: ["content", "seo"],
+  },
+  {
+    label: ["Integrations", "التكاملات", "Entegrasyonlar"],
+    icon: "↔",
+    keys: ["github", "contact"],
+  },
+  {
+    label: ["Professional identity", "الهوية المهنية", "Mesleki kimlik"],
+    icon: "◇",
+    keys: ["portfolio", "cv", "card"],
+  },
+  {
+    label: ["Appearance and media", "المظهر والوسائط", "Görünüm ve medya"],
+    icon: "◈",
+    keys: ["appearance", "portrait", "vault"],
+  },
+  { label: ["System", "النظام", "Sistem"], icon: "⚙", keys: ["settings"] },
+] as const;
+
+export function AdminNavigation({ locale }: { locale: Locale }) {
   const root = adminHref(locale);
-  const currentSection = current.slice(root.length).split("/")[1] || "";
-  const navigation = useRef<HTMLDetailsElement>(null);
+  const current = usePathname() || root;
+  const active = current.slice(root.length).split("/")[1] || "";
+  const drawer = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
-  const entries = modules.filter(([key]) => sections.includes(key));
-  const filtered = entries.filter((entry) =>
-    rowLabel(locale, entry)
-      .toLocaleLowerCase(locale)
-      .includes(query.trim().toLocaleLowerCase(locale)),
+  const [opened, setOpened] = useState(false);
+  const term = normalizeSearch(query.trim());
+  const name = phrase(
+    locale,
+    "Workspace navigation",
+    "تنقّل مساحة العمل",
+    "Çalışma alanı menüsü",
   );
+
   useEffect(() => {
-    if (navigation.current && window.matchMedia("(max-width: 48rem)").matches)
-      navigation.current.open = false;
+    const mobile = window.matchMedia("(max-width: 48rem)");
+    function resize() {
+      if (!mobile.matches && drawer.current?.open) drawer.current.close();
+    }
+    mobile.addEventListener("change", resize);
+    return () => mobile.removeEventListener("change", resize);
   }, []);
-  return (
-    <details
-      open
-      ref={navigation}
-      className="admin-navigation"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && navigation.current) {
-          navigation.current.open = false;
-          navigation.current.querySelector("summary")?.focus();
-        }
-      }}
-    >
-      <summary>
-        {phrase(
-          locale,
-          "Workspace navigation",
-          "تنقّل مساحة العمل",
-          "Çalışma alanı menüsü",
-        )}
-      </summary>
-      <nav aria-label={phrase(locale, "Administration", "الإدارة", "Yönetim")}>
+
+  function links() {
+    const visible = groups.flatMap((group) => {
+      const entries = group.keys.flatMap((key) => {
+        const row = modules.find(([section]) => section === key);
+        return row && normalizeSearch(rowLabel(locale, row)).includes(term)
+          ? [row]
+          : [];
+      });
+      return entries.length ? [{ group, entries }] : [];
+    });
+    return (
+      <nav aria-label={name}>
         <label className="admin-module-search">
           {phrase(locale, "Find a module", "ابحث عن وحدة", "Modül bul")}
           <input
@@ -56,7 +80,7 @@ export function AdminNavigation({
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        {filtered.length === 0 ? (
+        {visible.length === 0 && (
           <p role="status">
             {phrase(
               locale,
@@ -65,24 +89,82 @@ export function AdminNavigation({
               "Eşleşen modül yok",
             )}
           </p>
-        ) : (
-          <ul>
-            {filtered.map((entry) => (
-              <li key={entry[0]}>
-                <a
-                  href={adminHref(locale, entry[0])}
-                  aria-current={
-                    entry[0] === currentSection ? "page" : undefined
-                  }
-                >
-                  {rowLabel(locale, entry)}
-                </a>
-              </li>
-            ))}
-          </ul>
         )}
+        {visible.map(({ group, entries }) => (
+          <details key={`${group.label[0]}:${Boolean(term)}`} open>
+            <summary>
+              <span aria-hidden="true">{group.icon}</span>
+              {phrase(locale, group.label[0], group.label[1], group.label[2])}
+            </summary>
+            <ul>
+              {entries.map((entry) => (
+                <li key={entry[0]}>
+                  <a
+                    href={adminHref(locale, entry[0])}
+                    aria-current={entry[0] === active ? "page" : undefined}
+                    onClick={() => drawer.current?.close()}
+                  >
+                    {rowLabel(locale, entry)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
       </nav>
-    </details>
+    );
+  }
+
+  return (
+    <>
+      <aside
+        className="admin-navigation admin-navigation-desktop"
+        aria-label={name}
+      >
+        {links()}
+      </aside>
+      <div className="admin-mobile-navigation">
+        <button
+          ref={trigger}
+          className="ui-button ui-button--ghost"
+          type="button"
+          aria-controls="admin-mobile-drawer"
+          aria-expanded={opened}
+          onClick={() => {
+            drawer.current?.showModal();
+            setOpened(true);
+          }}
+        >
+          {name}
+        </button>
+        <dialog
+          ref={drawer}
+          id="admin-mobile-drawer"
+          aria-label={name}
+          className="admin-navigation admin-mobile-drawer"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              drawer.current?.close();
+            }
+          }}
+          onClose={() => {
+            setOpened(false);
+            trigger.current?.focus();
+          }}
+        >
+          <button
+            className="ui-button ui-button--ghost"
+            type="button"
+            onClick={() => drawer.current?.close()}
+          >
+            {phrase(locale, "Close", "إغلاق", "Kapat")}
+          </button>
+          {links()}
+        </dialog>
+      </div>
+    </>
   );
 }
 

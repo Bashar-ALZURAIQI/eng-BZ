@@ -89,25 +89,8 @@ export default async function AdminLayout({
           </details>
         </div>
       </header>
-      <AdminNavigation
-        locale={locale}
-        sections={[
-          "",
-          "content",
-          "appearance",
-          "portrait",
-          "vault",
-          "cv",
-          "portfolio",
-          "github",
-          "contact",
-          "card",
-          "seo",
-          "activity",
-          "settings",
-        ]}
-      />
-      <main className="admin-main" id="main">
+      <AdminNavigation locale={locale} />
+      <main className="admin-main" id="main" tabIndex={0}>
         <AdminBreadcrumb locale={locale} />
         {children}
       </main>

@@ -1,5 +1,9 @@
 # Progress
 
+## Phase 10.1 — Admin workspace correction
+
+- Started from canonical `18db7e5`. Recorded the 17 approved groups and opened source reconciliation for unavailable individual descriptions. Initial work addresses the independent scroll regions, modal navigation and compact shared field sizing. [Requirements](docs/PHASE_10_1_REQUIREMENTS.md) · [Acceptance](docs/PHASE_10_1_ACCEPTANCE.md)
+
 ## Phase 10.1.1 — Interactive owner review
 
 - The owner accepted Phase 10 and authorized a separate interactive review. The application and API authorization run on the preserved native stack at 66 migrations. The Windows bridge publishes only the application to IPv4 loopback. Normal Chromium login, AAL1 rejection, TOTP verification, eight protected modules, QR/vCard and the disabled indexing gate passed. The disposable verifier was removed. Sixteen clearly marked multilingual editorial records, review media, professional and academic compositions, CV examples, and synthetic GitHub, Contact and card evidence remain available for the owner. Runtime controls, fixture identifiers and credential retrieval live in the protected, ignored local review directory.
