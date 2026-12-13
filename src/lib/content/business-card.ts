@@ -15,8 +15,16 @@ const optionalCopy = z.object({
   bio: z.string().max(800).optional(),
 });
 const phone = z.string().regex(/^\+[1-9]\d{6,14}$/);
+export const cardVariants = [
+  "editorial",
+  "compact",
+  "profile",
+  "centered",
+  "technical",
+  "signature",
+] as const;
 export const cardConfig = z.object({
-  variant: z.enum(["editorial", "compact"]),
+  variant: z.enum(cardVariants),
   order: z
     .array(z.enum(cardFields))
     .max(cardFields.length)

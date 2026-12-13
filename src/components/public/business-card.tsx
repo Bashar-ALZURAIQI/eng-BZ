@@ -72,17 +72,19 @@ export async function BusinessCard({
   };
   return (
     <article className="ui-card business-card" data-variant={card.variant}>
-      <PageHeader title={card.name} lead="" />
-      {card.portrait &&
-        portrait &&
-        appearancePortraitVisible(portrait, "card") && (
-          <PublishedPortrait
-            config={portrait}
-            locale={locale}
-            ownerPreview={Boolean(appearanceDraft)}
-            motion={appearanceMotion(appearance).presets.about}
-          />
-        )}
+      <div className="business-card-header">
+        <PageHeader title={card.name} lead="" />
+        {card.portrait &&
+          portrait &&
+          appearancePortraitVisible(portrait, "card") && (
+            <PublishedPortrait
+              config={portrait}
+              locale={locale}
+              ownerPreview={Boolean(appearanceDraft)}
+              motion={appearanceMotion(appearance).presets.about}
+            />
+          )}
+      </div>
       <div className="business-card-details">
         {card.order.map(
           (field) => fields[field] && <div key={field}>{fields[field]}</div>,

@@ -8,6 +8,7 @@ import { adminHref, phrase } from "../../../../../lib/admin/labels";
 import {
   cardConfig,
   cardFields,
+  cardVariants,
   publishedCard,
 } from "../../../../../lib/content/business-card";
 import { ownerLocale } from "../../../../../lib/owner/pages";
@@ -73,6 +74,14 @@ export default async function ManageCard({
     ),
     portfolio: t("Portfolio link", "رابط الملف الشخصي", "Portföy bağlantısı"),
   };
+  const variantLabels = {
+    editorial: t("Editorial", "تحريري", "Editoryal"),
+    compact: t("Compact", "مدمج", "Kompakt"),
+    profile: t("Profile", "الملف المهني", "Profil"),
+    centered: t("Centered", "متوسّط", "Ortalanmış"),
+    technical: t("Technical", "تقني", "Teknik"),
+    signature: t("Signature", "توقيع", "İmza"),
+  };
   return (
     <>
       <header className="admin-heading">
@@ -127,7 +136,7 @@ export default async function ManageCard({
               <fieldset className="admin-card-style-options">
                 <legend>{t("Card style", "نمط البطاقة", "Kart stili")}</legend>
                 <div className="admin-field-grid">
-                  {(["editorial", "compact"] as const).map((style) => (
+                  {cardVariants.map((style) => (
                     <label
                       className="admin-card admin-card-style-option"
                       key={style}
@@ -142,18 +151,20 @@ export default async function ManageCard({
                             (base?.config.variant ?? "editorial") === style
                           }
                         />
-                        {style === "editorial"
-                          ? t("Editorial", "تحريري", "Editoryal")
-                          : t("Compact", "مدمج", "Kompakt")}
+                        {variantLabels[style]}
                       </span>
                       <span
                         data-variant={style}
-                        className="admin-card-style-preview"
+                        className="business-card admin-card-style-preview"
                         aria-hidden="true"
                       >
-                        <span />
-                        <span />
-                        <span />
+                        <span className="business-card-header">
+                          {t("Sample profile", "ملف تجريبي", "Örnek profil")}
+                        </span>
+                        <span className="business-card-details">
+                          <span />
+                          <span />
+                        </span>
                       </span>
                     </label>
                   ))}

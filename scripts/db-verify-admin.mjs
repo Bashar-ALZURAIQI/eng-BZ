@@ -242,29 +242,39 @@ try {
   await edit("publish", cardSource, reviewedCardSource.item.updated_at, {
     revision: reviewedCardSource.revision,
   });
-  const stagedCard = await one(
-    "select public.business_card_change('save',null,null,$1,$2) result",
-    [
+  const cardSettings = {
+    order: ["title"],
+    portrait: false,
+    portfolio: false,
+    links: false,
+    email: true,
+    // NANP reserves 555-0100 through 555-0199 for fictional use.
+    phone: `+1${"202-555-0105".replaceAll("-", "")}`,
+    translations: {
+      en: { title: "Synthetic engineer", bio: "Hidden note" },
+      ar: { title: "مهندس اختباري" },
+      tr: { title: "Sentetik mühendis" },
+    },
+  };
+  const saveCard = (variant) =>
+    one("select public.business_card_change('save',null,null,$1,$2) result", [
       cardSource,
-      {
-        variant: "compact",
-        order: ["title"],
-        portrait: false,
-        portfolio: false,
-        links: false,
-        email: true,
-        // NANP reserves 555-0100 through 555-0199 for fictional use.
-        phone: `+1${"202-555-0105".replaceAll("-", "")}`,
-        translations: {
-          en: { title: "Synthetic engineer", bio: "Hidden note" },
-          ar: { title: "مهندس اختباري" },
-          tr: { title: "Sentetik mühendis" },
-        },
-      },
-    ],
-  );
+      { ...cardSettings, variant },
+    ]);
   const cardView = (preview = null) =>
     one("select public.business_card_read('en',$1) result", [preview]);
+  const stagedCard = await saveCard("signature");
+  for (const variant of [
+    "editorial",
+    "compact",
+    "profile",
+    "centered",
+    "technical",
+  ]) {
+    assert.equal((await cardView(await saveCard(variant))).variant, variant);
+  }
+  assert.equal((await cardView(stagedCard)).variant, "signature");
+  await assert.rejects(() => saveCard("unknown"), { code: "22023" });
   await as("anon");
   assert.equal(await cardView(stagedCard), null);
   assert.equal(await cardView(), null);

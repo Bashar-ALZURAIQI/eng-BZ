@@ -21,19 +21,31 @@
 }
 .admin-card-style-preview[data-variant="compact"] {
   gap: 0.2rem;
-  min-block-size: 3.5rem;
+  padding-block: 0.35rem;
 }
-.admin-card-style-preview span {
-  inline-size: 48%;
+
+.admin-card-style-preview .business-card-header {
+  font-size: 0.875rem;
+  line-height: 1.2;
+  font-weight: 650;
+}
+
+.admin-card-style-preview .business-card-details {
+  inline-size: min(100%, 5rem);
+  gap: 0.2rem;
+}
+
+.admin-card-style-preview .business-card-details span {
+  inline-size: 70%;
   min-block-size: 0.32rem;
   background: var(--color-muted);
   opacity: 0.55;
   border-radius: 1rem;
 }
-.admin-card-style-preview span:nth-child(2) {
-  inline-size: 69%;
+.admin-card-style-preview .business-card-details span:nth-child(2) {
+  inline-size: 100%;
 }
-.admin-card-style-preview span:first-child {
+.admin-card-style-preview .business-card-details span:first-child {
   background: var(--color-link);
   opacity: 1;
 }
