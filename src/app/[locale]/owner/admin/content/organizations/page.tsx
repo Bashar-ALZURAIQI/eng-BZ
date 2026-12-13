@@ -1,4 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { Suspense } from "react";
+import { AdminIcon } from "../../../../../../components/admin/admin-icon";
+import { ContentCreateDialog } from "../../../../../../components/admin/content-create-dialog";
+import "../studio.css";
 import { z } from "zod";
 import { AdminForm } from "../../../../../../components/admin/form";
 import { saveOrganization } from "../../../../../../lib/admin/actions";
@@ -49,6 +53,38 @@ const relationshipList = z.object({
   ),
 });
 
+const kinds = [
+  ["university", "University", "جامعة", "Üniversite", "credentials"],
+  ["company", "Company", "شركة", "Şirket", "portfolio"],
+  ["community", "Community", "مجتمع", "Topluluk", "contact"],
+  [
+    "research_lab",
+    "Research lab",
+    "مختبر أبحاث",
+    "Araştırma laboratuvarı",
+    "research",
+  ],
+  ["conference", "Conference", "مؤتمر", "Konferans", "activity"],
+  ["organization", "Organization", "مؤسسة", "Kuruluş", "overview"],
+] as const;
+const verification = [
+  ["unverified", "Unverified", "غير متحقق منها", "Doğrulanmamış"],
+  ["source_derived", "Source-derived", "مستندة إلى مصدر", "Kaynaktan alınmış"],
+  ["verified", "Verified", "متحقق منها", "Doğrulanmış"],
+] as const;
+
+function sourceLink(value: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password
+      ? url
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 function OrganizationForm({
   locale,
   row,
@@ -96,15 +132,10 @@ function OrganizationForm({
         <label>
           {phrase(locale, "Type", "النوع", "Tür")}
           <select name="kind" defaultValue={row?.kind ?? "organization"}>
-            {[
-              "university",
-              "company",
-              "community",
-              "research_lab",
-              "conference",
-              "organization",
-            ].map((kind) => (
-              <option key={kind}>{kind}</option>
+            {kinds.map(([key, en, ar, tr]) => (
+              <option key={key} value={key}>
+                {phrase(locale, en, ar, tr)}
+              </option>
             ))}
           </select>
         </label>
@@ -127,8 +158,10 @@ function OrganizationForm({
             name="verification"
             defaultValue={row?.verification ?? "unverified"}
           >
-            {["unverified", "source_derived", "verified"].map((value) => (
-              <option key={value}>{value}</option>
+            {verification.map((option) => (
+              <option key={option[0]} value={option[0]}>
+                {rowLabel(locale, option)}
+              </option>
             ))}
           </select>
         </label>
@@ -164,12 +197,31 @@ function OrganizationForm({
   );
 }
 
-export default async function Organizations({
-  params,
-  searchParams,
-}: Pick<OwnerPageProps, "params"> & {
-  searchParams: Promise<{ q?: string; organization?: string }>;
-}) {
+type OrganizationsProps = Pick<OwnerPageProps, "params"> & {
+  searchParams: Promise<{ q?: string; organization?: string; create?: string }>;
+};
+
+export default async function OrganizationsPage(props: OrganizationsProps) {
+  const locale = await ownerLocale(props.params);
+  return (
+    <Suspense
+      fallback={
+        <p className="studio-state" role="status">
+          {phrase(
+            locale,
+            "Loading organizations…",
+            "جارٍ تحميل المؤسسات…",
+            "Kuruluşlar yükleniyor…",
+          )}
+        </p>
+      }
+    >
+      <Organizations {...props} />
+    </Suspense>
+  );
+}
+
+async function Organizations({ params, searchParams }: OrganizationsProps) {
   const locale = await ownerLocale(params);
   const { client } = await adminRead(locale);
   const parsed = orgs.safeParse((await client.rpc("admin_organizations")).data);
@@ -195,24 +247,53 @@ export default async function Organizations({
     : null;
   const root = adminHref(locale, "content/organizations");
   const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
+  const create = t("Create organization", "إنشاء مؤسسة", "Kuruluş oluştur");
+  const format = new Intl.NumberFormat(locale);
+  const unavailable = t("Unavailable", "غير متاح", "Kullanılamıyor");
+  const emptyValue = t("Not specified", "غير محدد", "Belirtilmemiş");
   return (
-    <>
-      <header className="admin-heading">
-        <h1>{phrase(locale, "Organizations", "المؤسسات", "Kuruluşlar")}</h1>
+    <div className="editorial-studio">
+      <header className="b3-hero">
+        <div>
+          <h1>{t("Organizations", "المؤسسات", "Kuruluşlar")}</h1>
+          <p>
+            {t(
+              "Manage the organizations linked to your content.",
+              "أدر المؤسسات المرتبطة بمحتواك.",
+              "İçeriğinize bağlı kuruluşları yönetin.",
+            )}
+          </p>
+        </div>
+        <div className="studio-actions">
+          <a
+            className="ui-button ui-button--outline"
+            href={adminHref(locale, "content")}
+          >
+            <AdminIcon name="content" /> {t("Content", "المحتوى", "İçerik")}
+          </a>
+          <ContentCreateDialog
+            title={create}
+            description={t(
+              "New organizations start with private visibility.",
+              "تبدأ المؤسسات الجديدة برؤية خاصة.",
+              "Yeni kuruluşların başlangıç görünürlüğü özeldir.",
+            )}
+            close={t("Close", "إغلاق", "Kapat")}
+            initialOpen={input.create === "1"}
+          >
+            <OrganizationForm locale={locale} />
+          </ContentCreateDialog>
+        </div>
       </header>
-      <details className="admin-card">
-        <summary>
-          {phrase(
-            locale,
-            "Create organization",
-            "إنشاء مؤسسة",
-            "Kuruluş oluştur",
-          )}
-        </summary>
-        <OrganizationForm locale={locale} />
-      </details>
-      <section className="admin-card">
-        <form action={root} method="get" className="admin-form">
+      <section
+        className="studio-panel"
+        aria-label={t("Search the directory", "البحث في الدليل", "Dizinde ara")}
+      >
+        <form
+          action={root}
+          method="get"
+          className="studio-filters studio-directory-search"
+        >
           <label>
             {t(
               "Find by name, location or identifier",
@@ -226,14 +307,21 @@ export default async function Organizations({
               defaultValue={query}
             />
           </label>
-          <button type="submit" className="ui-button">
-            {t("Search", "بحث", "Ara")}
-          </button>
+          <div className="studio-actions">
+            <button type="submit" className="ui-button b3-primary">
+              {t("Search", "بحث", "Ara")}
+            </button>
+            {query && (
+              <a className="ui-link" href={root}>
+                {t("Reset", "إعادة ضبط", "Sıfırla")}
+              </a>
+            )}
+          </div>
         </form>
       </section>
       {selected && (
         <section
-          className="admin-card"
+          className="studio-panel studio-relationships"
           aria-labelledby="organization-relationships"
         >
           <h2 id="organization-relationships">
@@ -311,51 +399,148 @@ export default async function Organizations({
           )}
         </section>
       )}
-      {parsed.success ? (
-        matching.length === 0 ? (
-          <p>
-            {t(
-              "No matching organizations.",
-              "لا توجد مؤسسات مطابقة.",
-              "Eşleşen kuruluş yok.",
-            )}
-          </p>
-        ) : (
-          matching.map((row) => (
-            <details key={row.id} className="admin-card">
-              <summary>
-                <bdi>{row.name}</bdi>
-              </summary>
-              <p>
-                <a
-                  className="ui-link"
-                  href={
-                    root +
-                    "?" +
-                    new URLSearchParams({ q: query, organization: row.id })
-                  }
-                >
-                  {t(
-                    "View linked records",
-                    "عرض السجلات المرتبطة",
-                    "Bağlı kayıtları görüntüle",
-                  )}
-                </a>
-              </p>
-              <OrganizationForm locale={locale} row={row} />
-            </details>
-          ))
-        )
-      ) : (
-        <p role="status">
-          {phrase(
-            locale,
+      {!parsed.success ? (
+        <p className="studio-state" role="status">
+          {t(
             "Organizations are unavailable.",
             "المؤسسات غير متاحة.",
             "Kuruluşlar kullanılamıyor.",
-          )}
+          )}{" "}
+          <a className="ui-link" href={root}>
+            {t("Try again", "حاول مجددًا", "Tekrar deneyin")}
+          </a>
         </p>
+      ) : !matching.length ? (
+        <section className="studio-state">
+          <AdminIcon name={query ? "seo" : "portfolio"} />
+          <h2>
+            {query
+              ? t(
+                  "No matching organizations.",
+                  "لا توجد مؤسسات مطابقة.",
+                  "Eşleşen kuruluş yok.",
+                )
+              : t(
+                  "No organizations yet.",
+                  "لا توجد مؤسسات بعد.",
+                  "Henüz kuruluş yok.",
+                )}
+          </h2>
+          <a className="ui-link" href={query ? root : root + "?create=1"}>
+            {query
+              ? t("Reset search", "إعادة ضبط البحث", "Aramayı sıfırla")
+              : create}
+          </a>
+        </section>
+      ) : (
+        <>
+          <p className="studio-count">
+            {t(
+              "Organizations shown",
+              "المؤسسات المعروضة",
+              "Gösterilen kuruluşlar",
+            )}{" "}
+            · <bdi>{format.format(matching.length)}</bdi>
+          </p>
+          <ul className="studio-grid">
+            {matching.map((row) => {
+              const kind = kinds.find(([key]) => key === row.kind);
+              const check = verification.find(
+                ([key]) => key === row.verification,
+              );
+              const source = sourceLink(row.url);
+              return (
+                <li className="studio-panel studio-card" key={row.id}>
+                  <div className="studio-kind">
+                    <AdminIcon name={kind?.[4] ?? "overview"} />
+                    {kind ? t(kind[1], kind[2], kind[3]) : unavailable}
+                  </div>
+                  <h2>
+                    <bdi>{row.name}</bdi>
+                  </h2>
+                  <div className="studio-actions">
+                    <span
+                      className="studio-badge"
+                      data-tone={
+                        row.verification === "verified" ? "success" : "gold"
+                      }
+                    >
+                      <AdminIcon
+                        name={
+                          row.verification === "verified"
+                            ? "ready"
+                            : "pendingReview"
+                        }
+                      />
+                      {check ? rowLabel(locale, check) : unavailable}
+                    </span>
+                    <span className="studio-badge" data-tone="info">
+                      <AdminIcon name="security" />
+                      {rowLabel(
+                        locale,
+                        visibilityLabels.find(
+                          ([key]) => key === row.visibility,
+                        )!,
+                      )}
+                    </span>
+                  </div>
+                  <dl className="studio-facts">
+                    <div>
+                      <dt>{t("Location", "الموقع", "Konum")}</dt>
+                      <dd>
+                        <bdi>{row.location || emptyValue}</bdi>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("Source", "المصدر", "Kaynak")}</dt>
+                      <dd>
+                        {source ? (
+                          <a
+                            className="ui-link"
+                            href={source.href}
+                            rel="noreferrer"
+                          >
+                            <bdi>{source.hostname}</bdi>
+                          </a>
+                        ) : row.url ? (
+                          unavailable
+                        ) : (
+                          emptyValue
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+                  <a
+                    className="ui-link"
+                    href={
+                      root +
+                      "?" +
+                      new URLSearchParams({ q: query, organization: row.id }) +
+                      "#organization-relationships"
+                    }
+                  >
+                    {t(
+                      "View linked records",
+                      "عرض السجلات المرتبطة",
+                      "Bağlı kayıtları görüntüle",
+                    )}
+                  </a>
+                  <details className="studio-edit">
+                    <summary>
+                      {t(
+                        "Edit organization",
+                        "تحرير المؤسسة",
+                        "Kuruluşu düzenle",
+                      )}
+                    </summary>
+                    <OrganizationForm locale={locale} row={row} />
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
-    </>
+    </div>
   );
 }
