@@ -569,6 +569,21 @@ try {
     ),
     "private",
   );
+  await db.exec("begin");
+  try {
+    await as("postgres");
+    const storedDerivativeId = randomUUID();
+    await db.query("update app.media_asset set id=$1 where id=$2", [
+      storedDerivativeId,
+      derivativeId,
+    ]);
+    await as("authenticated", ownerUser);
+    const savedSource = await one(sourceQuery, [png]);
+    assert.equal(savedSource.registered, true);
+    assert.equal(savedSource.derivativeId, storedDerivativeId);
+  } finally {
+    await db.exec("rollback");
+  }
   await as("postgres");
   await db.query("delete from app.audit_event where entity_id=$1", [
     derivativeId,
