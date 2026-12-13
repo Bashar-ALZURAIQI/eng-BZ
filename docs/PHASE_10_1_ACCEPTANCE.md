@@ -37,6 +37,8 @@ Native Chromium verified the entity and identifier filters across two pages of d
 
 ## SEO Studio evidence
 
+The B3 workspace in `2aaf091` was exercised through Edit, Preview, Split View and Version History. Native Chromium measured separation between the toolbar and the panels, verified independent scroll offsets, and checked 27 desktop locale, theme and sidebar combinations plus the 390-pixel layout. Three scoped axe WCAG A/AA scans reported no violations. The exercise verified editing-language retention, private draft save by keyboard, validation failure, anonymous denial, mobile and social previews, alternate links, field-level version comparison and cancellation of the baseline restoration dialog. The disposable draft and test owner were removed, and the published pointer did not change. The admin SQL replay separately exercised actual SEO publication and restoration. Visual captures of all four modes stay outside Git. Owner acceptance and verification of each published URL remain open.
+
 Native Chromium verified the page selection, the search and social previews, decoding of the approved local image, Arabic RTL and the disabled indexing indicator. The preview uses the public title template and shows language-alternative paths. The duplicate title or description warning reads the working draft. These changes do not modify publication controls or activate indexing.
 
 ## System Control Center evidence

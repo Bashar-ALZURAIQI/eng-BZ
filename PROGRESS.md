@@ -2,6 +2,8 @@
 
 ## Phase 10.1 — Admin workspace correction
 
+- The B3 SEO Studio in `2aaf091` offers four workspace modes, independent split scrolling, multilingual editing, save feedback and keyboard shortcut, draft search and social previews, and field-level version comparison. Authenticated native Chromium verified 27 combinations plus responsive behavior and three scoped axe scans. SQL replay verified SEO publication and restoration. Owner acceptance and live canonical and alternate URL verification remain open.
+
 - B3 Content Studio and Organizations Directory shipped in `cf31725`. Both reuse the existing editorial and organization actions, authorization and privacy rules. Native authenticated Chromium passed 54 locale, theme and sidebar combinations, tablet and mobile checks, two creation flows, organization editing, filtering, pagination and anonymous denial. Three scoped axe scans passed. Type checking, lint, production build, 95 unit tests and 36 browser tests passed. One optional capture test was skipped. The listing payload lacks thumbnails and per-record translation or review status. The content page displays the existing site-wide readiness counts. Individual owner acceptance remains open.
 
 - Reconciled all 456 source descriptions across 17 approved groups. Validated the 122 new AUD and SYS rows against the owner-supplied text and confirmed all 334 preexisting rows were unchanged. Implementation and owner acceptance remain in progress.
