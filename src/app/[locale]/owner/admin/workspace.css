@@ -201,6 +201,34 @@
 .admin-form .ui-button {
   justify-self: start;
 }
+.admin-save-bar {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem;
+  border-block-start: 1px solid var(--color-divider);
+  background: var(--color-surface);
+}
+.admin-overview-panels {
+  align-items: stretch;
+}
+.admin-record-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: stretch;
+}
+[aria-current="true"].ui-link {
+  font-weight: 700;
+}
+.admin-overview-panels :is(ul, meter) {
+  max-inline-size: 100%;
+}
 .admin-workspace input[type="number"] {
   inline-size: min(100%, 10rem);
 }

@@ -145,11 +145,18 @@ export default async function GitHubImports({
             <input
               name="repository"
               required
-              maxLength={100}
-              pattern="[A-Za-z0-9_.\-]+"
+              maxLength={170}
+              aria-describedby="admin-github-repository-format"
               dir="ltr"
             />
           </label>
+          <p id="admin-github-repository-format" className="admin-note">
+            {t(
+              "Enter a repository name or its HTTPS link on the approved GitHub account.",
+              "أدخل اسم مستودع أو رابط HTTPS له على حساب GitHub المعتمد.",
+              "Onaylı GitHub hesabındaki depo adını veya HTTPS bağlantısını girin.",
+            )}
+          </p>
         </AdminForm>
       </section>
       {!records.success ? (

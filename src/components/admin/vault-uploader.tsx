@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type DragEvent } from "react";
-import { phrase } from "../../lib/admin/labels";
+import { adminHref, phrase } from "../../lib/admin/labels";
 import type { Locale } from "../../lib/locales";
 
 type UploadState =
   | { readonly kind: "idle" }
   | { readonly kind: "busy"; readonly progress: number }
-  | { readonly kind: "success" }
+  | { readonly kind: "success"; readonly id: string }
   | { readonly kind: "error"; readonly message: string };
 
 const accept = ".png,.jpg,.jpeg,.webp,.pdf";
@@ -50,12 +50,20 @@ function issueMessage(locale: Locale, issue: string | null) {
   );
 }
 
-export function VaultUploader({ locale }: { locale: Locale }) {
+export function VaultUploader({
+  locale,
+  portrait = false,
+}: {
+  locale: Locale;
+  portrait?: boolean;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const uploadId = useRef<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [kind, setKind] = useState<"image" | "document" | "portrait">("image");
+  const [kind, setKind] = useState<"image" | "document" | "portrait">(
+    portrait ? "portrait" : "image",
+  );
   const [state, setState] = useState<UploadState>({ kind: "idle" });
   const [dragging, setDragging] = useState(false);
   const help = useId();
@@ -65,7 +73,8 @@ export function VaultUploader({ locale }: { locale: Locale }) {
     setFile(next);
     setState({ kind: "idle" });
     uploadId.current = next ? crypto.randomUUID() : null;
-    if (next) setKind(next.type === "application/pdf" ? "document" : "image");
+    if (next && !portrait)
+      setKind(next.type === "application/pdf" ? "document" : "image");
   }
 
   function dropped(event: DragEvent<HTMLDivElement>) {
@@ -108,14 +117,19 @@ export function VaultUploader({ locale }: { locale: Locale }) {
         ),
       });
     request.onload = () => {
-      let payload: { state?: string; issue?: string } = {};
+      let payload: { state?: string; issue?: string; id?: string } = {};
       try {
         payload = JSON.parse(request.responseText);
       } catch {
         payload = {};
       }
-      if (request.status === 201 && payload.state === "uploaded") {
-        setState({ kind: "success" });
+      if (
+        request.status === 201 &&
+        payload.state === "uploaded" &&
+        typeof payload.id === "string" &&
+        /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(payload.id)
+      ) {
+        setState({ kind: "success", id: payload.id });
         setFile(null);
         uploadId.current = null;
         if (input.current) input.current.value = "";
@@ -169,20 +183,34 @@ export function VaultUploader({ locale }: { locale: Locale }) {
       aria-labelledby="vault-upload-title"
     >
       <h2 id="vault-upload-title">
-        {phrase(
-          locale,
-          "Upload a private file",
-          "رفع ملف خاص",
-          "Özel dosya yükle",
-        )}
+        {portrait
+          ? phrase(
+              locale,
+              "Upload a new portrait",
+              "رفع صورة شخصية جديدة",
+              "Yeni portre yükle",
+            )
+          : phrase(
+              locale,
+              "Upload a private file",
+              "رفع ملف خاص",
+              "Özel dosya yükle",
+            )}
       </h2>
       <p className="admin-note" id={help}>
-        {phrase(
-          locale,
-          "Images up to 15 MB and PDFs up to 20 MB. Files stay private originals until you review them.",
-          "صور حتى 15 ميغابايت ومستندات PDF حتى 20 ميغابايت. تبقى الملفات أصولًا خاصة حتى تراجعها.",
-          "15 MB'a kadar görüntüler ve 20 MB'a kadar PDF'ler. Dosyalar siz inceleyene kadar özel orijinal olarak kalır.",
-        )}
+        {portrait
+          ? phrase(
+              locale,
+              "Choose a PNG, JPEG or WebP up to 15 MB. Review the private original in Vault to prepare a derivative.",
+              "اختر PNG أو JPEG أو WebP حتى 15 ميغابايت. راجع الأصل الخاص في الخزنة لإعداد نسخة مشتقة.",
+              "En fazla 15 MB PNG, JPEG veya WebP seçin. Türev hazırlamak için özel aslı kasada inceleyin.",
+            )
+          : phrase(
+              locale,
+              "Images up to 15 MB and PDFs up to 20 MB. Files stay private originals until you review them.",
+              "صور حتى 15 ميغابايت ومستندات PDF حتى 20 ميغابايت. تبقى الملفات أصولًا خاصة حتى تراجعها.",
+              "15 MB'a kadar görüntüler ve 20 MB'a kadar PDF'ler. Dosyalar siz inceleyene kadar özel orijinal olarak kalır.",
+            )}
       </p>
       <div
         className="vault-drop"
@@ -199,7 +227,7 @@ export function VaultUploader({ locale }: { locale: Locale }) {
           <input
             ref={input}
             type="file"
-            accept={accept}
+            accept={portrait ? ".png,.jpg,.jpeg,.webp" : accept}
             disabled={busy}
             aria-describedby={help}
             onChange={(event) => choose(event.target.files?.[0] ?? null)}
@@ -227,29 +255,31 @@ export function VaultUploader({ locale }: { locale: Locale }) {
         )}
       </div>
       <div className="admin-field-grid">
-        <label>
-          {phrase(locale, "Category", "الفئة", "Kategori")}
-          <select
-            value={kind}
-            disabled={busy || !file}
-            onChange={(event) => setKind(event.target.value as typeof kind)}
-          >
-            <option value="image">
-              {phrase(locale, "Image", "صورة", "Görüntü")}
-            </option>
-            <option value="document">
-              {phrase(locale, "PDF document", "مستند PDF", "PDF belgesi")}
-            </option>
-            <option value="portrait">
-              {phrase(
-                locale,
-                "Portrait source",
-                "مصدر الصورة الشخصية",
-                "Portre kaynağı",
-              )}
-            </option>
-          </select>
-        </label>
+        {!portrait && (
+          <label>
+            {phrase(locale, "Category", "الفئة", "Kategori")}
+            <select
+              value={kind}
+              disabled={busy || !file}
+              onChange={(event) => setKind(event.target.value as typeof kind)}
+            >
+              <option value="image">
+                {phrase(locale, "Image", "صورة", "Görüntü")}
+              </option>
+              <option value="document">
+                {phrase(locale, "PDF document", "مستند PDF", "PDF belgesi")}
+              </option>
+              <option value="portrait">
+                {phrase(
+                  locale,
+                  "Portrait source",
+                  "مصدر الصورة الشخصية",
+                  "Portre kaynağı",
+                )}
+              </option>
+            </select>
+          </label>
+        )}
         <button
           type="button"
           className="ui-button"
@@ -308,14 +338,26 @@ export function VaultUploader({ locale }: { locale: Locale }) {
                   "Kötü amaçlı yazılım tarayıcısı bağlı değil. Tür, imza ve boyut kontrolleri kötü amaçlı yazılım doğrulaması değildir.",
                 )}
       </p>
-      <p className="admin-note">
-        {phrase(
-          locale,
-          "PDF preview stays disabled. PDFs can only be downloaded after an explicit owner action.",
-          "معاينة PDF معطّلة. لا يمكن تنزيل PDF إلا بعد إجراء صريح من المالك.",
-          "PDF önizlemesi kapalı. PDF'ler yalnızca sahibin açık işlemiyle indirilebilir.",
-        )}
-      </p>
+      {state.kind === "success" && (
+        <a className="ui-link" href={adminHref(locale, `vault/${state.id}`)}>
+          {phrase(
+            locale,
+            "Review uploaded file in Vault",
+            "مراجعة الملف المرفوع في الخزنة",
+            "Yüklenen dosyayı kasada incele",
+          )}
+        </a>
+      )}
+      {!portrait && (
+        <p className="admin-note">
+          {phrase(
+            locale,
+            "PDF preview stays disabled. PDFs can only be downloaded after an explicit owner action.",
+            "معاينة PDF معطّلة. لا يمكن تنزيل PDF إلا بعد إجراء صريح من المالك.",
+            "PDF önizlemesi kapalı. PDF'ler yalnızca sahibin açık işlemiyle indirilebilir.",
+          )}
+        </p>
+      )}
     </section>
   );
 }

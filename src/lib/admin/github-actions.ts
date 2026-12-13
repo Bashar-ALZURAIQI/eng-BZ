@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { Locale } from "../locales";
 import { ownerMutation } from "../owner/authorization";
 import { attestGitHubFetch } from "../integrations/github-sync";
+import { parseGitHubRepository } from "../integrations/github";
 import type { AdminResult } from "./actions";
 
 export async function decideGitHubImport(
@@ -44,26 +45,20 @@ export async function importGitHubRepository(
   _previous: AdminResult,
   form: FormData,
 ): Promise<AdminResult> {
-  const name = z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(/^[a-z0-9_.-]{1,100}$/)
-    .safeParse(form.get("repository"));
-  if (!name.success || name.data === "." || name.data === "..")
-    return { state: "invalid" };
+  const name = parseGitHubRepository(form.get("repository"));
+  if (!name) return { state: "invalid" };
   const owner = await ownerMutation("aal2");
   if (!owner) return { state: "blocked" };
   const key = process.env.ENG_BZ_GITHUB_EVIDENCE_KEY;
   if (!key || !/^[a-f0-9]{64}$/.test(key)) return { state: "unavailable" };
-  const start = await owner.client.rpc("github_begin", { p_name: name.data });
+  const start = await owner.client.rpc("github_begin", { p_name: name });
   const lease = z.object({ attempt: z.uuid() }).safeParse(start.data);
   if (start.error || !lease.success)
     return {
       state: start.error?.code === "54000" ? "conflict" : "unavailable",
     };
   const outcome = await attestGitHubFetch(
-    { name: name.data, attempt: lease.data.attempt },
+    { name, attempt: lease.data.attempt },
     key,
     false,
   );

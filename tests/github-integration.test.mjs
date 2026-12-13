@@ -1,6 +1,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { githubAdapter, githubOwner } from "../src/lib/integrations/github.ts";
+import {
+  githubAdapter,
+  githubOwner,
+  parseGitHubRepository,
+} from "../src/lib/integrations/github.ts";
+
+test("repository import accepts only the approved HTTPS repository or a bare name", () => {
+  assert.equal(parseGitHubRepository(" Example.Repo "), "example.repo");
+  assert.equal(
+    parseGitHubRepository(`https://github.com/${githubOwner}/Example.Repo/`),
+    "example.repo",
+  );
+  for (const input of [
+    "..",
+    "/first",
+    `http://github.com/${githubOwner}/sample`,
+    `https://github.com/${githubOwner}/sample/tree/main`,
+    `https://github.com/${githubOwner}/sample?query=1`,
+    `https://github.com/${githubOwner}/%73ample`,
+    "https://github.com/unrelated/sample",
+    `https://github.com@example.invalid/${githubOwner}/sample`,
+  ])
+    assert.equal(parseGitHubRepository(input), null);
+});
 
 const repo = {
   id: 42,

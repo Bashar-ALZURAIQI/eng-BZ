@@ -1,9 +1,15 @@
 import { notFound } from "next/navigation";
 import { StudioEditor } from "../../../../../components/admin/studio-editor";
+import { VaultUploader } from "../../../../../components/admin/vault-uploader";
 import { saveStudio } from "../../../../../lib/admin/actions";
 import { adminRead } from "../../../../../lib/admin/data";
 import { referencesSchema } from "../../../../../lib/admin/editorial";
-import { modules, phrase, rowLabel } from "../../../../../lib/admin/labels";
+import {
+  adminHref,
+  modules,
+  phrase,
+  rowLabel,
+} from "../../../../../lib/admin/labels";
 import {
   studios,
   studioVersions,
@@ -51,14 +57,30 @@ export default async function PrivateStudio({
             <p>
               {phrase(
                 locale,
-                "Select an approved derivative. Private originals and uploads are managed in Phase 07.",
-                "اختر نسخة مشتقة معتمدة. إدارة الأصول الخاصة والرفع ضمن المرحلة 07.",
-                "Onaylı bir türev seçin. Özel asıllar ve yüklemeler Aşama 07’de yönetilir.",
+                "Upload a private portrait, or select an approved derivative in the editor.",
+                "ارفع صورة شخصية خاصة، أو اختر نسخة مشتقة معتمدة في المحرّر.",
+                "Özel bir portre yükleyin veya düzenleyicide onaylı bir türev seçin.",
               )}
             </p>
           )}
         </div>
       </header>
+      {key === "portrait" && (
+        <>
+          <VaultUploader locale={locale} portrait />
+          <a
+            className="ui-link"
+            href={`${adminHref(locale, "vault")}?kind=portrait`}
+          >
+            {phrase(
+              locale,
+              "Browse existing portraits in Vault",
+              "تصفّح الصور الشخصية الموجودة في الخزنة",
+              "Kasadaki portrelere göz at",
+            )}
+          </a>
+        </>
+      )}
       {data.success && assets.success && selected ? (
         <StudioEditor
           key={selected.id}

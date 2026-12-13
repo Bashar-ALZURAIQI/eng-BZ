@@ -3,6 +3,18 @@ import { z } from "zod";
 export const githubOwner = "Bashar-ALZURAIQI";
 const api = "https://api.github.com";
 const repositoryName = /^[a-z0-9_.-]{1,100}$/i;
+
+export function parseGitHubRepository(input: unknown) {
+  if (typeof input !== "string" || input.length > 170) return null;
+  const value = input.trim().toLowerCase();
+  const prefix = `https://github.com/${githubOwner.toLowerCase()}/`;
+  const name = value.startsWith(prefix)
+    ? value.slice(prefix.length).replace(/\/$/, "")
+    : value;
+  return repositoryName.test(name) && name !== "." && name !== ".."
+    ? name
+    : null;
+}
 const responseLimit = 384 * 1024;
 
 export class GitHubImportError extends Error {

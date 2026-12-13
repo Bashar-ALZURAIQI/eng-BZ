@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { AdminForm } from "../../../../../components/admin/form";
+import { EditorialSlug } from "../../../../../components/admin/editorial-slug";
 import { createEditorial } from "../../../../../lib/admin/actions";
 import { adminRead } from "../../../../../lib/admin/data";
 import {
@@ -30,6 +31,7 @@ export default async function ContentList({
     sort?: string;
     page?: string;
     create?: string;
+    view?: string;
   }>;
 }) {
   const locale = await ownerLocale(params);
@@ -47,6 +49,7 @@ export default async function ContentList({
   );
   const sort = pick(query.sort, ["order", "title"]);
   const q = typeof query.q === "string" ? query.q.slice(0, 120) : "";
+  const view = query.view === "cards" ? "cards" : "table";
   const page =
     typeof query.page === "string" && /^\d{1,3}$/.test(query.page)
       ? Math.min(501, Math.max(1, Number(query.page)))
@@ -65,8 +68,9 @@ export default async function ContentList({
   );
   const root = adminHref(locale, "content");
   const pageLink = (index: number) =>
-    `${root}?${new URLSearchParams({ q, kind, status, sort, page: String(index) })}`;
+    `${root}?${new URLSearchParams({ q, kind, status, sort, view, page: String(index) })}`;
   const any = phrase(locale, "All", "الكل", "Tümü");
+  const draftId = randomUUID();
   return (
     <>
       <header className="admin-heading">
@@ -95,7 +99,7 @@ export default async function ContentList({
             "Taslak oluştur",
           )}
         >
-          <input type="hidden" name="id" value={randomUUID()} />
+          <input type="hidden" name="id" value={draftId} />
           <div className="admin-field-grid">
             <label>
               {phrase(locale, "Record type", "نوع السجل", "Kayıt türü")}
@@ -107,25 +111,12 @@ export default async function ContentList({
                 ))}
               </select>
             </label>
-            <label>
-              {phrase(
-                locale,
-                "URL identifier",
-                "معرّف الرابط",
-                "URL tanımlayıcısı",
-              )}
-              <input
-                name="slug"
-                required
-                dir="ltr"
-                maxLength={100}
-                pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-              />
-            </label>
+            <EditorialSlug locale={locale} draftId={draftId} />
           </div>
         </AdminForm>
       </details>
       <form method="get" className="admin-card admin-field-grid">
+        <input type="hidden" name="view" value={view} />
         <label>
           {phrase(locale, "Search records", "البحث في السجلات", "Kayıt ara")}
           <input type="search" name="q" defaultValue={q} maxLength={120} />
@@ -175,6 +166,28 @@ export default async function ContentList({
           {phrase(locale, "Apply", "تطبيق", "Uygula")}
         </button>
       </form>
+      <nav
+        className="admin-inline"
+        aria-label={phrase(
+          locale,
+          "Record layout",
+          "طريقة عرض السجلات",
+          "Kayıt görünümü",
+        )}
+      >
+        {(["table", "cards"] as const).map((mode) => (
+          <a
+            key={mode}
+            className="ui-link"
+            aria-current={mode === view ? "true" : undefined}
+            href={`${root}?${new URLSearchParams({ q, kind, status, sort, page: String(page), view: mode })}`}
+          >
+            {mode === "table"
+              ? phrase(locale, "Table", "جدول", "Tablo")
+              : phrase(locale, "Cards", "بطاقات", "Kartlar")}
+          </a>
+        ))}
+      </nav>
       {!content.success ? (
         <p role="status">
           {phrase(
@@ -194,61 +207,101 @@ export default async function ContentList({
           )}
         </p>
       ) : (
-        <div
-          className="admin-card admin-table"
-          tabIndex={0}
-          role="region"
-          aria-label={phrase(
-            locale,
-            "Content records",
-            "سجلات المحتوى",
-            "İçerik kayıtları",
-          )}
-        >
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">
-                  {phrase(locale, "Record", "السجل", "Kayıt")}
-                </th>
-                <th scope="col">
-                  {phrase(locale, "State", "الحالة", "Durum")}
-                </th>
-                <th scope="col">
-                  {phrase(locale, "Visibility", "الرؤية", "Görünürlük")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="admin-form">
+          {view === "cards" ? (
+            <ul className="admin-field-grid admin-record-cards">
               {content.data.records.map((row) => (
-                <tr key={row.id}>
-                  <th scope="row">
+                <li className="admin-card" key={row.id}>
+                  <h2>
                     <a className="ui-link" href={`${root}/${row.id}`}>
                       <bdi>{row.title || row.slug}</bdi>
                     </a>
-                    <small>
+                  </h2>
+                  <p>
+                    {rowLabel(
+                      locale,
+                      editorialKinds.find(([key]) => key === row.kind)!,
+                    )}
+                  </p>
+                  <div className="admin-inline">
+                    <span className="admin-note">
                       {rowLabel(
                         locale,
-                        editorialKinds.find(([key]) => key === row.kind)!,
+                        statuses.find(([key]) => key === row.status)!,
                       )}
-                    </small>
-                  </th>
-                  <td>
-                    {rowLabel(
-                      locale,
-                      statuses.find(([key]) => key === row.status)!,
-                    )}
-                  </td>
-                  <td>
-                    {rowLabel(
-                      locale,
-                      visibilityLabels.find(([key]) => key === row.visibility)!,
-                    )}
-                  </td>
-                </tr>
+                    </span>
+                    <span className="admin-note">
+                      {rowLabel(
+                        locale,
+                        visibilityLabels.find(
+                          ([key]) => key === row.visibility,
+                        )!,
+                      )}
+                    </span>
+                  </div>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          ) : (
+            <div
+              className="admin-card admin-table"
+              tabIndex={0}
+              role="region"
+              aria-label={phrase(
+                locale,
+                "Content records",
+                "سجلات المحتوى",
+                "İçerik kayıtları",
+              )}
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      {phrase(locale, "Record", "السجل", "Kayıt")}
+                    </th>
+                    <th scope="col">
+                      {phrase(locale, "State", "الحالة", "Durum")}
+                    </th>
+                    <th scope="col">
+                      {phrase(locale, "Visibility", "الرؤية", "Görünürlük")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {content.data.records.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row">
+                        <a className="ui-link" href={`${root}/${row.id}`}>
+                          <bdi>{row.title || row.slug}</bdi>
+                        </a>
+                        <small>
+                          {rowLabel(
+                            locale,
+                            editorialKinds.find(([key]) => key === row.kind)!,
+                          )}
+                        </small>
+                      </th>
+                      <td>
+                        {rowLabel(
+                          locale,
+                          statuses.find(([key]) => key === row.status)!,
+                        )}
+                      </td>
+                      <td>
+                        {rowLabel(
+                          locale,
+                          visibilityLabels.find(
+                            ([key]) => key === row.visibility,
+                          )!,
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           <nav
             className="admin-inline"
             aria-label={phrase(locale, "Pages", "الصفحات", "Sayfalar")}

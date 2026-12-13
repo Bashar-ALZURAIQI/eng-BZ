@@ -1,4 +1,5 @@
 import { AdminActivity } from "../../../../components/admin/activity";
+import { z } from "zod";
 import {
   adminActivitySchema,
   adminMetricsSchema,
@@ -7,6 +8,8 @@ import {
 import { adminHref, phrase, rowLabel } from "../../../../lib/admin/labels";
 import { ownerLocale, type OwnerPageProps } from "../../../../lib/owner/pages";
 import { ownerPath } from "../../../../lib/owner/policy";
+import { readVaultUsage } from "../../../../lib/vault/data";
+import { formatBytes } from "../../../../lib/vault/labels";
 
 const metrics = [
   ["total", "Total records", "إجمالي السجلات", "Toplam kayıt"],
@@ -23,9 +26,17 @@ const metrics = [
 export default async function AdminOverview({ params }: OwnerPageProps) {
   const locale = await ownerLocale(params);
   const { client } = await adminRead(locale);
-  const [summary, activity] = await Promise.all([
+  const [summary, activity, usage, unread, github] = await Promise.all([
     client.rpc("admin_overview"),
     client.rpc("admin_recent_activity"),
+    readVaultUsage(client),
+    client.rpc("contact_inbox", {
+      p_query: "",
+      p_category: "",
+      p_status: "new",
+      p_offset: 0,
+    }),
+    client.rpc("github_review_queue"),
   ]);
   const counts = adminMetricsSchema.safeParse(summary.data);
   const events = adminActivitySchema.safeParse(activity.data);
@@ -36,6 +47,30 @@ export default async function AdminOverview({ params }: OwnerPageProps) {
     "غير متاح",
     "Kullanılamıyor",
   );
+  const messages = z
+    .array(z.object({ id: z.uuid(), subject: z.string() }))
+    .safeParse(unread.data).data;
+  const repositories = z
+    .array(
+      z.object({
+        name: z.string(),
+        status: z.string(),
+        decision: z.string().nullable(),
+      }),
+    )
+    .safeParse(github.data).data;
+  const syncStatus: Record<string, string> = {
+    fetching: phrase(locale, "Fetching", "جارٍ الجلب", "Alınıyor"),
+    ready: phrase(locale, "Fetched", "تم الجلب", "Alındı"),
+    ineligible: phrase(locale, "Ineligible", "غير مؤهل", "Uygun değil"),
+    rate_limited: phrase(
+      locale,
+      "Rate limited",
+      "بلغ حد الطلبات",
+      "İstek sınırına ulaşıldı",
+    ),
+    unavailable,
+  };
 
   return (
     <>
@@ -90,6 +125,138 @@ export default async function AdminOverview({ params }: OwnerPageProps) {
           </div>
         ))}
       </dl>
+      <div className="admin-field-grid admin-overview-panels">
+        <section className="admin-card">
+          <h2>
+            {phrase(
+              locale,
+              "Storage budget",
+              "ميزانية التخزين",
+              "Depolama bütçesi",
+            )}
+          </h2>
+          {usage ? (
+            <>
+              <p>
+                {formatBytes(locale, usage.budgetBytes)} /{" "}
+                {formatBytes(locale, usage.hardBytes)}
+              </p>
+              <meter
+                aria-label={phrase(
+                  locale,
+                  "Used storage",
+                  "التخزين المستخدم",
+                  "Kullanılan depolama",
+                )}
+                min={0}
+                max={Math.max(1, usage.hardBytes)}
+                value={Math.min(usage.budgetBytes, usage.hardBytes)}
+              />
+            </>
+          ) : (
+            <p role="status">{unavailable}</p>
+          )}
+          <a className="ui-link" href={adminHref(locale, "vault")}>
+            {phrase(locale, "Open Vault", "فتح الخزنة", "Kasayı aç")}
+          </a>
+        </section>
+        <section className="admin-card">
+          <h2>
+            {phrase(
+              locale,
+              "Recent unread inquiries",
+              "آخر الاستفسارات غير المقروءة",
+              "Son okunmamış mesajlar",
+            )}
+          </h2>
+          {messages?.length ? (
+            <ul>
+              {messages.slice(0, 3).map(({ id, subject }) => (
+                <li key={id}>
+                  <a
+                    className="ui-link"
+                    href={`${adminHref(locale, "contact")}?status=new&id=${id}`}
+                  >
+                    <bdi>{subject}</bdi>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p role="status">
+              {messages
+                ? phrase(
+                    locale,
+                    "No unread inquiries",
+                    "لا توجد استفسارات غير مقروءة",
+                    "Okunmamış mesaj yok",
+                  )
+                : unavailable}
+            </p>
+          )}
+          <a
+            className="ui-link"
+            href={`${adminHref(locale, "contact")}?status=new`}
+          >
+            {phrase(
+              locale,
+              "Open unread inbox",
+              "فتح الاستفسارات غير المقروءة",
+              "Okunmamış mesajları aç",
+            )}
+          </a>
+        </section>
+        <section className="admin-card">
+          <h2>
+            {phrase(
+              locale,
+              "Recent GitHub fetches",
+              "آخر عمليات الجلب من GitHub",
+              "Son GitHub alımları",
+            )}
+          </h2>
+          {repositories?.length ? (
+            <ul>
+              {repositories.slice(0, 3).map(({ name, status, decision }) => (
+                <li key={name}>
+                  <bdi>{name}</bdi> · {syncStatus[status] ?? unavailable}
+                  {decision === "pending" && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      {phrase(
+                        locale,
+                        "Awaiting review",
+                        "بانتظار المراجعة",
+                        "İnceleme bekliyor",
+                      )}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p role="status">
+              {repositories
+                ? phrase(
+                    locale,
+                    "No repository fetches yet",
+                    "لم تُجلب مستودعات بعد",
+                    "Henüz depo alınmadı",
+                  )
+                : unavailable}
+            </p>
+          )}
+          <a className="ui-link" href={adminHref(locale, "github")}>
+            {phrase(
+              locale,
+              "Open GitHub review",
+              "فتح مراجعة GitHub",
+              "GitHub incelemesini aç",
+            )}
+          </a>
+        </section>
+      </div>
       <section className="admin-card">
         <div className="admin-heading">
           <h2>

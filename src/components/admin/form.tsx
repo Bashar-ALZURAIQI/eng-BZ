@@ -62,17 +62,18 @@ export function AdminForm({
   children,
   submit,
   secondary = false,
+  sticky = false,
 }: {
   action: AdminAction;
   locale: Locale;
   children?: ReactNode;
   submit: string;
   secondary?: boolean;
+  sticky?: boolean;
 }) {
   const [result, run, pending] = useActionState(action, {});
-  return (
-    <form action={run} className="admin-form">
-      {children}
+  const controls = (
+    <>
       <button
         className={`ui-button${secondary ? " ui-button--outline" : ""}`}
         disabled={pending}
@@ -82,6 +83,12 @@ export function AdminForm({
           : submit}
       </button>
       <AdminFeedback locale={locale} result={result} />
+    </>
+  );
+  return (
+    <form action={run} className="admin-form">
+      {children}
+      {sticky ? <div className="admin-save-bar">{controls}</div> : controls}
     </form>
   );
 }

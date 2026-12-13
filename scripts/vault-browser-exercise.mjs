@@ -184,6 +184,17 @@ export async function exerciseVaultUpload({
       "approved:private",
     );
     await page.getByRole("button", { name: "Generate private WebP" }).click();
+    const derivativePreview = page.getByRole("img", {
+      name: "Private derivative preview",
+    });
+    await expect(derivativePreview).toBeVisible();
+    await expect
+      .poll(() => derivativePreview.evaluate((image) => image.naturalWidth))
+      .toBeGreaterThan(0);
+    assert.equal(
+      (await fetch(`${origin}/api/owner/vault/${derivativeId}/preview`)).status,
+      403,
+    );
     await expect(
       page.getByRole("link", { name: "Download private derivative" }),
     ).toBeVisible();

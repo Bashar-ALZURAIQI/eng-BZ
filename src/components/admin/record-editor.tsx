@@ -180,6 +180,7 @@ export function RecordEditor({
         <AdminForm
           action={action}
           locale={locale}
+          sticky
           submit={phrase(locale, "Save draft", "حفظ المسودة", "Taslağı kaydet")}
         >
           <input type="hidden" name="action" value="save" />
