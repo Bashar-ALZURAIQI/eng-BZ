@@ -58,3 +58,7 @@ Native Chromium verified filtering the security activity by action and moving ac
 ## Private Vault batch upload
 
 Native Chromium selected two PNGs, interrupted one request and verified that the other completed. Retry reused the first file's request ID and both yielded protected review links. The disposable files were removed after the exercise. Portrait Studio's single-file path also uploaded a private original and produced an approved WebP whose protected rendering returned 403 to an anonymous request. VLT-22 remains open for the original broken derivative.
+
+## GitHub review queue
+
+Native Chromium searched synthetic repository rows, sorted them by name, navigated the pending and fetch-issue views, and verified the approved account link and empty-results feedback. This evidence covers the fetched review queue. Account-wide browsing remains open.
