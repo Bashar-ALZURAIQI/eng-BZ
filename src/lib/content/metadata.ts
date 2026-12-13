@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import type { Locale } from "../locales";
-import { defaultSeoConfig, isIndexingEnabled } from "../seo/seo";
-import { localeHref, site } from "../site";
+import {
+  defaultSeoConfig,
+  formatSeoTitle,
+  isIndexingEnabled,
+} from "../seo/seo";
+import { localeHref } from "../site";
 import { loadPublishedSeo } from "../supabase/publication";
 import { isSocialImage } from "../design/brand-assets";
 
@@ -15,11 +19,7 @@ export async function pageMetadata(
   const config = published ?? defaultSeoConfig;
   const entry = published?.routes.find((page) => page.path === route);
   const info = entry?.translations[locale];
-  const localizedTitle = info?.title ?? title;
-  const template = config.siteDefaults.titleTemplate[locale];
-  const fullTitle = template.includes("{title}")
-    ? template.replaceAll("{title}", () => localizedTitle)
-    : `${localizedTitle} | ${site.brand}`;
+  const fullTitle = formatSeoTitle(config, locale, info?.title ?? title);
   const summary =
     info?.description ||
     description ||

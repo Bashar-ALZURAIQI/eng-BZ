@@ -27,6 +27,7 @@ import { AdminForm, type AdminAction } from "./form";
 import { StudioSections, studioLabel } from "./studio-fields";
 import { EngineeringScene } from "../motion/engineering-scene";
 import { PortraitStage } from "../portrait-stage";
+import { SeoDraftPreview } from "./seo-draft-preview";
 
 const appearanceSections = [
   "palettes",
@@ -323,7 +324,9 @@ export function StudioEditor({
                   onChange={(e) => setPreviewRoute(e.target.value)}
                 >
                   {seo.data.routes.map((page) => (
-                    <option key={page.route}>{page.route}</option>
+                    <option key={page.route} value={page.route}>
+                      {studioLabel(locale, page.route)}
+                    </option>
                   ))}
                 </select>
               </>
@@ -494,21 +497,11 @@ export function StudioEditor({
             </div>
           )}
           {seo?.success && seoPage && (
-            <div
-              dir={locales[previewLocale].direction}
-              lang={previewLocale}
-              className="admin-card"
-            >
-              <p>
-                <bdi>
-                  {seo.data.indexingPolicy.verifiedDomain ?? "eng.BZ"} /{" "}
-                  {previewLocale}
-                  {seoPage.path}
-                </bdi>
-              </p>
-              <strong>{seoPage.translations[previewLocale].title}</strong>
-              <p>{seoPage.translations[previewLocale].description}</p>
-            </div>
+            <SeoDraftPreview
+              config={seo.data}
+              page={seoPage}
+              locale={previewLocale}
+            />
           )}
           <h3>
             {phrase(

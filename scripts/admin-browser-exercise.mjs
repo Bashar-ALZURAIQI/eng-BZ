@@ -507,7 +507,7 @@ export async function exerciseAdminBrowser({
     ["portrait", "Portrait"],
     ["seo", "SEO"],
     ["activity", "Activity"],
-    ["settings", "Settings"],
+    ["settings", "System Control Center"],
   ]) {
     await page.goto(`${root}/${path}`);
     await expect(

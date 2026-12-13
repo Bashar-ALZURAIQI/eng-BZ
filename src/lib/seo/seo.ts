@@ -185,6 +185,17 @@ export type SeoConfig = z.infer<typeof seoConfigSchema>;
 export type SeoRouteOverride = z.infer<typeof seoRouteOverrideSchema>;
 export type SeoRedirect = z.infer<typeof seoRedirectSchema>;
 
+export function formatSeoTitle(
+  config: SeoConfig,
+  locale: Locale,
+  title: string,
+) {
+  const template = config.siteDefaults.titleTemplate[locale];
+  return template.includes("{title}")
+    ? template.replaceAll("{title}", () => title)
+    : title + " | " + config.identity.brand;
+}
+
 export const defaultSeoConfig: SeoConfig =
   seoConfigSchema.parse(defaultSeoJson);
 

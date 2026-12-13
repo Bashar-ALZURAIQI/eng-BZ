@@ -1,7 +1,9 @@
 import { adminRead } from "../../../../../lib/admin/data";
 import { AdminForm } from "../../../../../components/admin/form";
 import { setAdminMaintenance } from "../../../../../lib/admin/actions";
+import { contactTransport } from "../../../../../lib/integrations/contact-delivery";
 import {
+  adminHref,
   futureModules,
   phrase,
   rowLabel,
@@ -16,19 +18,142 @@ export default async function SettingsPage({ params }: OwnerPageProps) {
   const locale = await ownerLocale(params);
   const { client } = await adminRead(locale);
   const mode = await client.rpc("admin_maintenance");
+  const t = (en: string, ar: string, tr: string) => phrase(locale, en, ar, tr);
+  const delivery = contactTransport();
+  const sections = [
+    {
+      title: t("Security and account", "الأمان والحساب", "Güvenlik ve hesap"),
+      links: [
+        [
+          ownerPath(locale, "security"),
+          t(
+            "Sessions and MFA",
+            "الجلسات والمصادقة المتعددة",
+            "Oturumlar ve MFA",
+          ),
+        ],
+        [
+          adminHref(locale, "activity"),
+          t("Audit activity", "سجل التدقيق", "Denetim etkinliği"),
+        ],
+      ],
+    },
+    {
+      title: t(
+        "Integrations and services",
+        "التكاملات والخدمات",
+        "Entegrasyonlar ve hizmetler",
+      ),
+      status: !delivery
+        ? t(
+            "Reply delivery is unconfigured.",
+            "إرسال الردود غير مهيّأ.",
+            "Yanıt teslimatı yapılandırılmamış.",
+          )
+        : delivery.mode === "synthetic"
+          ? t(
+              "Reply delivery is in local test mode.",
+              "إرسال الردود في وضع الاختبار المحلي.",
+              "Yanıt teslimatı yerel test modunda.",
+            )
+          : t(
+              "A reply transport is configured. Delivery is reported per message.",
+              "تم إعداد وسيلة لإرسال الردود. تظهر نتيجة التسليم لكل رسالة.",
+              "Yanıt taşıyıcısı yapılandırıldı. Teslimat her mesajda ayrı gösterilir.",
+            ),
+      links: [
+        [
+          adminHref(locale, "github"),
+          t(
+            "GitHub sync and review",
+            "مزامنة GitHub والمراجعة",
+            "GitHub eşitleme ve inceleme",
+          ),
+        ],
+        [
+          adminHref(locale, "contact"),
+          t(
+            "Contact Center and delivery",
+            "مركز التواصل والتسليم",
+            "İletişim merkezi ve teslimat",
+          ),
+        ],
+      ],
+    },
+    {
+      title: t(
+        "Privacy and publication",
+        "الخصوصية والنشر",
+        "Gizlilik ve yayın",
+      ),
+      links: [
+        [
+          adminHref(locale, "seo"),
+          t(
+            "Metadata and indexing",
+            "البيانات الوصفية والفهرسة",
+            "Meta veriler ve dizine ekleme",
+          ),
+        ],
+        [
+          adminHref(locale, "vault"),
+          t(
+            "Private Storage and sharing",
+            "التخزين الخاص والمشاركة",
+            "Özel depolama ve paylaşım",
+          ),
+        ],
+      ],
+    },
+    {
+      title: t(
+        "Appearance and usability",
+        "المظهر وسهولة الاستخدام",
+        "Görünüm ve kullanılabilirlik",
+      ),
+      links: [
+        [
+          adminHref(locale, "appearance"),
+          t("Appearance and motion", "المظهر والحركة", "Görünüm ve hareket"),
+        ],
+        [
+          adminHref(locale, "portrait"),
+          t("Portrait Studio", "استوديو الصورة الشخصية", "Portre stüdyosu"),
+        ],
+      ],
+    },
+  ];
   return (
     <>
       <header className="admin-heading">
-        <h1>{phrase(locale, "Settings", "الإعدادات", "Ayarlar")}</h1>
+        <h1>
+          {t(
+            "System Control Center",
+            "مركز التحكم بالنظام",
+            "Sistem denetim merkezi",
+          )}
+        </h1>
       </header>
-      <section className="admin-card">
-        <h2>
-          {phrase(locale, "Owner access", "صلاحية المالك", "Sahip erişimi")}
-        </h2>
-        <a className="ui-link" href={ownerPath(locale, "security")}>
-          {phrase(locale, "Security Center", "مركز الأمان", "Güvenlik Merkezi")}
-        </a>
-      </section>
+      <nav
+        className="admin-overview-panels"
+        aria-label={t("Settings areas", "أقسام الإعدادات", "Ayar alanları")}
+      >
+        {sections.map(({ title, links, status }) => (
+          <section key={title} className="admin-card">
+            <h2>{title}</h2>
+            {status && <p>{status}</p>}
+            <ul>
+              {links.map(([href, label]) => (
+                <li key={href}>
+                  <a className="ui-link" href={href}>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </nav>
       <section className="admin-card">
         <h2>
           {phrase(
@@ -38,6 +163,19 @@ export default async function SettingsPage({ params }: OwnerPageProps) {
             "İçerik bakımı",
           )}
         </h2>
+        <p role="status">
+          {typeof mode.data === "boolean" && !mode.error
+            ? t(
+                "The database returned the maintenance setting.",
+                "أعادت قاعدة البيانات إعداد الصيانة.",
+                "Veritabanı bakım ayarını döndürdü.",
+              )
+            : t(
+                "The maintenance check did not return a result.",
+                "لم يُعد فحص الصيانة نتيجة.",
+                "Bakım denetimi sonuç döndürmedi.",
+              )}
+        </p>
         <p>
           {phrase(
             locale,
@@ -104,15 +242,17 @@ export default async function SettingsPage({ params }: OwnerPageProps) {
           )}
         </h2>
         <ul className="admin-activity">
-          {futureModules.map((entry) => (
-            <li key={entry[0]}>
-              <strong>{rowLabel(locale, entry)}</strong>
-              <span>
-                {phrase(locale, "Phase", "المرحلة", "Aşama")}{" "}
-                <bdi>{entry[0]}</bdi>
-              </span>
-            </li>
-          ))}
+          {futureModules
+            .filter(([phase]) => !["08", "09", "10"].includes(phase))
+            .map((entry) => (
+              <li key={entry[0]}>
+                <strong>{rowLabel(locale, entry)}</strong>
+                <span>
+                  {phrase(locale, "Phase", "المرحلة", "Aşama")}{" "}
+                  <bdi>{entry[0]}</bdi>
+                </span>
+              </li>
+            ))}
         </ul>
       </section>
     </>

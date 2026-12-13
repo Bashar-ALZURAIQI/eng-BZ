@@ -26,3 +26,11 @@ Native Chromium verified that switching between Vault list and grid preserves th
 ## Audit search evidence
 
 Native Chromium verified the entity and identifier filters across two pages of disposable events, preservation of the search across navigation, and rejection of a reversed UTC date range. SQL replay verified the metadata-only projection, exact inclusive UTC dates, literal search terms, bounded page size and authorization denials. Migration 68 was applied to the isolated native stack. Activity export, event details and further localization are open.
+
+## SEO Studio evidence
+
+Native Chromium verified the page selection, the search and social previews, decoding of the approved local image, Arabic RTL and the disabled indexing indicator. The preview uses the public title template and shows language-alternative paths. The duplicate title or description warning reads the working draft. These changes do not modify publication controls or activate indexing.
+
+## System Control Center evidence
+
+Native Chromium verified the four shortcuts to existing protected tools, navigation to the owner audit page, the actual maintenance setting read, and explicit contact transport configuration. This increment covers the center's navigation and these live observations. The backup, recovery, notification and remaining service workflows are open.
